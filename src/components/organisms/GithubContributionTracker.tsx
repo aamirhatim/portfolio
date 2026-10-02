@@ -200,7 +200,7 @@ export default function GithubContributionTracker({ className = "" }: GithubCont
 
             {/* Bottom Row metadata & link */}
             <div className="flex mt-2 w-full">
-                <div className="w-full flex justify-between gap-2 text-(--txt-subtitle-color)">
+                <div data-sprite-platform className="w-fit flex justify-between gap-2 text-(--txt-subtitle-color)">
                     <ArrowBtn text="See my work on GitHub" link="https://github.com/aamirhatim" />
                 </div>
             </div>
