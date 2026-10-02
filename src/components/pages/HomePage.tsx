@@ -57,7 +57,7 @@ export default function HomePage() {
                 spriteCount={6}
                 spawnDelay={800}
                 enableGroundPlatform={true}
-                showGroundLine={false}
+                showGroundLine={true}
                 showPlatforms={false}
             />
 
