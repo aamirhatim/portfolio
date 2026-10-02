@@ -12,6 +12,13 @@ import WhatIDoSection from "../organisms/WhatIDoSection"
 import GithubContributionTracker from "../organisms/GithubContributionTracker"
 import SocialsBar from "../molecules/socialsBar"
 
+/**
+ * Delay in milliseconds before mounting <Sprites /> into the DOM.
+ * Allows all top-to-bottom fadeInUp entrance animations (Hero -> What I Do -> Featured Work -> Socials)
+ * to settle completely (~1250ms) before the canvas and ground line appear.
+ */
+const SPRITES_MOUNT_DELAY_MS = 1250;
+
 export default function HomePage() {
     // Get context
     const firebaseAppContext = useFirebaseAppContext();
@@ -63,7 +70,7 @@ export default function HomePage() {
         if (!isReady) return;
         const timer = setTimeout(() => {
             setShowSprites(true);
-        }, 1250);
+        }, SPRITES_MOUNT_DELAY_MS);
 
         return () => {
             clearTimeout(timer);

@@ -3,7 +3,6 @@ import InstagramIcon from '../../assets/instagram.svg?react'
 import LinkedinIcon from '../../assets/linkedin.svg?react'
 import WordpressIcon from '../../assets/wordpress.svg?react'
 import useIsMobile from '../../lib/hooks/useIsMobile'
-import { ANIMATION_DURATION_MS } from '../../data/constants';
 import ParallaxWrapper from '../atoms/ParallaxWrapper';
 
 const socialLinks = [
@@ -34,7 +33,7 @@ export default function SocialsBar() {
 
     // Omit color utilities to preserve the native brand colors of the SVGs
     // Provide a comfortable 44x44px clickable target (p-2.5 around 24px icon) with hover/active transitions
-    const brandIconClasses = `p-2.5 flex items-center justify-center rounded-lg transition-all duration-[${ANIMATION_DURATION_MS}ms] ${
+    const brandIconClasses = `p-2.5 flex items-center justify-center rounded-lg transition-all duration-300 ${
         isMobile
             ? 'active:scale-95 active:opacity-75'
             : 'hover:scale-110 hover:opacity-80'
