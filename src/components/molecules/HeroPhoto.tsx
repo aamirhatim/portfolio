@@ -20,7 +20,7 @@ export default function HeroPhoto({ isMobile, className = "", ...restProps }: He
         <div className={`${positionClasses} ${className}`}>
             <ScrollParallax speed={0.2} className="w-full h-full">
                 <div
-                    className="relative group w-full h-full aspect-square rounded-2xl md:rounded-3xl overflow-hidden border border-(--border-color) shadow-xl hover:shadow-2xl transition-transform duration-300 ease-out cursor-pointer hover:scale-105 bg-(--bg-card)"
+                    className="relative group w-full h-full opacity-70 aspect-square rounded-full overflow-hidden border border-(--border-color) transition-all duration-300 ease-out cursor-pointer hover:scale-102 bg-(--bg-card) hover:opacity-90"
                     title="Aamir Husain"
                     {...restProps}
                 >
@@ -30,9 +30,6 @@ export default function HeroPhoto({ isMobile, className = "", ...restProps }: He
                         alt="Aamir Husain"
                         className="w-full h-full"
                     />
-
-                    {/* Subtle aesthetic gradient overlay to soften edges and guarantee text contrast */}
-                    <div className="absolute inset-0 bg-gradient-to-tr from-(--bg-color)/30 via-transparent to-transparent pointer-events-none transition-opacity duration-300 group-hover:opacity-10" />
                 </div>
             </ScrollParallax>
         </div>
