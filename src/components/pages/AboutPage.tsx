@@ -93,7 +93,7 @@ export default function AboutPage() {
 
     return (
         <div className="px-4 flex flex-col gap-30">
-            <section className={`mt-20 flex ${isMobile ? 'flex-col' : 'px-15 gap-10'}`}>
+            <section className={`mt-5 flex ${isMobile ? 'flex-col' : 'px-15 gap-10'}`}>
                 <div
                     data-sprite-platform
                     className={`rounded-md overflow-clip ${isMobile ? 'w-full h-90' : 'w-[35%] min-w-90 max-w-150 h-auto shrink-0'}`}
