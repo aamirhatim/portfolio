@@ -65,7 +65,7 @@ export default function HomePage() {
                 {/* Hero Section: Intro text with square-cropped portrait positioned at bottom-right */}
                 {introTxt.length > 0 && (
                     <div className="relative w-full">
-                        <HeroPhoto data-sprite-platform isMobile={isMobile} />
+                        <HeroPhoto isMobile={isMobile} />
 
                         <div
                             className={`box-border feature w-full flex flex-wrap content-start text-(--txt-feature-color) relative z-10 ${isMobile
