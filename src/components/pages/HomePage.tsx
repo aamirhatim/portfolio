@@ -18,54 +18,83 @@ export default function HomePage() {
 
     // Init state
     const isMobile = useIsMobile();
+    const [isReady, setIsReady] = useState(false);
     const [introTxt, setIntroTxt] = useState<string[]>([]);
     const [projSpotlightList, setProjSpotlightList] = useState<FirestoreDocType[]>([]);
 
-    // Get intro and projects
+    const [showSprites, setShowSprites] = useState(false);
+
+    // Get intro and projects in parallel to synchronize layout mounting
     useEffect(() => {
         let active = true;
-
-        getDocumentsFromCollection(firebaseAppContext, "intro").then((textDoc) => {
-            if (!active) return;
-            if (textDoc && textDoc.length > 0) {
-                const text = textDoc[0].data.text as string;
-                setIntroTxt(text.split(" "));
-            }
-        });
 
         const filter = [
             where("spotlight", "==", true),
             orderBy("publishDate", "desc")
         ];
-        getDocumentsFromCollection(firebaseAppContext, "projects", filter).then((spotlights) => {
-            if (!active) return;
-            if (!spotlights) {
-                setProjSpotlightList([]);
-            } else {
-                setProjSpotlightList(spotlights);
-            }
-        });
+
+        Promise.all([
+            getDocumentsFromCollection(firebaseAppContext, "intro"),
+            getDocumentsFromCollection(firebaseAppContext, "projects", filter)
+        ])
+            .then(([textDoc, spotlights]) => {
+                if (!active) return;
+                if (textDoc && textDoc.length > 0) {
+                    const text = textDoc[0].data.text as string;
+                    setIntroTxt(text.split(" "));
+                }
+                setProjSpotlightList(spotlights || []);
+                setIsReady(true);
+            })
+            .catch((err) => {
+                console.error("Failed to load home page content:", err);
+                if (active) {
+                    setIsReady(true);
+                }
+            });
 
         return () => {
             active = false;
         };
     }, [firebaseAppContext]);
 
+    // Only mount and spawn sprites after all page content has loaded and entrance animations have completed
+    useEffect(() => {
+        if (!isReady) return;
+        const timer = setTimeout(() => {
+            setShowSprites(true);
+        }, 1250);
+
+        return () => {
+            clearTimeout(timer);
+        };
+    }, [isReady]);
+
+    if (!isReady) {
+        return null;
+    }
+
     return (
         <>
-            <Sprites
-                spriteCount={6}
-                spawnDelay={800}
-                enableGroundPlatform={true}
-                showGroundLine={true}
-                showPlatforms={false}
-            />
+            {showSprites && (
+                <Sprites
+                    spriteCount={6}
+                    spawnDelay={0}
+                    enableGroundPlatform={true}
+                    showGroundLine={true}
+                    showPlatforms={false}
+                />
+            )}
 
             <div className="relative box-border flex flex-col w-full gap-12 md:gap-20 overflow-x-clip">
                 {/* Hero Section: Intro text with square-cropped portrait positioned at bottom-right */}
                 {introTxt.length > 0 && (
                     <div className="relative w-full">
-                        <HeroPhoto isMobile={isMobile} />
+                        <HeroPhoto
+                            isMobile={isMobile}
+                            className="opacity-0 animate-[fadeInUp_0.6s_ease-out_forwards]"
+                            style={{ animationDelay: "0.05s" }}
+                        />
 
                         <div
                             className={`box-border feature w-full flex flex-wrap content-start text-(--txt-feature-color) relative z-10 ${isMobile
@@ -87,13 +116,18 @@ export default function HomePage() {
                 )}
 
                 {/* Professional Expertise Section: What I Do */}
-                <WhatIDoSection isMobile={isMobile} />
+                <div
+                    className="opacity-0 animate-[fadeInUp_0.5s_ease-out_forwards]"
+                    style={{ animationDelay: "0.35s" }}
+                >
+                    <WhatIDoSection isMobile={isMobile} />
+                </div>
 
                 {/* Featured Work Section */}
                 {projSpotlightList.length > 0 && (
                     <section
                         className={`flex flex-col gap-4 ${isMobile ? 'px-4' : 'px-10'} opacity-0 animate-[fadeInUp_0.5s_ease-out_forwards]`}
-                        style={{ animationDelay: '0.5s' }}
+                        style={{ animationDelay: "0.55s" }}
                     >
                         <h2 data-sprite-platform className="w-fit title text-3xl mb-4">Featured work</h2>
 
@@ -111,17 +145,22 @@ export default function HomePage() {
                     </section>
                 )}
 
-                {/* GitHub Contributions Grid */}
-                <section
-                    className={`w-full flex justify-center ${isMobile ? 'px-4' : 'px-10'}`}
-                    aria-label="GitHub Contributions"
+                {/* GitHub Contributions Grid & Socials Bar */}
+                <div
+                    className="opacity-0 animate-[fadeInUp_0.5s_ease-out_forwards] flex flex-col gap-12 md:gap-20"
+                    style={{ animationDelay: "0.75s" }}
                 >
-                    <GithubContributionTracker />
-                </section>
+                    <section
+                        className={`w-full flex justify-center ${isMobile ? 'px-4' : 'px-10'}`}
+                        aria-label="GitHub Contributions"
+                    >
+                        <GithubContributionTracker />
+                    </section>
 
-                {/* Socials Bar: Centered bottom */}
-                <div className="flex justify-center w-full pt-4 pb-12">
-                    <div data-sprite-platform className="w-fit"><SocialsBar /></div>
+                    {/* Socials Bar: Centered bottom */}
+                    <div className="flex justify-center w-full pt-4 pb-12">
+                        <div data-sprite-platform className="w-fit"><SocialsBar /></div>
+                    </div>
                 </div>
             </div>
         </>
