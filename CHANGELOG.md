@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.15.3] - 2026-10-02 11:05:49
+
+### Added
+- Synchronized initial data fetching for `intro` and `projects` in parallel using `Promise.all` behind an `isReady` gate on `HomePage.tsx`, ensuring all sections mount in finalized layout positions and eliminating layout hop jitter on refresh.
+- Orchestrated top-to-bottom sequential `fadeInUp` entrance animations across Home page sections:
+  - Hero Photo: `0.05s` delay with smooth fade up.
+  - Hero Words: Staggered word-by-word fade up from `0.00s`.
+  - What I Do Section: Fade up entering at `0.35s`.
+  - Featured Work Section: Fade up entering at `0.55s`.
+  - GitHub Contributions & Socials: Fade up entering at `0.75s`.
+- Gated `<Sprites />` mounting behind `showSprites` state with `SPRITES_MOUNT_DELAY_MS = 1250`, allowing all entrance animations to settle completely before mounting the canvas, drawing the ground line, and spawning sprites.
+- Added subtle parallax hover wrappers (`ParallaxWrapper`) and enlarged clickable tap targets to >= 44x44px across navigation buttons and logo in `Navbar.tsx`.
+- Refactored `SocialsBar.tsx` to use a data-driven link mapping pattern with explicit `aria-label`, standard `duration-300` transitions, and `rel="noopener noreferrer"` reverse-tabnabbing protection.
+
+### Changed
+- Updated `HeroPhoto.tsx` to forward `style` directly to its outer container for direct animation control.
+- Reduced top margin on `AboutPage.tsx` from `mt-20` to `mt-5` for tighter vertical spacing.
+- Confined GitHub contribution link platform in `GithubContributionTracker.tsx` to `w-fit`.
+
+
 ## [9.15.2] - 2026-10-02 00:00:50
 
 ### Changed
