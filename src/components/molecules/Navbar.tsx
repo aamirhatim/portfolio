@@ -56,8 +56,12 @@ export default function Navbar() {
             data-no-sprite-platform
         >
             <nav className='box-border px-10 w-full mx-auto max-w-(--max-width) flex items-center gap-8'>
-                <ParallaxWrapper multiplier={3}>
-                    <button aria-label="Home" className="cursor-pointer appearance-none bg-transparent border-none p-0 block" onClick={() => handleNavClick("home")}>
+                <ParallaxWrapper multiplier={3} className="-ml-3">
+                    <button
+                        aria-label="Home"
+                        className="cursor-pointer appearance-none bg-transparent border-none p-3 flex items-center justify-center rounded-lg hover:opacity-80 transition-opacity"
+                        onClick={() => handleNavClick("home")}
+                    >
                         <Logo className='h-5 w-auto fill-(--txt-body-color)' />
                     </button>
                 </ParallaxWrapper>
@@ -65,27 +69,30 @@ export default function Navbar() {
                 <div className='flex grow justify-start gap-8 h-full'>
                     {isAdminRoute ? (
                         user && (
-                            <button
-                                aria-label="Logout"
-                                className="cursor-pointer appearance-none bg-transparent px-1 py-1 content-center title text-md hover:text-(--feedback-error) text-(--feedback-error) border-t-1 border-transparent transition-colors ml-auto"
-                                onClick={async () => {
-                                    await logoutAdmin(firebaseApp);
-                                    navigate("/admin");
-                                }}
-                            >
-                                Logout
-                            </button>
+                            <ParallaxWrapper multiplier={3} className="ml-auto">
+                                <button
+                                    aria-label="Logout"
+                                    className="cursor-pointer appearance-none bg-transparent px-1 py-1 content-center title text-md hover:text-(--feedback-error) text-(--feedback-error) border-t-1 border-transparent transition-colors"
+                                    onClick={async () => {
+                                        await logoutAdmin(firebaseApp);
+                                        navigate("/admin");
+                                    }}
+                                >
+                                    Logout
+                                </button>
+                            </ParallaxWrapper>
                         )
                     ) : (
                         navItems.map((n, idx) => (
-                            <button
-                                key={idx}
-                                aria-label={n}
-                                className={`cursor-pointer appearance-none bg-transparent px-1 py-1 content-center title text-md hover:text-(--txt-highlight-color) border-t-1 transition-colors ${appContext.navSelect.startsWith(n) ? 'text-(--txt-subtitle-color) !border-(--txt-subtitle-color)' : 'text-(--txt-subtitle-color) !border-transparent'}`}
-                                onClick={() => handleNavClick(n)}
-                            >
-                                {n}
-                            </button>
+                            <ParallaxWrapper key={idx} multiplier={3}>
+                                <button
+                                    aria-label={n}
+                                    className={`cursor-pointer appearance-none bg-transparent px-1 py-1 content-center title text-md hover:text-(--txt-highlight-color) border-t-1 transition-colors ${appContext.navSelect.startsWith(n) ? 'text-(--txt-subtitle-color) !border-(--txt-subtitle-color)' : 'text-(--txt-subtitle-color) !border-transparent'}`}
+                                    onClick={() => handleNavClick(n)}
+                                >
+                                    {n}
+                                </button>
+                            </ParallaxWrapper>
                         ))
                     )}
                 </div>
@@ -99,7 +106,11 @@ export default function Navbar() {
             style={animationStyle}
             data-no-sprite-platform
         >
-            <button aria-label="Home" className="cursor-pointer appearance-none bg-transparent border-none p-0" onClick={() => handleNavClick("home")}>
+            <button
+                aria-label="Home"
+                className="cursor-pointer appearance-none bg-transparent border-none p-3 -m-3 flex items-center justify-center active:opacity-70 transition-opacity"
+                onClick={() => handleNavClick("home")}
+            >
                 <Logo className='h-5 w-auto fill-(--txt-body-color)' />
             </button>
             <NavMenu />

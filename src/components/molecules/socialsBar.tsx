@@ -6,29 +6,55 @@ import useIsMobile from '../../lib/hooks/useIsMobile'
 import { ANIMATION_DURATION_MS } from '../../data/constants';
 import ParallaxWrapper from '../atoms/ParallaxWrapper';
 
+const socialLinks = [
+    {
+        name: 'GitHub',
+        url: 'https://github.com/aamirhatim',
+        icon: GithubIcon,
+    },
+    {
+        name: 'LinkedIn',
+        url: 'https://linkedin.com/in/aamirhatim',
+        icon: LinkedinIcon,
+    },
+    {
+        name: 'Instagram',
+        url: 'https://instagram.com/aamirhatim',
+        icon: InstagramIcon,
+    },
+    {
+        name: 'WordPress',
+        url: 'https://aamirhatim.wordpress.com',
+        icon: WordpressIcon,
+    },
+];
+
 export default function SocialsBar() {
     const isMobile = useIsMobile();
 
     // Omit color utilities to preserve the native brand colors of the SVGs
-    // Apply scale and opacity for hover interactivity
-    const brandIconClasses = isMobile
-        ? ``
-        : `transition-all duration-[${ANIMATION_DURATION_MS}ms] hover:scale-110 hover:opacity-80 block`
+    // Provide a comfortable 44x44px clickable target (p-2.5 around 24px icon) with hover/active transitions
+    const brandIconClasses = `p-2.5 flex items-center justify-center rounded-lg transition-all duration-[${ANIMATION_DURATION_MS}ms] ${
+        isMobile
+            ? 'active:scale-95 active:opacity-75'
+            : 'hover:scale-110 hover:opacity-80'
+    }`;
 
     return (
-        <div className="flex justify-center gap-6 items-center">
-            <ParallaxWrapper multiplier={4}>
-                <a className={brandIconClasses} href='https://github.com/aamirhatim' target='_blank'><GithubIcon width={24} height={24} /></a>
-            </ParallaxWrapper>
-            <ParallaxWrapper multiplier={4}>
-                <a className={brandIconClasses} href='https://linkedin.com/in/aamirhatim' target='_blank'><LinkedinIcon width={24} height={24} /></a>
-            </ParallaxWrapper>
-            <ParallaxWrapper multiplier={4}>
-                <a className={brandIconClasses} href='https://instagram.com/aamirhatim' target='_blank'><InstagramIcon width={24} height={24} /></a>
-            </ParallaxWrapper>
-            <ParallaxWrapper multiplier={4}>
-                <a className={brandIconClasses} href='https://aamirhatim.wordpress.com' target='_blank'><WordpressIcon width={24} height={24} /></a>
-            </ParallaxWrapper>
+        <div className="flex justify-center gap-2 items-center">
+            {socialLinks.map((item) => (
+                <ParallaxWrapper key={item.name} multiplier={4}>
+                    <a
+                        aria-label={item.name}
+                        className={brandIconClasses}
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        <item.icon width={24} height={24} />
+                    </a>
+                </ParallaxWrapper>
+            ))}
         </div>
-    )
+    );
 }
