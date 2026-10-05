@@ -31,6 +31,7 @@ export default function HomePage() {
     const [isReady, setIsReady] = useState(false);
     const [introTxt, setIntroTxt] = useState<string[]>([]);
     const [projSpotlightList, setProjSpotlightList] = useState<FirestoreDocType[]>([]);
+    const [publishedArticles, setPublishedArticles] = useState<Record<string, boolean>>({});
 
     const [showSprites, setShowSprites] = useState(false);
 
@@ -45,9 +46,10 @@ export default function HomePage() {
 
         Promise.all([
             getDocumentsFromCollection(firebaseAppContext, "intro"),
-            getDocumentsFromCollection(firebaseAppContext, "projects", filter)
+            getDocumentsFromCollection(firebaseAppContext, "projects", filter),
+            getDocumentsFromCollection(firebaseAppContext, "articles"),
         ])
-            .then(async ([textDoc, spotlights]) => {
+            .then(async ([textDoc, spotlights, articles]) => {
                 if (!active) return;
                 if (textDoc && textDoc.length > 0) {
                     const text = textDoc[0].data.text as string;
@@ -55,6 +57,16 @@ export default function HomePage() {
                 }
                 const spotlightList = spotlights || [];
                 setProjSpotlightList(spotlightList);
+
+                if (articles) {
+                    const map: Record<string, boolean> = {};
+                    articles.forEach((doc) => {
+                        if (doc.data && doc.data.public === true) {
+                            map[doc.id] = true;
+                        }
+                    });
+                    setPublishedArticles(map);
+                }
 
                 // Preload ONLY the hero images for spotlight projects before revealing the page
                 if (spotlightList.length > 0) {
@@ -155,11 +167,12 @@ export default function HomePage() {
                         style={{ animationDelay: "0.55s" }}
                         aria-label="Featured work"
                     >
-                        <h2 data-sprite-platform className="w-fit self-center text-center title text-3xl">Featured work</h2>
+                        <h2 data-sprite-platform className="w-fit title text-3xl">Featured work</h2>
 
                         <ProjectGrid
                             projects={projSpotlightList.map((p) => ({ id: p.id, ...p.data } as ProjectType))}
                             isMobile={isMobile}
+                            publishedArticles={publishedArticles}
                         />
 
                         <div className="w-full flex justify-end text-lg">

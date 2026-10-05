@@ -7,19 +7,21 @@ import {
     backgroundLoadAllProjectCarousels,
 } from "../../lib/firestoreLib";
 import { ProjectType } from "../../data/datatypes";
-import ProjectHighlight from "../molecules/projectHighlight";
+import ProjectItem from "../molecules/ProjectItem";
 import ProjectGridCard from "../molecules/ProjectGridCard";
 
 export interface ProjectGridProps {
     projects?: ProjectType[];
     isMobile?: boolean;
     className?: string;
+    publishedArticles?: Record<string, boolean>;
 }
 
 export default function ProjectGrid({
     projects: propProjects,
     isMobile = false,
     className = "",
+    publishedArticles,
 }: ProjectGridProps) {
     const firebaseAppContext = useFirebaseAppContext();
     const [fetchedProjects, setFetchedProjects] = useState<ProjectType[]>([]);
@@ -132,12 +134,22 @@ export default function ProjectGrid({
         return null;
     }
 
-    // Mobile fallback: render the established project item rows
+    // Mobile fallback: render the established project tiles as used on the projects page
     if (isMobile) {
         return (
-            <div className={`flex flex-col gap-4 w-full ${className}`}>
+            <div className={`flex flex-col gap-6 w-full ${className}`}>
                 {displayProjects.map((project, idx) => (
-                    <ProjectHighlight key={project.id || idx} project={project} idx={idx} />
+                    <div key={project.id || idx} data-sprite-platform>
+                        <ProjectItem
+                            project={project}
+                            hasFirestoreArticle={publishedArticles ? !!publishedArticles[project.id] : undefined}
+                            showHeroBg={true}
+                            hideStar={true}
+                            hideSubtitle={true}
+                            hideBorder={false}
+                            collapsible={true}
+                        />
+                    </div>
                 ))}
             </div>
         );

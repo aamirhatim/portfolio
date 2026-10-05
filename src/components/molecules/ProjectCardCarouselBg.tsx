@@ -152,10 +152,10 @@ export default function ProjectCardCarouselBg({
 
             {/* Dark gradient overlay to guarantee text and badge legibility */}
             <div
-                className={`absolute inset-0 transition-opacity duration-500 ease-out ${
+                className={`absolute -inset-x-2 -bottom-4 -top-2 transition-all duration-500 ease-out ${
                     isHovered
-                        ? "bg-gradient-to-t from-(--bg-card) via-(--bg-card)/80 to-(--bg-card)/30 opacity-90"
-                        : "bg-gradient-to-t from-(--bg-card) via-(--bg-card)/85 to-(--bg-card)/50 opacity-95"
+                        ? "bg-gradient-to-t from-(--bg-card) from-15% via-(--bg-card)/80 to-(--bg-card)/30"
+                        : "bg-gradient-to-t from-(--bg-card) from-15% via-(--bg-card)/85 to-(--bg-card)/50"
                 }`}
             />
         </div>

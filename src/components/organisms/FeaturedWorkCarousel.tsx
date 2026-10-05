@@ -152,6 +152,7 @@ export default function FeaturedWorkCarousel() {
         <div className={`flex flex-col select-none ${isMobile ? '-mx-4 w-[calc(100%+2rem)]' : 'w-full'}`}>
             {/* Carousel Container */}
             <div
+                data-sprite-platform
                 onTouchStart={handleTouchStart}
                 onTouchEnd={handleTouchEnd}
                 className={`relative w-full overflow-hidden bg-(--bg-card) touch-pan-y ${isMobile ? 'rounded-none' : 'rounded-md shadow-xs'
