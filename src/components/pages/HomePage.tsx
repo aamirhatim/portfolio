@@ -1,15 +1,18 @@
-import ProjectHighlight from "../molecules/projectHighlight"
+import ProjectGrid from "../organisms/ProjectGrid"
 import ArrowBtn from '../atoms/ArrowBtn'
 import { useFirebaseAppContext } from "../../context/firebaseAppContext"
 import { useEffect, useState } from "react"
 import { FirestoreDocType, ProjectType } from "../../data/datatypes"
-import { getDocumentsFromCollection } from "../../lib/firestoreLib"
+import {
+    getDocumentsFromCollection,
+    preloadProjectHeroImages,
+    backgroundLoadAllProjectCarousels,
+} from "../../lib/firestoreLib"
 import { orderBy, where } from "firebase/firestore"
 import useIsMobile from "../../lib/hooks/useIsMobile"
 import Sprites from "../organisms/wallpapers/Sprites"
 import HeroPhoto from "../molecules/HeroPhoto"
 import WhatIDoSection from "../organisms/WhatIDoSection"
-import GithubContributionTracker from "../organisms/GithubContributionTracker"
 import SocialsBar from "../molecules/socialsBar"
 
 /**
@@ -44,14 +47,29 @@ export default function HomePage() {
             getDocumentsFromCollection(firebaseAppContext, "intro"),
             getDocumentsFromCollection(firebaseAppContext, "projects", filter)
         ])
-            .then(([textDoc, spotlights]) => {
+            .then(async ([textDoc, spotlights]) => {
                 if (!active) return;
                 if (textDoc && textDoc.length > 0) {
                     const text = textDoc[0].data.text as string;
                     setIntroTxt(text.split(" "));
                 }
-                setProjSpotlightList(spotlights || []);
-                setIsReady(true);
+                const spotlightList = spotlights || [];
+                setProjSpotlightList(spotlightList);
+
+                // Preload ONLY the hero images for spotlight projects before revealing the page
+                if (spotlightList.length > 0) {
+                    const projectsToPreload = spotlightList.slice(0, 6).map(
+                        (p) => ({ id: p.id, ...p.data } as ProjectType)
+                    );
+                    await preloadProjectHeroImages(firebaseAppContext, projectsToPreload);
+
+                    // In the background, continue downloading all carousel images
+                    backgroundLoadAllProjectCarousels(firebaseAppContext, projectsToPreload);
+                }
+
+                if (active) {
+                    setIsReady(true);
+                }
             })
             .catch((err) => {
                 console.error("Failed to load home page content:", err);
@@ -133,20 +151,18 @@ export default function HomePage() {
                 {/* Featured Work Section */}
                 {projSpotlightList.length > 0 && (
                     <section
-                        className={`flex flex-col gap-4 ${isMobile ? 'px-4' : 'px-10'} opacity-0 animate-[fadeInUp_0.5s_ease-out_forwards]`}
+                        className={`flex flex-col gap-6 ${isMobile ? 'px-4' : 'px-10'} opacity-0 animate-[fadeInUp_0.5s_ease-out_forwards]`}
                         style={{ animationDelay: "0.55s" }}
+                        aria-label="Featured work"
                     >
-                        <h2 data-sprite-platform className="w-fit title text-3xl mb-4">Featured work</h2>
+                        <h2 data-sprite-platform className="w-fit self-center text-center title text-3xl">Featured work</h2>
 
-                        {projSpotlightList.map((p, idx) => (
-                            <ProjectHighlight
-                                key={idx}
-                                project={{ id: p.id, ...p.data } as ProjectType}
-                                idx={idx}
-                            />
-                        ))}
+                        <ProjectGrid
+                            projects={projSpotlightList.map((p) => ({ id: p.id, ...p.data } as ProjectType))}
+                            isMobile={isMobile}
+                        />
 
-                        <div className="w-full flex text-lg">
+                        <div className="w-full flex justify-end text-lg">
                             <ArrowBtn text="See more" link="/projects" />
                         </div>
                     </section>
@@ -157,13 +173,6 @@ export default function HomePage() {
                     className="opacity-0 animate-[fadeInUp_0.5s_ease-out_forwards] flex flex-col gap-12 md:gap-20"
                     style={{ animationDelay: "0.75s" }}
                 >
-                    <section
-                        className={`w-full flex justify-center ${isMobile ? 'px-4' : 'px-10'}`}
-                        aria-label="GitHub Contributions"
-                    >
-                        <GithubContributionTracker />
-                    </section>
-
                     {/* Socials Bar: Centered bottom */}
                     <div className="flex justify-center w-full pt-4 pb-12">
                         <div data-sprite-platform className="w-fit"><SocialsBar /></div>

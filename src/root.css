@@ -225,3 +225,30 @@ table {
         transform: scale(0.97);
     }
 }
+
+@keyframes expandDetailsIn {
+    0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.96);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.expand-grid-row {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+    will-change: grid-template-rows, opacity;
+}
+
+.expand-grid-row.expanded {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    pointer-events: auto;
+}

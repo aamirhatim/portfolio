@@ -1,7 +1,15 @@
 import { useRef, useCallback, useEffect, useState, ReactNode } from 'react';
 import useIsMobile from '../../lib/hooks/useIsMobile';
 
-export default function ParallaxWrapper(props: { children: ReactNode; multiplier?: number; className?: string }) {
+export interface ParallaxWrapperProps {
+    children: ReactNode;
+    multiplier?: number;
+    className?: string;
+    innerClassName?: string;
+    overlay?: ReactNode;
+}
+
+export default function ParallaxWrapper(props: ParallaxWrapperProps) {
     const wrapperRef = useRef<HTMLDivElement>(null);
     const rectRef = useRef<DOMRect | null>(null);
     const frameIdRef = useRef<number | null>(null);
@@ -9,6 +17,10 @@ export default function ParallaxWrapper(props: { children: ReactNode; multiplier
     const isMobile = useIsMobile();
 
     const multiplier = props.multiplier || 10;
+
+    useEffect(() => {
+        rectRef.current = null;
+    }, [multiplier]);
 
     useEffect(() => {
         return () => {
@@ -66,7 +78,10 @@ export default function ParallaxWrapper(props: { children: ReactNode; multiplier
     if (isMobile) {
         return (
             <div className={`w-fit h-fit transition-transform duration-150 active:scale-95 ${props.className || ''}`}>
-                {props.children}
+                <div className={`h-full w-full ${props.innerClassName || ''}`}>
+                    {props.children}
+                </div>
+                {props.overlay}
             </div>
         );
     }
@@ -81,11 +96,12 @@ export default function ParallaxWrapper(props: { children: ReactNode; multiplier
             className={`w-fit h-fit transition-transform duration-150 active:scale-95 ${props.className || ''}`}
         >
             <div
-                className={`h-full w-full will-change-transform ${isHovered ? 'transition-transform duration-75 ease-out' : 'transition-transform duration-300 ease-out'}`}
+                className={`h-full w-full will-change-transform ${isHovered ? 'transition-transform duration-75 ease-out' : 'transition-transform duration-300 ease-out'} ${props.innerClassName || ''}`}
                 style={{ transform: `translate3d(calc(var(--parallax-x) * ${multiplier}px), calc(var(--parallax-y) * ${multiplier}px), 0)` }}
             >
                 {props.children}
             </div>
+            {props.overlay}
         </div>
     );
 }
