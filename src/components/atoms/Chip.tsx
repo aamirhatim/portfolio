@@ -16,11 +16,11 @@ export interface ChipProps {
 export default function Chip({ text, size = "sm", classes }: ChipProps) {
     // Define chip style classes
     const defaultClasses = classes || "border border-(--border-color) bg-(--bg-secondary-color) text-(--txt-subtitle-color)";
-    const commonClasses = `box-border ${defaultClasses} rounded-md transition-all duration-150 hover:scale-105`;
+    const commonClasses = `${defaultClasses} rounded-md transition-all duration-150 hover:scale-105`;
     
     const sizeMap: Record<'sm' | 'md' | 'lg', string> = {
         sm: "px-2 text-xs",
-        md: "px-3 py-1 text-md",
+        md: "px-3 py-1 text-sm",
         lg: "px-4 py-2 text-lg"
     };
     

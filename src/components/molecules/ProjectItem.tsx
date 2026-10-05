@@ -74,7 +74,7 @@ export default function ProjectItem(props: ProjectItemProps) {
         <div
             id={project.id}
             ref={projectItemRef}
-            className={`relative box-border w-full flex hover:z-50`}
+            className={`relative w-full flex hover:z-50`}
         >
             <ProjectPopup refDiv={projectItemRef} projectId={project.id} />
 
@@ -145,14 +145,14 @@ export default function ProjectItem(props: ProjectItemProps) {
                 {/* Collapsible Content or Always-Visible Content */}
                 {props.collapsible ? (
                     <div className={`expand-grid-row ${isExpanded ? "expanded" : ""}`}>
-                        <div className="overflow-hidden flex flex-col gap-4 pt-4">
+                        <div className={`${isExpanded ? "overflow-visible" : "overflow-hidden"} flex flex-col gap-4 pt-4`}>
                             {!props.hideSubtitle && project.subtitle && (
                                 <div className="text-lg italic text-(--txt-subtitle-color)">{project.subtitle}</div>
                             )}
                             <div className="text-lg leading-relaxed text-(--txt-body-color)/90">{project.description}</div>
 
                             {hasLinks && (
-                                <div className="flex gap-3 justify-center items-center pt-2">
+                                <div className="flex gap-3 justify-center items-center pt-2 flex-wrap">
                                     {project.code && <ProjectLink value="Code" url={project.code} newTab={true} showText={true} />}
                                     {project.video && <ProjectLink value="Video" url={project.video} newTab={true} showText={true} />}
                                     {hasArticle && <ProjectLink value="Article" url={`/projects/${project.id}`} showText={true} />}

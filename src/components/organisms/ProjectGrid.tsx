@@ -63,6 +63,35 @@ export default function ProjectGrid({
         };
     }, [firebaseAppContext, propProjects]);
 
+    // Fetch published articles if not provided via props
+    const [fetchedArticles, setFetchedArticles] = useState<Record<string, boolean>>({});
+
+    useEffect(() => {
+        if (publishedArticles) return;
+
+        let active = true;
+        getDocumentsFromCollection(firebaseAppContext, "articles")
+            .then((articles) => {
+                if (!active || !articles) return;
+                const map: Record<string, boolean> = {};
+                articles.forEach((doc) => {
+                    if (doc.data && doc.data.public === true) {
+                        map[doc.id] = true;
+                    }
+                });
+                setFetchedArticles(map);
+            })
+            .catch((err) => {
+                console.error("Failed to load articles for ProjectGrid:", err);
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [firebaseAppContext, publishedArticles]);
+
+    const activeArticles = publishedArticles || fetchedArticles;
+
     // Active project list capped at max 6 items
     const displayProjects = useMemo(() => {
         const source = propProjects && propProjects.length > 0 ? propProjects : fetchedProjects;
@@ -142,7 +171,7 @@ export default function ProjectGrid({
                     <div key={project.id || idx} data-sprite-platform>
                         <ProjectItem
                             project={project}
-                            hasFirestoreArticle={publishedArticles ? !!publishedArticles[project.id] : undefined}
+                            hasFirestoreArticle={!!activeArticles[project.id]}
                             showHeroBg={true}
                             hideStar={true}
                             hideSubtitle={true}
@@ -180,6 +209,7 @@ export default function ProjectGrid({
                         isActive={isActive}
                         isOtherResized={isOtherResized}
                         onMouseEnter={() => setActiveIdx(idx)}
+                        hasArticle={!!activeArticles[project.id]}
                     />
                 );
             })}

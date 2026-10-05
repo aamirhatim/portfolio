@@ -3,13 +3,30 @@ import { useNavigate } from 'react-router';
 import { useAppContext } from '../../context/appContext';
 import ParallaxWrapper from './ParallaxWrapper';
 
-export default function ProjectLink(props: {value:string, url:string, newTab?:boolean, showText?:boolean}) {
+/**
+ * Props for the ProjectLink component.
+ */
+export interface ProjectLinkProps {
+    /** Label/type of the link, e.g. 'Code', 'Video', 'Article' */
+    value: string;
+    /** Target URL */
+    url: string;
+    /** Open in a new tab if true */
+    newTab?: boolean;
+    /** Render as a full-sized boxed button with label text if true */
+    showText?: boolean;
+}
+
+/**
+ * An interactive link button for project resources (code, article, video) with subtle parallax.
+ */
+export default function ProjectLink(props: ProjectLinkProps) {
     const { setNavSelect } = useAppContext();
     const navigate = useNavigate();
 
     const navigateToLink = () => {
         if (props.newTab) {
-            window.open(props.url, '_blank');
+            window.open(props.url, '_blank', 'noopener,noreferrer');
         } else {
             setNavSelect(props.url);
             navigate(props.url);
@@ -59,12 +76,13 @@ export default function ProjectLink(props: {value:string, url:string, newTab?:bo
                 onKeyDown={handleKeyDown}
                 role="button"
                 tabIndex={0}
+                aria-label={props.value}
                 className={`cursor-pointer select-none focus:outline-none focus-visible:ring-1 focus-visible:ring-(--border-focus) ${containerClasses}`}
             >
-                <div className='!no-underline flex items-center justify-center gap-2'>
+                <div className='flex items-center gap-2'>
                     {renderIcon()}
                     {isBoxed && (
-                        <div className='text-md text-(--txt-subtitle-color) font-medium'>{props.value}</div>
+                        <span className='text-base text-(--txt-subtitle-color) font-medium'>{props.value}</span>
                     )}
                 </div>
             </div>

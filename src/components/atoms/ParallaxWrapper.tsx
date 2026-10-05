@@ -7,6 +7,7 @@ export interface ParallaxWrapperProps {
     className?: string;
     innerClassName?: string;
     overlay?: ReactNode;
+    disableActiveScale?: boolean;
 }
 
 export default function ParallaxWrapper(props: ParallaxWrapperProps) {
@@ -75,9 +76,14 @@ export default function ParallaxWrapper(props: ParallaxWrapperProps) {
         wrapperRef.current.style.setProperty('--parallax-y', `0`);
     }, []);
 
+    const scaleClass = props.disableActiveScale ? '' : 'active:scale-95';
+    const defaultWidth = props.className?.includes('w-') ? '' : 'w-fit';
+    const defaultHeight = props.className?.includes('h-') ? '' : 'h-fit';
+    const wrapperClasses = `${defaultWidth} ${defaultHeight} transition-transform duration-150 ${scaleClass} ${props.className || ''}`.trim().replace(/\s+/g, ' ');
+
     if (isMobile) {
         return (
-            <div className={`w-fit h-fit transition-transform duration-150 active:scale-95 ${props.className || ''}`}>
+            <div className={wrapperClasses}>
                 <div className={`h-full w-full ${props.innerClassName || ''}`}>
                     {props.children}
                 </div>
@@ -93,7 +99,7 @@ export default function ParallaxWrapper(props: ParallaxWrapperProps) {
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
             style={{ '--parallax-x': 0, '--parallax-y': 0 } as React.CSSProperties}
-            className={`w-fit h-fit transition-transform duration-150 active:scale-95 ${props.className || ''}`}
+            className={wrapperClasses}
         >
             <div
                 className={`h-full w-full will-change-transform ${isHovered ? 'transition-transform duration-75 ease-out' : 'transition-transform duration-300 ease-out'} ${props.innerClassName || ''}`}

@@ -7,10 +7,17 @@ import {
     resolveAndPreloadHeroImage,
 } from "../../lib/firestoreLib";
 
+/**
+ * Props for the ProjectCardCarouselBg component.
+ */
 export interface ProjectCardCarouselBgProps {
+    /** Unique identifier of the project. */
     projectId: string;
+    /** Fallback image URL or storage path if hero image is not cached. */
     fallbackImg?: string;
+    /** Whether the parent tile is currently hovered / active. */
     isHovered: boolean;
+    /** Additional CSS classes for styling. */
     className?: string;
 }
 
@@ -19,6 +26,11 @@ const CARD_ANIMATION_DURATION_MS = 300;
 const CAROUSEL_DELAY_AFTER_ANIMATION_MS = 500;
 const TOTAL_CAROUSEL_ACTIVATION_DELAY_MS = CARD_ANIMATION_DURATION_MS + CAROUSEL_DELAY_AFTER_ANIMATION_MS; // 800ms
 
+/**
+ * Renders the dynamic background layer for a project card tile.
+ * Displays a dimmed hero image by default, and seamlessly rotates through
+ * preview carousel screenshots in the background when hovered.
+ */
 export default function ProjectCardCarouselBg({
     projectId,
     fallbackImg,
@@ -42,43 +54,27 @@ export default function ProjectCardCarouselBg({
     });
     const [bgImgIndex, setBgImgIndex] = useState<number>(0);
     const [isCarouselActive, setIsCarouselActive] = useState<boolean>(false);
-    const [prevHovered, setPrevHovered] = useState<boolean>(isHovered);
 
-    // Reset carousel active state immediately when hover ends
-    if (isHovered !== prevHovered) {
-        setPrevHovered(isHovered);
-        if (!isHovered) {
-            setIsCarouselActive(false);
-            setBgImgIndex(0);
-        }
-    }
-
-    // Activate carousel only 500ms after the 300ms card expansion animations have settled
+    // Resolve and cache hero image if not already cached
     useEffect(() => {
-        if (!isHovered) return;
-
-        const timer = setTimeout(() => {
-            setIsCarouselActive(true);
-        }, TOTAL_CAROUSEL_ACTIVATION_DELAY_MS);
-
-        return () => clearTimeout(timer);
-    }, [isHovered]);
-
-    // Background download of carousel images and ensure hero image is resolved
-    useEffect(() => {
+        if (heroImg) return;
         let active = true;
 
-        if (!heroImg) {
-            resolveAndPreloadHeroImage(firebaseAppContext, { id: projectId, img: fallbackImg })
-                .then((url) => {
-                    if (active && url) setHeroImg(url);
-                });
-        }
+        resolveAndPreloadHeroImage(firebaseAppContext, { id: projectId, img: fallbackImg })
+            .then((url) => {
+                if (active && url) setHeroImg(url);
+            });
 
-        // If carousel is already loaded in state, we're ready
+        return () => {
+            active = false;
+        };
+    }, [firebaseAppContext, projectId, fallbackImg, heroImg]);
+
+    // Background download of carousel images without blocking page render
+    useEffect(() => {
         if (isCarouselReady && carouselUrls.length > 0) return;
+        let active = true;
 
-        // Continue background downloading of carousel images without blocking page
         loadProjectCarouselImages(firebaseAppContext, projectId).then((urls) => {
             if (!active) return;
             if (urls && urls.length > 0) {
@@ -90,9 +86,24 @@ export default function ProjectCardCarouselBg({
         return () => {
             active = false;
         };
-    }, [firebaseAppContext, projectId, heroImg, fallbackImg, isCarouselReady, carouselUrls.length]);
+    }, [firebaseAppContext, projectId, isCarouselReady, carouselUrls.length]);
 
-    // Cycle through carousel images every 1000ms ONLY when hovered, carousel is active, and all carousel images are downloaded
+    // Manage carousel activation timer and reset on mouse leave
+    useEffect(() => {
+        if (!isHovered) return;
+
+        const timer = setTimeout(() => {
+            setIsCarouselActive(true);
+        }, TOTAL_CAROUSEL_ACTIVATION_DELAY_MS);
+
+        return () => {
+            clearTimeout(timer);
+            setIsCarouselActive(false);
+            setBgImgIndex(0);
+        };
+    }, [isHovered]);
+
+    // Cycle through carousel images every 1000ms ONLY when hovered, carousel is active, and multiple carousel images exist
     useEffect(() => {
         if (!isHovered || !isCarouselActive || !isCarouselReady || carouselUrls.length <= 1) return;
 
@@ -106,11 +117,13 @@ export default function ProjectCardCarouselBg({
     const canShowCarousel = isHovered && isCarouselActive && isCarouselReady && carouselUrls.length > 0;
     const hasAnyImage = Boolean(heroImg || carouselUrls.length > 0);
 
+    const imageLayerClass = "absolute inset-0 bg-center bg-cover transition-opacity duration-500 ease-in-out";
+
     return (
         <div className={`absolute -inset-3.5 overflow-hidden pointer-events-none ${className}`}>
             {hasAnyImage ? (
                 <div
-                    className={`absolute inset-0 w-full h-full transition-all duration-700 ease-out will-change-[transform,filter] ${
+                    className={`absolute inset-0 opacity-20 transition-all duration-700 ease-out will-change-[transform,filter] ${
                         isHovered
                             ? "brightness-100 scale-105"
                             : "brightness-95 scale-100"
@@ -119,9 +132,7 @@ export default function ProjectCardCarouselBg({
                     {/* Default Hero Image: Visible by default and when carousel is not yet ready */}
                     {heroImg && (
                         <div
-                            className={`absolute inset-0 bg-center bg-cover transition-opacity duration-500 ease-in-out ${
-                                canShowCarousel ? "opacity-0" : "opacity-100"
-                            }`}
+                            className={`${imageLayerClass} ${canShowCarousel ? "opacity-0" : "opacity-100"}`}
                             style={{
                                 backgroundImage: `url("${heroImg}")`,
                             }}
@@ -135,9 +146,7 @@ export default function ProjectCardCarouselBg({
                             return (
                                 <div
                                     key={url}
-                                    className={`absolute inset-0 bg-center bg-cover transition-opacity duration-500 ease-in-out ${
-                                        isCurrent ? "opacity-100" : "opacity-0"
-                                    }`}
+                                    className={`${imageLayerClass} ${isCurrent ? "opacity-100" : "opacity-0"}`}
                                     style={{
                                         backgroundImage: `url("${url}")`,
                                     }}
@@ -149,15 +158,6 @@ export default function ProjectCardCarouselBg({
                 /* Fallback subtle dark aesthetic mesh if no image exists */
                 <div className="absolute inset-0 bg-gradient-to-br from-emerald-950/20 via-(--bg-card) to-transparent" />
             )}
-
-            {/* Dark gradient overlay to guarantee text and badge legibility */}
-            <div
-                className={`absolute -inset-x-2 -bottom-4 -top-2 transition-all duration-500 ease-out ${
-                    isHovered
-                        ? "bg-gradient-to-t from-(--bg-card) from-15% via-(--bg-card)/80 to-(--bg-card)/30"
-                        : "bg-gradient-to-t from-(--bg-card) from-15% via-(--bg-card)/85 to-(--bg-card)/50"
-                }`}
-            />
         </div>
     );
 }
