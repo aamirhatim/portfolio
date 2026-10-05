@@ -60,18 +60,18 @@ export default function WhatIDoItem({
 
     return (
         <div
-            className={`box-border flex items-start gap-3.5 pl-4 pr-4 py-3.5 bg-(--bg-card) border border-(--border-color) border-l-0 rounded-r-xl rounded-l-none shadow-xs hover:shadow-sm hover:border-(--border-focus) hover:bg-(--bg-interactive-hover) hover:translate-x-1.5 transition-all duration-200 group cursor-default select-none ${resolvedWidth} ${className}`}
+            className={`box-border flex items-start gap-3.5 pl-4 pr-8 py-3.5 bg-(--bg-card) border border-(--border-color) border-l-0 rounded-r-xl rounded-l-none shadow-xs hover:shadow-sm hover:border-(--border-focus) hover:bg-(--bg-interactive-hover) hover:translate-x-1.5 transition-all duration-200 group cursor-default select-none ${resolvedWidth} ${className}`}
         >
             <Icon
                 size={22}
                 className="text-(--color-accent-solid) group-hover:text-(--txt-highlight-color) transition-colors shrink-0 mt-0.5"
             />
             <div className="flex flex-col min-w-0 flex-1">
-                <h3 data-sprite-platform className="w-fit title !text-base font-medium text-(--txt-title-color) group-hover:text-(--txt-highlight-color) transition-colors leading-snug">
+                <h3 data-sprite-platform className="w-fit title !text-xl font-medium text-(--txt-title-color) group-hover:text-(--txt-highlight-color) transition-colors leading-snug">
                     {item.title}
                 </h3>
                 {contentText && (
-                    <div className="text-xs text-(--txt-subtitle-color) font-sans leading-relaxed mt-1 break-words">
+                    <div className="text-lg text-(--txt-subtitle-color) font-sans leading-relaxed mt-1 break-words">
                         {contentText}
                     </div>
                 )}

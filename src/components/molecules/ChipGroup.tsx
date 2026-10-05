@@ -14,7 +14,7 @@ export interface ChipGroupProps {
  * Renders a wrapped grid layout containing a group of Chips.
  */
 export default function ChipGroup({ list, size = "sm" }: ChipGroupProps) {
-    const gapSize = size === "lg" ? "gap-3" : "gap-2";
+    const gapSize = size === "lg" ? "gap-3" : "gap-1";
 
     return (
         <div className={`chip-group flex flex-wrap ${gapSize}`}>

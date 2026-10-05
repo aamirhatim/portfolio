@@ -137,7 +137,7 @@ export default function ProjectGrid({
     // Mobile fallback: render the established project tiles as used on the projects page
     if (isMobile) {
         return (
-            <div className={`flex flex-col gap-6 w-full ${className}`}>
+            <div className={`flex flex-col gap-3 w-full ${className}`}>
                 {displayProjects.map((project, idx) => (
                     <div key={project.id || idx} data-sprite-platform>
                         <ProjectItem
