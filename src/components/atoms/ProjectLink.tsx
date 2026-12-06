@@ -2,6 +2,7 @@ import { Video, Newspaper, Link as LinkIcon, GitBranch } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useAppContext } from '../../context/appContext';
 import ParallaxWrapper from './ParallaxWrapper';
+import { openSafeExternalUrl } from '../../lib/urlUtils';
 
 /**
  * Props for the ProjectLink component.
@@ -26,7 +27,7 @@ export default function ProjectLink(props: ProjectLinkProps) {
 
     const navigateToLink = () => {
         if (props.newTab) {
-            window.open(props.url, '_blank', 'noopener,noreferrer');
+            openSafeExternalUrl(props.url);
         } else {
             setNavSelect(props.url);
             navigate(props.url);

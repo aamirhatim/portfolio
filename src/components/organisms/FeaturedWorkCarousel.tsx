@@ -77,7 +77,7 @@ export default function FeaturedWorkCarousel() {
             }
         });
 
-        getDocumentsFromCollection(firebaseAppContext, "articles").then((articleDocs) => {
+        getDocumentsFromCollection(firebaseAppContext, "articles", [where("public", "==", true)]).then((articleDocs) => {
             if (!active) return;
             if (articleDocs) {
                 const map: Record<string, boolean> = {};

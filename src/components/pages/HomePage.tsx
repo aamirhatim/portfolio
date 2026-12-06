@@ -47,7 +47,7 @@ export default function HomePage() {
         Promise.all([
             getDocumentsFromCollection(firebaseAppContext, "intro"),
             getDocumentsFromCollection(firebaseAppContext, "projects", filter),
-            getDocumentsFromCollection(firebaseAppContext, "articles"),
+            getDocumentsFromCollection(firebaseAppContext, "articles", [where("public", "==", true)]),
         ])
             .then(async ([textDoc, spotlights, articles]) => {
                 if (!active) return;

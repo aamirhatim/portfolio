@@ -151,6 +151,16 @@ export async function fetchProjectPreviewImages(firebaseApp: FirebaseApp, projec
     }
 }
 
+export const ALLOWED_PREVIEW_IMAGE_TYPES = new Set([
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+    "image/tiff",
+]);
+export const MAX_PREVIEW_IMAGE_BYTES = 10 * 1024 * 1024;
+
 /**
  * Uploads a preview image file for a given project to Firebase Storage.
  * @param firebaseApp The initialized Firebase application instance
@@ -159,12 +169,22 @@ export async function fetchProjectPreviewImages(firebaseApp: FirebaseApp, projec
  * @returns The storage path of the uploaded file
  */
 export async function uploadProjectPreviewImage(firebaseApp: FirebaseApp, projectId: string, file: File) {
+    if (!/^[a-zA-Z0-9_-]+$/.test(projectId)) {
+        throw new Error("Invalid project ID for storage upload.");
+    }
+    if (!ALLOWED_PREVIEW_IMAGE_TYPES.has(file.type)) {
+        throw new Error(`Unsupported preview image type "${file.type}". Allowed types: JPEG, PNG, WebP, GIF, AVIF, TIFF.`);
+    }
+    if (file.size > MAX_PREVIEW_IMAGE_BYTES) {
+        throw new Error(`Preview image "${file.name}" exceeds the 10 MB size limit.`);
+    }
+
     const storage = getStorage(firebaseApp);
     const cleaned = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
     const sanitizedName = cleaned.replace(/^[._-]+$/, '') || 'preview_image.png';
     const storagePath = `proj_img/${projectId}/previews/${Date.now()}_${sanitizedName}`;
     const fileRef = ref(storage, storagePath);
-    await uploadBytes(fileRef, file);
+    await uploadBytes(fileRef, file, { contentType: file.type });
     return storagePath;
 }
 

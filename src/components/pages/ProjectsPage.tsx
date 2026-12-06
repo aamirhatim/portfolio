@@ -4,7 +4,7 @@ import { getDocumentsFromCollection } from "../../lib/firestoreLib"
 import ProjectItem from "../molecules/ProjectItem"
 import { ProjectType } from "../../data/datatypes";
 import useIsMobile from "../../lib/hooks/useIsMobile";
-import { orderBy } from "firebase/firestore";
+import { orderBy, where } from "firebase/firestore";
 import AnimateInView from "../atoms/AnimateInView";
 import GithubContributionTracker from "../organisms/GithubContributionTracker";
 import FeaturedWorkCarousel from "../organisms/FeaturedWorkCarousel";
@@ -41,7 +41,7 @@ export default function ProjectsPage() {
             }
         });
 
-        getDocumentsFromCollection(firebaseAppContext, "articles").then((articleDocs) => {
+        getDocumentsFromCollection(firebaseAppContext, "articles", [where("public", "==", true)]).then((articleDocs) => {
             if (!active) return;
             if (articleDocs) {
                 const map: Record<string, boolean> = {};

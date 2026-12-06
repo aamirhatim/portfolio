@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Plus, X, Loader2 } from "lucide-react";
 import { useFirebaseAppContext } from "../../../context/firebaseAppContext";
-import { deleteProjectPreviewImage, fetchProjectPreviewImages, uploadProjectPreviewImage } from "../../../lib/adminLib";
+import {
+    ALLOWED_PREVIEW_IMAGE_TYPES,
+    MAX_PREVIEW_IMAGE_BYTES,
+    deleteProjectPreviewImage,
+    fetchProjectPreviewImages,
+    uploadProjectPreviewImage,
+} from "../../../lib/adminLib";
 
 interface StagedImageItem {
     id: string;
@@ -93,7 +99,9 @@ export default function ProjectPreviewsEditor({
         const files = e.target.files;
         if (!files || files.length === 0) return;
 
-        const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
+        const imageFiles = Array.from(files).filter(
+            f => ALLOWED_PREVIEW_IMAGE_TYPES.has(f.type) && f.size <= MAX_PREVIEW_IMAGE_BYTES
+        );
         const availableSlots = MAX_IMAGES - images.length;
         const toAdd = imageFiles.slice(0, availableSlots);
 
@@ -230,7 +238,7 @@ export default function ProjectPreviewsEditor({
                     <input
                         ref={fileInputRef}
                         type="file"
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/tiff"
                         multiple
                         disabled={disabled}
                         onChange={handleFileSelect}

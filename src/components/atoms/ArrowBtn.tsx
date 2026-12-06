@@ -2,6 +2,7 @@ import { useNavigate } from "react-router";
 import { useAppContext } from "../../context/appContext";
 import { ChevronsRight } from "lucide-react";
 import { useCallback } from "react";
+import { openSafeExternalUrl } from "../../lib/urlUtils";
 
 export default function ArrowBtn(props: {
     text: string;
@@ -15,7 +16,7 @@ export default function ArrowBtn(props: {
     // Nav handler
     const handleNav = useCallback(() => {
         if (props.newTab) {
-            window.open(props.link, '_blank');
+            openSafeExternalUrl(props.link);
         } else {
             setNavSelect(props.link);
             navigate(props.link);

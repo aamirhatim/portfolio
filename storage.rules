@@ -8,7 +8,12 @@ service firebase.storage {
 
     match /proj_img/{allPaths=**} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource != null
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType != null
+        && request.resource.contentType.matches('image/(jpeg|png|webp|gif|avif|tiff)');
+      allow delete: if isAdmin();
     }
     match /article_img/{allPaths=**} { allow read: if true; }
     match /aboutme.jpg { allow read: if true; }
