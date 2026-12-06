@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.15.4] - 2026-12-06 11:24:58
+
+### Security
+- Resolved all 44 npm vulnerabilities down to 0 across the root workspace (26 → 0) and `scripts/` (18 → 0) by updating direct dependencies (`firebase` `13.4.0`, `katex` `0.19.1`, `react-router` `8.5.3`, `vite` `8.4.1`, `react`/`react-dom` `19.3.1`, `tailwindcss` `4.3.5`, `eslint` `10.16.0`, `typescript-eslint` `8.74.0`, `firebase-admin` `14.5.1`) and adding targeted npm `overrides` for `katex` and `@grpc/grpc-js`.
+- Hardened `firestore.rules` to protect unpublished draft articles (`public == true || isAdmin()`, with null-safe `get` lookups), narrow top-level collection matches to single-segment `{docId}`, and validate `articles` document schemas on create/update; updated public `articles` queries in `HomePage.tsx`, `ProjectsPage.tsx`, and `FeaturedWorkCarousel.tsx` to filter with `where("public", "==", true)`.
+- Tightened `storage.rules` on `proj_img/{allPaths=**}` to separate `create, update` from `delete`, restricting uploads to raster image MIME types (`image/(jpeg|png|webp|gif|avif|tiff)`) under 10 MB to block SVG XSS and oversized payloads.
+- Added enforced `Content-Security-Policy` and companion HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin-allow-popups`, `Strict-Transport-Security`) to `firebase.json`.
+- Added `openSafeExternalUrl` (`src/lib/urlUtils.ts`) enforcing `http:`/`https:` scheme validation and `noopener,noreferrer` in `ArrowBtn.tsx` and `ProjectLink.tsx`, enforced raster MIME/size/ID validation in `adminLib.ts` and `ProjectPreviewsEditor.tsx`, and guarded prototype pollution keys (`__proto__`, `constructor`, `prototype`) in `fieldUtils.ts`.
+
+### Added
+- Introduced Home page featured project grid and card components (`ProjectGrid.tsx`, `ProjectGridCard.tsx`, `ProjectCardCarouselBg.tsx`) with hero/preview image preloading helpers in `firestoreLib.tsx`.
+- Explicitly declared `typescript` (`^6.0.3`) in `devDependencies`.
+
+### Changed
+- Deduplicated KaTeX to a single `0.19.1` copy across root and markdown plugins, fixing a CSS/HTML class mismatch and reducing the production JS bundle size from `2,367.39 kB` to `2,144.91 kB`.
+- Refined `ProjectItem.tsx`, `ProjectGrid.tsx`, `ProjectGridCard.tsx`, `ProjectCardCarouselBg.tsx`, `Chip.tsx`, `ChipGroup.tsx`, `WhatIDoItem.tsx`, and `ParallaxWrapper.tsx` layout, styling, and code quality.
+
+
 ## [9.15.3] - 2026-10-02 11:05:49
 
 ### Added
