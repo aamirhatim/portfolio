@@ -62,12 +62,16 @@ export function HomeSplitLayout() {
 
   const isProjectsArea =
     location.pathname === "/projects" || location.pathname.startsWith("/projects/");
+  const isSheetRoute =
+    location.pathname === "/about" || location.pathname === "/experience";
   const isProjectArticle =
     location.pathname.startsWith("/projects/") && location.pathname !== "/projects";
 
   useEffect(() => {
     if (location.pathname === "/about") {
       document.title = "Aamir Husain | About";
+    } else if (location.pathname === "/experience") {
+      document.title = "Aamir Husain | Experience";
     } else if (location.pathname === "/projects") {
       document.title = "Aamir Husain | Projects";
     } else if (!isProjectArticle) {
@@ -76,7 +80,7 @@ export function HomeSplitLayout() {
   }, [isProjectArticle, location.pathname]);
 
   const focusStageAfterTransition = (targetPath: string) => {
-    if (targetPath === "/about") {
+    if (targetPath === "/about" || targetPath === "/experience") {
       const heading = stageRef.current?.querySelector("h2");
       if (heading instanceof HTMLElement) {
         heading.focus({ preventScroll: true });
@@ -219,6 +223,12 @@ export function HomeSplitLayout() {
     </div>
   );
 
+  useEffect(() => {
+    if (isSheetRoute) {
+      stageRef.current?.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [isSheetRoute, location.pathname]);
+
   if (isProjectsArea) {
     const showLogoButton = isProjectArticle && !isClosingArticle;
 
@@ -300,12 +310,34 @@ export function HomeSplitLayout() {
   return (
     <section
       aria-label="Introduction and highlights"
-      className="flex-1 flex items-start lg:items-center pt-12 pb-10 lg:py-12"
+      className={`flex-1 flex ${
+        isSheetRoute
+          ? "items-start pt-12 pb-10 lg:py-0 lg:h-dvh lg:overflow-hidden"
+          : "items-start lg:items-center pt-12 pb-10 lg:py-12"
+      }`}
     >
-      <div className="w-full grid grid-cols-1 lg:grid-cols-12 items-center gap-28 sm:gap-32 lg:gap-12 xl:gap-16">
-        <div className="lg:col-span-6 lg:self-center">{mastheadContent}</div>
+      <div
+        className={`w-full grid grid-cols-1 lg:grid-cols-12 ${
+          isSheetRoute ? "items-start lg:h-full" : "items-center"
+        } gap-28 sm:gap-32 lg:gap-10 xl:gap-14`}
+      >
+        <div
+          className={`lg:col-span-5 ${
+            isSheetRoute ? "lg:h-full lg:flex lg:items-center" : "lg:self-center"
+          }`}
+        >
+          {mastheadContent}
+        </div>
 
-        <div ref={stageRef} tabIndex={-1} className="lg:col-span-6 focus:outline-none">
+        <div
+          ref={stageRef}
+          tabIndex={-1}
+          className={`lg:col-span-7 focus:outline-none ${
+            isSheetRoute
+              ? "lg:h-dvh lg:overflow-y-auto lg:overscroll-contain ds-scroll-accent lg:pr-2 lg:pt-[14vh] lg:pb-0"
+              : ""
+          }`}
+        >
           <Outlet />
         </div>
       </div>

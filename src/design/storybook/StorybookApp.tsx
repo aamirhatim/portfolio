@@ -11,6 +11,7 @@ import { TypographySpecimen } from "./components/TypographySpecimen";
 import { ComponentGallery } from "./components/ComponentGallery";
 import { ArticleSheetSpecimen } from "./components/ArticleSheetSpecimen";
 import { ProjectArticleLayoutMockup } from "./components/ProjectArticleLayoutMockup";
+import { ExperienceSpecimen } from "./components/ExperienceSpecimen";
 
 const NAV_ANCHORS = [
   { id: "colors", label: "01 Color" },
@@ -21,6 +22,7 @@ const NAV_ANCHORS = [
   { id: "specimens", label: "06 Specimens" },
   { id: "article-sheet", label: "07 Article Sheet" },
   { id: "project-viewer", label: "08 Layout Simulator" },
+  { id: "experience", label: "09 Experience" },
 ];
 
 const GRAIN_OPTIONS: { id: GrainPresetId; label: string }[] = [
@@ -323,6 +325,16 @@ export function StorybookApp() {
           agentNote="Compare Bounded Box, Full-Page Scroll, and Flush Side Panel in split-screen context."
         >
           <ProjectArticleLayoutMockup themeMode={themeMode} />
+        </SpecimenSection>
+
+        <SpecimenSection
+          id="experience"
+          index="09"
+          title="Experience & Credentials Visualization"
+          subtitle="Unified ExperienceDossier organism combining Work Timeline, Patent IP Ledger, and Education Credentials with a proportional Chronological Span chart and section filter tabs."
+          agentNote="Compare On-Canvas vs Archival Paper Sheet layouts, role scope expansion, track tabs, and geometric skeletons before promoting to /experience."
+        >
+          <ExperienceSpecimen themeMode={themeMode} />
         </SpecimenSection>
 
         <footer className="pt-6 pb-10 border-t border-(--ds-border-subtle) flex flex-wrap items-center justify-between gap-3 ds-font-mono text-xs text-(--ds-ink-muted)">

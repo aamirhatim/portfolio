@@ -6,6 +6,7 @@ import { RootLayout } from "./components/templates/RootLayout";
 import { HomeSplitLayout } from "./components/templates/HomeSplitLayout";
 import { HomePage } from "./components/pages/HomePage";
 import { AboutPage } from "./components/pages/AboutPage";
+import { ExperiencePage } from "./components/pages/ExperiencePage";
 import { ProjectsPage } from "./components/pages/ProjectsPage";
 
 /**
@@ -22,6 +23,7 @@ export function App() {
             <Route element={<HomeSplitLayout />}>
               <Route index element={<HomePage />} />
               <Route path="about" element={<AboutPage />} />
+              <Route path="experience" element={<ExperiencePage />} />
               <Route path="projects/:projectId?" element={<ProjectsPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

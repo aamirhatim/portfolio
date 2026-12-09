@@ -28,3 +28,28 @@ export type { ProjectHighlightSurface } from "./projectHighlightStyles";
 
 export { ImageSkeleton } from "./ImageSkeleton";
 export type { ImageSkeletonProps, ImageSkeletonSize } from "./ImageSkeleton";
+
+export {
+  CareerTimelineItem,
+  CareerTimelineItemSkeleton,
+} from "./CareerTimelineItem";
+export type {
+  CareerTimelineItemProps,
+  CareerTimelineItemSkeletonProps,
+  ExperienceSurface,
+} from "./CareerTimelineItem";
+
+export { PatentRecordCard, PatentRecordCardSkeleton } from "./PatentRecordCard";
+export type {
+  PatentRecordCardProps,
+  PatentRecordCardSkeletonProps,
+} from "./PatentRecordCard";
+
+export {
+  EducationCredentialRow,
+  EducationCredentialSkeleton,
+} from "./EducationCredentialRow";
+export type {
+  EducationCredentialRowProps,
+  EducationCredentialSkeletonProps,
+} from "./EducationCredentialRow";

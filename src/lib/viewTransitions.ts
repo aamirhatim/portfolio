@@ -4,19 +4,26 @@ import { NavigateFunction } from "react-router";
 export type HomeTransitionType =
   | "home-to-about"
   | "about-to-home"
+  | "home-to-experience"
+  | "experience-to-home"
   | "home-to-projects"
   | "projects-to-home"
+  | "about-to-experience"
+  | "experience-to-about"
   | "about-to-projects"
-  | "projects-to-about";
+  | "projects-to-about"
+  | "projects-to-experience"
+  | "experience-to-projects";
 
-const SPLIT_ROUTE_KEYS: Record<string, "home" | "about" | "projects"> = {
+const SPLIT_ROUTE_KEYS: Record<string, "home" | "about" | "experience" | "projects"> = {
   "/": "home",
   "/about": "about",
+  "/experience": "experience",
   "/projects": "projects",
 };
 
 /**
- * Resolves the directional View Transition type between `/`, `/about`, and `/projects`.
+ * Resolves the directional View Transition type between `/`, `/about`, `/experience`, and `/projects`.
  */
 export function getHomeSplitTransitionType(
   fromPath: string,
