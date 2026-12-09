@@ -5,6 +5,7 @@ import { useFirebaseAppContext } from "../../context/firebaseAppContext";
 import { ProjectType } from "../../data/datatypes";
 import { getDocumentsFromCollection } from "../../lib/firestoreLib";
 import { ProjectHighlightEntry, ProjectHighlightList } from "../../design/components";
+import { GithubContributionTracker } from "../organisms/GithubContributionTracker";
 import { ProjectArticlePanel } from "../organisms/ProjectArticlePanel";
 
 const PROJECTS_TIMEOUT_MS = 4500;
@@ -140,18 +141,20 @@ export function ProjectsPage() {
               : "lg:mt-0 lg:h-dvh lg:w-[calc(50%-1.5rem)] xl:w-[calc(50%-2rem)] lg:translate-x-[calc(100%+3rem)] xl:translate-x-[calc(100%+4rem)] lg:delay-0"
           }`}
         >
-          <ProjectHighlightList
-            surface="accent"
-            activeId={projectId}
-            isLoading={isLoading}
-            skeletonCount={6}
-            items={projectItems}
-            ariaLabel="All projects"
-            emptyMessage="No projects available."
-            itemViewTransitionPrefix={isArticleOpen ? undefined : "all-project"}
-            itemViewTransitionMax={10}
-            className={isArticleOpen ? "lg:pt-[12vh] pb-8" : "lg:pt-[24vh] pb-8"}
-          />
+          <div className={isArticleOpen ? "lg:pt-[12vh] pb-8" : "lg:pt-[24vh] pb-8"}>
+            <GithubContributionTracker className="mb-8" />
+            <ProjectHighlightList
+              surface="accent"
+              activeId={projectId}
+              isLoading={isLoading}
+              skeletonCount={6}
+              items={projectItems}
+              ariaLabel="All projects"
+              emptyMessage="No projects available."
+              itemViewTransitionPrefix={isArticleOpen ? undefined : "all-project"}
+              itemViewTransitionMax={10}
+            />
+          </div>
         </div>
       </div>
 
