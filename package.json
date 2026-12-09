@@ -9,6 +9,7 @@
     "deploy": "npm run build && firebase deploy",
     "emulators": "firebase emulators:start --import ./emulators_data --export-on-exit ./emulators_data",
     "dev": "vite --host",
+    "storybook": "vite --host --open /storybook.html",
     "start": "concurrently \"npm run emulators\" \"npm run dev\"",
     "build": "tsc && vite build",
     "lint": "eslint . --report-unused-disable-directives --max-warnings 0",

@@ -1,160 +1,110 @@
-import { SkillType } from "../../data/datatypes"
-import { useFirebaseAppContext } from '../../context/firebaseAppContext'
-import { useEffect, useState, useMemo } from 'react'
-import { getDocumentsFromCollection } from '../../lib/firestoreLib'
-import Chip from "../atoms/Chip"
-import LazyImg from "../atoms/LazyImg"
-import ParallaxWrapper from "../atoms/ParallaxWrapper"
-import { orderBy } from "firebase/firestore"
-import useIsMobile from "../../lib/hooks/useIsMobile"
-import SocialsBar from "../molecules/socialsBar"
-import Sprites from "../organisms/wallpapers/Sprites"
+import { useEffect, useState } from "react";
+import { orderBy } from "firebase/firestore";
+import { useFirebaseAppContext } from "../../context/firebaseAppContext";
+import { getDocumentsFromCollection } from "../../lib/firestoreLib";
+import { Divider, Skeleton } from "../../design/components";
 
-export default function AboutPage() {
-    // Get context
-    const firebaseAppContext = useFirebaseAppContext();
+const ABOUT_TIMEOUT_MS = 4500;
 
-    // Init state
-    const isMobile = useIsMobile();
-    const [aboutTxt, setAboutTxt] = useState<string[]>([]);
-    const [skills, setSkills] = useState<SkillType[]>([]);
+// Cache about paragraphs in memory so switching back to /about renders synchronously in view transitions
+let cachedAboutParagraphs: string[] | null = null;
 
-    // Get about me text
-    useEffect(() => {
-        let active = true;
-        const getAboutTxt = async () => {
-            const aboutTxtRaw: string[] = [];
-            const aboutDocs = await getDocumentsFromCollection(firebaseAppContext, "aboutme", [orderBy("order")]);
-            if (!active) return;
-            aboutDocs?.forEach(doc => {
-                aboutTxtRaw.push(doc.data.text);
-            });
-            setAboutTxt(aboutTxtRaw);
-        };
-        getAboutTxt();
-        return () => {
-            active = false;
-        };
-    }, [firebaseAppContext]);
+/**
+ * Right-column editorial About panel rendered at `/about` inside HomeSplitLayout.
+ */
+export function AboutPage() {
+  const firebaseAppContext = useFirebaseAppContext();
 
-    // Get skills
-    useEffect(() => {
-        let active = true;
-        const getSkills = async () => {
-            const skillsDocs = await getDocumentsFromCollection(firebaseAppContext, "skills");
-            if (!active) return;
-            const skillsList: SkillType[] = [];
-            skillsDocs?.forEach((doc) => {
-                skillsList.push(doc.data as SkillType);
-            });
-            setSkills(skillsList);
-        };
-        getSkills();
-        return () => {
-            active = false;
-        };
-    }, [firebaseAppContext]);
+  const [paragraphs, setParagraphs] = useState<string[]>(
+    () => cachedAboutParagraphs ?? []
+  );
+  const [isLoading, setIsLoading] = useState(() => cachedAboutParagraphs === null);
 
-    const getSkillChipClasses = (level: number) => {
-        if (level === 3) {
-            return "bg-(--color-accent-bg-subtle) text-(--txt-body-color)";
+  useEffect(() => {
+    if (cachedAboutParagraphs !== null) return;
+
+    let active = true;
+    let timeoutId: number | undefined;
+
+    const queryPromise = getDocumentsFromCollection(firebaseAppContext, "aboutme", [
+      orderBy("order"),
+    ]);
+    const timeoutPromise = new Promise<null>((resolve) => {
+      timeoutId = window.setTimeout(() => resolve(null), ABOUT_TIMEOUT_MS);
+    });
+
+    Promise.race([queryPromise, timeoutPromise])
+      .then((docs) => {
+        if (!active) return;
+        const parsed = (docs || [])
+          .map((doc) => doc.data.text)
+          .filter((text): text is string => typeof text === "string" && text.trim().length > 0);
+        if (docs !== null) {
+          cachedAboutParagraphs = parsed;
         }
-        if (level === 4) {
-            return "bg-(--color-accent-bg-muted) text-(--txt-title-color) font-medium";
+        setParagraphs(parsed);
+        setIsLoading(false);
+      })
+      .catch((err) => {
+        console.error("Failed to load about details:", err);
+        if (active) {
+          setIsLoading(false);
         }
-        // Level 5 and above
-        return "bg-(--color-accent-solid) text-(--bg-color) font-semibold";
+      })
+      .finally(() => {
+        if (timeoutId !== undefined) {
+          window.clearTimeout(timeoutId);
+        }
+      });
+
+    return () => {
+      active = false;
+      if (timeoutId !== undefined) {
+        window.clearTimeout(timeoutId);
+      }
     };
+  }, [firebaseAppContext]);
 
-    const sortSkills = (list: SkillType[]) => {
-        return [...list].sort((a, b) => {
-            if (b.level !== a.level) {
-                return b.level - a.level;
-            }
-            return a.name.localeCompare(b.name);
-        });
-    };
+  return (
+    <article aria-labelledby="about-heading" className="ds-home-about w-full flex flex-col gap-5">
+      <h2
+        id="about-heading"
+        tabIndex={-1}
+        className="ds-font-display text-3xl sm:text-4xl font-normal tracking-[0.02em] text-(--ds-raw-bg-surface-light) m-0 focus:outline-none focus-visible:outline-2 focus-visible:outline-(--ds-raw-bg-surface-light) rounded-[var(--ds-radius-xs)] w-fit"
+      >
+        About
+      </h2>
 
-    const sortedCategorizedSkills = useMemo(() => {
-        const filtered = skills.filter((skill) => skill.level >= 3);
-        const code = filtered.filter((skill) => skill.type.toLowerCase() === "code");
-        const tools = filtered.filter((skill) => skill.type.toLowerCase() === "tools");
-        const concepts = filtered.filter((skill) => skill.type.toLowerCase() === "concepts");
+      <Divider variant="hairline" tone="on-accent" />
 
-        return {
-            hasSkills: filtered.length > 0,
-            columns: [
-                { title: "code + frameworks.", list: sortSkills(code) },
-                { title: "tools.", list: sortSkills(tools) },
-                { title: "concepts.", list: sortSkills(concepts) }
-            ]
-        };
-    }, [skills]);
-
-    return (
-        <div className="px-4 flex flex-col gap-30">
-            <section className={`mt-5 flex ${isMobile ? 'flex-col' : 'px-15 gap-10'}`}>
-                <div
-                    data-sprite-platform
-                    className={`rounded-md overflow-clip ${isMobile ? 'w-full h-90' : 'w-[35%] min-w-90 max-w-150 h-auto shrink-0'}`}
-                >
-                    <LazyImg
-                        imgPath="/aboutme.jpg"
-                        className="h-full w-full"
-                        placeholderPath="/thumbs/aboutme.jpg"
-                        alt={"This is me"}
-                    />
-                </div>
-
-                <div
-                    className={`box-border p-4 flex flex-col gap-5 text-lg text-(--txt-feature-color)`}
-                >
-                    {aboutTxt.map((txt, key) => (<p key={key}>{txt}</p>))}
-                </div>
-            </section>
-
-            {sortedCategorizedSkills.hasSkills && (
-                <section className={`px-4 ${isMobile ? '' : 'px-15'}`}>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                        {sortedCategorizedSkills.columns.map(({ title, list }) => (
-                            <div key={title} className="flex flex-col gap-4">
-                                <h3 className="title text-2xl text-(--txt-title-color) border-b border-(--border-color) pb-2 mb-2">
-                                    {title}
-                                </h3>
-                                <div className="flex flex-wrap gap-2">
-                                    {list.map((skill) => (
-                                        <ParallaxWrapper key={skill.name} multiplier={4}>
-                                            <Chip
-                                                text={skill.name}
-                                                size="md"
-                                                classes={getSkillChipClasses(skill.level)}
-                                            />
-                                        </ParallaxWrapper>
-                                    ))}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-            )}
-
-            <div className="flex justify-center w-full pb-10">
-                <SocialsBar />
-            </div>
-
-            <Sprites
-                spriteCount={1}
-                selectedSprites={5}
-                platformSelector="[data-sprite-platform]"
-                spawnType="fall"
-                showGroundLine={false}
-                enableGroundPlatform={false}
-                enableLedgeDrop={false}
-                platformShiftChance={0}
-                platformTopOffset={0}
-                spawnDelay={0}
-                randomizeSprites={true}
-            />
+      {isLoading ? (
+        <div aria-busy="true" className="flex flex-col gap-4 pt-1 max-w-[58ch]">
+          <div className="flex flex-col gap-2">
+            <Skeleton surface="accent" className="w-full" />
+            <Skeleton surface="accent" className="w-11/12" />
+            <Skeleton surface="accent" className="w-4/5" />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Skeleton surface="accent" className="w-full" />
+            <Skeleton surface="accent" className="w-3/4" />
+          </div>
         </div>
-    )
+      ) : paragraphs.length === 0 ? (
+        <p className="ds-font-sans text-sm text-(--ds-raw-bg-surface-light)/80 m-0">
+          About details are currently unavailable.
+        </p>
+      ) : (
+        <div className="flex flex-col gap-4 max-w-[58ch]">
+          {paragraphs.map((text, idx) => (
+            <p
+              key={idx}
+              className="ds-font-sans text-base sm:text-[1.0625rem] leading-[1.7] text-(--ds-raw-bg-surface-light)/95 m-0"
+            >
+              {text}
+            </p>
+          ))}
+        </div>
+      )}
+    </article>
+  );
 }

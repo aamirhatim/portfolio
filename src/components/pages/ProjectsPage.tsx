@@ -1,103 +1,180 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useOutletContext, useParams } from "react-router";
+import { orderBy } from "firebase/firestore";
 import { useFirebaseAppContext } from "../../context/firebaseAppContext";
-import { getDocumentsFromCollection } from "../../lib/firestoreLib"
-import ProjectItem from "../molecules/ProjectItem"
 import { ProjectType } from "../../data/datatypes";
-import useIsMobile from "../../lib/hooks/useIsMobile";
-import { orderBy, where } from "firebase/firestore";
-import AnimateInView from "../atoms/AnimateInView";
-import GithubContributionTracker from "../organisms/GithubContributionTracker";
-import FeaturedWorkCarousel from "../organisms/FeaturedWorkCarousel";
-import lodash from "lodash";
-import Sprites from "../organisms/wallpapers/Sprites";
+import { getDocumentsFromCollection } from "../../lib/firestoreLib";
+import { ProjectHighlightEntry, ProjectHighlightList } from "../../design/components";
+import { ProjectArticlePanel } from "../organisms/ProjectArticlePanel";
 
-export default function ProjectsPage() {
-    // Get context
-    const firebaseAppContext = useFirebaseAppContext();
-    const isMobile = useIsMobile();
+const PROJECTS_TIMEOUT_MS = 4500;
 
-    // Init state
-    const [projectList, setProjectList] = useState<Record<string, ProjectType[]>>({});
-    const [publishedArticles, setPublishedArticles] = useState<Record<string, boolean>>({});
+// Cache full project list in memory so navigating back renders synchronously in view transitions
+let cachedAllProjects: ProjectType[] | null = null;
 
-    // Get list of projects and articles
-    useEffect(() => {
-        let active = true;
-        const queryOptions = [
-            orderBy("publishDate", "desc")
-        ];
+interface ProjectNavLocationState {
+  staggerEnter?: boolean;
+}
 
-        getDocumentsFromCollection(firebaseAppContext, "projects", queryOptions).then((projectDocs) => {
-            if (!active) return;
-            if (!projectDocs) {
-                setProjectList({});
-            } else {
-                // Group projects by year
-                const projectsByYear = lodash.groupBy(
-                    projectDocs.map(p => ({ ...p.data, id: p.id } as ProjectType)),
-                    p => p.publishDate.split("-")[0]
-                );
-                setProjectList(projectsByYear);
-            }
-        });
+/**
+ * Projects archive and full-page article viewer rendered at `/projects` and `/projects/:projectId`
+ * inside HomeSplitLayout.
+ */
+export function ProjectsPage() {
+  const firebaseAppContext = useFirebaseAppContext();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { projectId } = useParams<{ projectId?: string }>();
+  const outletContext = useOutletContext<{ isClosingArticle?: boolean } | null>();
+  const isClosingArticle = Boolean(outletContext?.isClosingArticle);
 
-        getDocumentsFromCollection(firebaseAppContext, "articles", [where("public", "==", true)]).then((articleDocs) => {
-            if (!active) return;
-            if (articleDocs) {
-                const map: Record<string, boolean> = {};
-                articleDocs.forEach(doc => {
-                    if (doc.data && doc.data.public === true) {
-                        map[doc.id] = true;
-                    }
-                });
-                setPublishedArticles(map);
-            }
-        });
+  const isArticleOpen = Boolean(projectId);
+  const articleHeadingRef = useRef<HTMLHeadingElement>(null);
 
-        return () => {
-            active = false;
-        };
-    }, [firebaseAppContext]);
+  const [projects, setProjects] = useState<ProjectType[]>(
+    () => cachedAllProjects ?? []
+  );
+  const [isLoading, setIsLoading] = useState(() => cachedAllProjects === null);
 
-    const createProjectSection = useCallback((projects: ProjectType[], year: string) => {
-        return (
-            <section key={year} className={`flex flex-col ${isMobile ? 'gap-6 w-full' : 'gap-20'}`}>
-                <AnimateInView><h2>{year}</h2></AnimateInView>
-                {projects.map((p, idx) => (
-                    <AnimateInView key={idx} className="relative hover:z-50">
-                        <ProjectItem project={p} hasFirestoreArticle={!!publishedArticles[p.id]} />
-                    </AnimateInView>
-                ))}
-            </section>
-        )
-    }, [isMobile, publishedArticles]);
+  useEffect(() => {
+    if (cachedAllProjects !== null) return;
 
-    return (
-        <div className={`box-border flex flex-col px-4 ${isMobile ? 'gap-10 w-full' : 'gap-15 max-w-[800px] mx-auto'}`}>
-            <AnimateInView immediate={true}>
-                <FeaturedWorkCarousel />
-            </AnimateInView>
+    let active = true;
+    let timeoutId: number | undefined;
 
-            <AnimateInView immediate={true}>
-                <GithubContributionTracker />
-            </AnimateInView>
+    const queryPromise = getDocumentsFromCollection(firebaseAppContext, "projects", [
+      orderBy("publishDate", "desc"),
+    ]);
+    const timeoutPromise = new Promise<null>((resolve) => {
+      timeoutId = window.setTimeout(() => resolve(null), PROJECTS_TIMEOUT_MS);
+    });
 
-            {Object.keys(projectList).length > 0 &&
-                Object.entries(projectList).reverse().map(([year, projects]) => createProjectSection(projects, year))
-            }
+    Promise.race([queryPromise, timeoutPromise])
+      .then((docs) => {
+        if (!active) return;
+        const list = (docs || []).map((d) => ({ id: d.id, ...d.data } as ProjectType));
+        if (docs !== null) {
+          cachedAllProjects = list;
+        }
+        setProjects(list);
+        setIsLoading(false);
+      })
+      .catch((err) => {
+        console.error("Failed to load projects:", err);
+        if (active) {
+          setIsLoading(false);
+        }
+      })
+      .finally(() => {
+        if (timeoutId !== undefined) {
+          window.clearTimeout(timeoutId);
+        }
+      });
 
-            <Sprites
-                spriteCount={4}
-                platformSelector="data-sprite-platform"
-                spawnType="appear"
-                showGroundLine={true}
-                enableGroundPlatform={true}
-                enableLedgeDrop={false}
-                platformShiftChance={0}
-                platformTopOffset={0}
-                spawnDelay={300}
-                randomizeSprites={true}
-            />
+    return () => {
+      active = false;
+      if (timeoutId !== undefined) {
+        window.clearTimeout(timeoutId);
+      }
+    };
+  }, [firebaseAppContext]);
+
+  const staggerEnter = Boolean(
+    (location.state as ProjectNavLocationState | null)?.staggerEnter
+  );
+
+  // Reset scroll to top and focus heading cleanly when opening/switching projects
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+
+    if (!projectId) return undefined;
+
+    const focusDelay = staggerEnter ? 430 : 40;
+    const focusTimer = window.setTimeout(() => {
+      articleHeadingRef.current?.focus({ preventScroll: true });
+    }, focusDelay);
+
+    return () => window.clearTimeout(focusTimer);
+  }, [projectId, staggerEnter]);
+
+  const projectItems = useMemo<ProjectHighlightEntry[]>(
+    () =>
+      projects.map((project) => ({
+        id: project.id,
+        title: project.title,
+        subtitle: project.subtitle,
+        href: `/projects/${project.id}`,
+        onClick: (event) => {
+          event.preventDefault();
+          if (projectId === project.id) return;
+          navigate(`/projects/${project.id}`, {
+            state: { staggerEnter: !isArticleOpen } satisfies ProjectNavLocationState,
+          });
+        },
+      })),
+    [isArticleOpen, navigate, projectId, projects]
+  );
+
+  const selectedProject = useMemo(
+    () => projects.find((p) => p.id === projectId),
+    [projectId, projects]
+  );
+
+  const enterClass = staggerEnter
+    ? "ds-article-enter-delayed"
+    : "ds-article-enter-quick";
+
+  return (
+    <div className="relative w-full lg:h-dvh lg:overflow-hidden">
+      {/* Left/right gliding project list rail */}
+      <div
+        className={`lg:absolute lg:inset-0 w-full lg:pointer-events-none z-20 ${
+          isArticleOpen ? "hidden lg:block" : ""
+        }`}
+      >
+        <div
+          data-testid="projects-list-rail"
+          className={`pointer-events-auto h-[calc(100dvh-24rem)] min-h-[16rem] overflow-y-auto overscroll-contain pr-2 ds-scroll-accent lg:transition-[translate,width,margin-top,height] lg:duration-[450ms] lg:ease-[var(--ds-ease-out)] motion-reduce:transition-none motion-reduce:delay-0 ${
+            isArticleOpen
+              ? "lg:mt-24 lg:h-[calc(100dvh-6rem)] lg:w-[35%] lg:translate-x-0 lg:delay-0"
+              : "lg:mt-0 lg:h-dvh lg:w-[calc(50%-1.5rem)] xl:w-[calc(50%-2rem)] lg:translate-x-[calc(100%+3rem)] xl:translate-x-[calc(100%+4rem)] lg:delay-0"
+          }`}
+        >
+          <ProjectHighlightList
+            surface="accent"
+            activeId={projectId}
+            isLoading={isLoading}
+            skeletonCount={6}
+            items={projectItems}
+            ariaLabel="All projects"
+            emptyMessage="No projects available."
+            itemViewTransitionPrefix={isArticleOpen ? undefined : "all-project"}
+            itemViewTransitionMax={10}
+            className={isArticleOpen ? "lg:pt-[12vh] pb-8" : "lg:pt-[24vh] pb-8"}
+          />
         </div>
-    )
+      </div>
+
+      {/* Right-side independently scrollable article viewer spanning full viewport height */}
+      {projectId && (
+        <div
+          key={projectId}
+          data-testid="project-article-view"
+          className="relative z-10 w-full lg:ml-[35%] lg:w-[65%] lg:h-dvh lg:overflow-y-auto lg:overscroll-contain ds-scroll-accent lg:pl-10 xl:pl-12 lg:pr-2"
+        >
+          <div
+            className={`w-full pt-2 pb-16 lg:pt-[calc(6rem+12vh)] lg:pb-16 ${
+              isClosingArticle ? "ds-article-exit pointer-events-none" : enterClass
+            }`}
+          >
+            <ProjectArticlePanel
+              projectId={projectId}
+              initialProject={selectedProject}
+              headingRef={articleHeadingRef}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

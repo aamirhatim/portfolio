@@ -1,0 +1,1015 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* ==========================================================================
+   Base Document & Typography Rules
+   ========================================================================== */
+html {
+  background-color: var(--ds-bg-canvas);
+  color: var(--ds-ink-primary);
+  font-family: var(--ds-font-sans);
+  line-height: 1.6;
+  accent-color: var(--ds-accent-solid);
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--ds-bg-canvas);
+  color: var(--ds-ink-primary);
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-text-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background-color: var(--ds-accent-soft);
+  color: var(--ds-ink-primary);
+}
+
+/* Typography helpers */
+.ds-font-display {
+  font-family: var(--ds-font-display);
+}
+
+.ds-font-serif {
+  font-family: var(--ds-font-serif);
+}
+
+.ds-font-sans {
+  font-family: var(--ds-font-sans);
+}
+
+.ds-font-mono {
+  font-family: var(--ds-font-mono);
+}
+
+.ds-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-prose-width {
+  max-width: 65ch;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+/* ==========================================================================
+   Paper Grain Texture Overlay
+   Sparse, distressed opposite-color flecks (coarse organic flecks + fine
+   micro-speckles at coprime tile sizes; ink on light, paper on dark/red).
+   ========================================================================== */
+.ds-page-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--ds-grain-opacity);
+  mix-blend-mode: var(--ds-grain-blend);
+  background-image: var(--ds-grain-coarse), var(--ds-grain-fine);
+  background-repeat: repeat, repeat;
+  background-size: 420px 420px, 277px 277px;
+}
+
+.ds-page-grain-accent {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: min(0.85, calc(var(--ds-grain-opacity) * 1.35));
+  mix-blend-mode: normal;
+  background-image: var(--ds-grain-coarse-paper), var(--ds-grain-fine-paper);
+  background-repeat: repeat, repeat;
+  background-size: 420px 420px, 277px 277px;
+}
+
+.ds-paper-grain,
+.ds-paper-grain-accent,
+.ds-paper-grain-red {
+  isolation: isolate;
+}
+
+.ds-paper-grain:not(dialog),
+.ds-paper-grain-accent:not(dialog),
+.ds-paper-grain-red:not(dialog) {
+  position: relative;
+}
+
+.ds-paper-grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: var(--ds-grain-opacity);
+  mix-blend-mode: var(--ds-grain-blend);
+  background-image: var(--ds-grain-coarse), var(--ds-grain-fine);
+  background-repeat: repeat, repeat;
+  background-size: 420px 420px, 277px 277px;
+}
+
+.ds-paper-grain-accent::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: min(0.85, calc(var(--ds-grain-opacity) * 1.35));
+  mix-blend-mode: normal;
+  background-image: var(--ds-grain-coarse-paper), var(--ds-grain-fine-paper);
+  background-repeat: repeat, repeat;
+  background-size: 420px 420px, 277px 277px;
+}
+
+.ds-paper-grain-red::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: min(0.85, calc(var(--ds-grain-opacity) * 1.35));
+  mix-blend-mode: normal;
+  background-image: var(--ds-grain-coarse-red), var(--ds-grain-fine-red);
+  background-repeat: repeat, repeat;
+  background-size: 420px 420px, 277px 277px;
+}
+
+.ds-paper-grain > *,
+.ds-paper-grain-accent > *,
+.ds-paper-grain-red > * {
+  position: relative;
+  z-index: 2;
+}
+
+@media (forced-colors: active), (prefers-contrast: more) {
+  .ds-page-grain,
+  .ds-page-grain-accent,
+  .ds-paper-grain::before,
+  .ds-paper-grain-accent::before,
+  .ds-paper-grain-red::before {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Accessibility Utilities & Focus Management
+   ========================================================================== */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ds-accent-text);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* ==========================================================================
+   Native <dialog> Scroll Containment & Entry/Exit Polish
+   ========================================================================== */
+dialog.ds-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--ds-border-strong);
+  border-radius: var(--ds-radius-md);
+  background-color: var(--ds-bg-surface);
+  color: var(--ds-ink-primary);
+  box-shadow: var(--ds-shadow-lift);
+  max-width: min(92vw, 34rem);
+  width: 100%;
+}
+
+dialog.ds-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.ds-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.ds-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: var(--ds-backdrop);
+  backdrop-filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.ds-dialog[open] {
+    animation: ds-dialog-in var(--ds-duration-base) var(--ds-ease-out);
+  }
+
+  @keyframes ds-dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+}
+
+/* ==========================================================================
+   Switch & Checkbox Controls
+   ========================================================================== */
+.ds-switch-input {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 1.375rem;
+  margin: 0;
+  border-radius: var(--ds-radius-pill);
+  border: 1px solid var(--ds-border-strong);
+  background-color: var(--ds-bg-subtle);
+  cursor: pointer;
+  transition: background-color var(--ds-duration-fast) ease,
+    border-color var(--ds-duration-fast) ease;
+}
+
+.ds-switch-input::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  width: 1rem;
+  height: 1rem;
+  border-radius: var(--ds-radius-pill);
+  background-color: var(--ds-ink-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ds-switch-input::after {
+    transition: transform var(--ds-duration-fast) var(--ds-ease-out),
+      background-color var(--ds-duration-fast) ease;
+  }
+}
+
+.ds-switch-input:checked {
+  background-color: var(--ds-accent-solid);
+  border-color: var(--ds-accent-solid);
+}
+
+.ds-switch-input:checked::after {
+  transform: translateX(1.125rem);
+  background-color: var(--ds-on-accent);
+}
+
+.ds-switch-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Fallback checkbox styling for browsers lacking accent-color */
+@supports not (accent-color: auto) {
+  .ds-checkbox-native {
+    position: relative;
+    appearance: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 1.5px solid var(--ds-border-strong);
+    border-radius: var(--ds-radius-xs);
+    background-color: var(--ds-bg-surface);
+  }
+
+  .ds-checkbox-native:checked {
+    background-color: var(--ds-accent-solid);
+    border-color: var(--ds-accent-solid);
+  }
+
+  .ds-checkbox-native:checked::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 1px;
+    width: 5px;
+    height: 9px;
+    border: solid var(--ds-on-accent);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+}
+
+/* ==========================================================================
+   Reduced-Motion Safe Skeleton Shimmer
+   ========================================================================== */
+.ds-skeleton {
+  --ds-skeleton-tone: var(--ds-bg-subtle);
+  --ds-skeleton-highlight: color-mix(
+    in oklab,
+    var(--ds-bg-surface) 72%,
+    var(--ds-bg-subtle)
+  );
+  background-color: var(--ds-skeleton-tone);
+}
+
+.ds-skeleton-accent {
+  --ds-skeleton-tone: color-mix(
+    in oklab,
+    var(--ds-raw-bg-surface-light) 22%,
+    var(--ds-accent-solid)
+  );
+  --ds-skeleton-highlight: color-mix(
+    in oklab,
+    var(--ds-raw-bg-surface-light) 42%,
+    var(--ds-accent-solid)
+  );
+  background-color: var(--ds-skeleton-tone);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ds-skeleton,
+  .ds-skeleton-accent {
+    background-image: linear-gradient(
+      110deg,
+      transparent 25%,
+      var(--ds-skeleton-highlight) 50%,
+      transparent 75%
+    );
+    background-size: 200% 100%;
+    background-attachment: fixed;
+    animation: ds-skeleton-shimmer 1.8s linear infinite;
+  }
+
+  @keyframes ds-skeleton-shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .ds-skeleton,
+  .ds-skeleton-accent {
+    --ds-skeleton-tone: GrayText;
+    --ds-skeleton-highlight: GrayText;
+    forced-color-adjust: none;
+    background-image: none;
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   Custom Ring / Precision Dot Cursor
+   ========================================================================== */
+html.ds-custom-cursor-active,
+html.ds-custom-cursor-active * {
+  cursor: none !important;
+}
+
+.ds-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10000;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.ds-cursor-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--ds-ink-primary);
+  background-color: transparent;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+}
+
+.ds-cursor[data-visible="true"] .ds-cursor-dot {
+  opacity: 1;
+}
+
+.ds-cursor[data-state="clickable"] .ds-cursor-dot {
+  width: 10px;
+  height: 10px;
+  border-color: var(--ds-accent-solid);
+  background-color: var(--ds-accent-solid);
+  box-shadow: 0 0 0 1.5px var(--ds-bg-surface);
+}
+
+.ds-cursor[data-state="pressed"] .ds-cursor-dot {
+  width: 8px;
+  height: 8px;
+  border-color: var(--ds-accent-solid);
+  background-color: var(--ds-accent-solid);
+  box-shadow: 0 0 0 1.5px var(--ds-bg-surface);
+}
+
+.ds-cursor[data-surface="accent"] .ds-cursor-dot {
+  border-color: var(--ds-raw-bg-surface-light);
+}
+
+.ds-cursor[data-surface="accent"]:is([data-state="clickable"], [data-state="pressed"]) .ds-cursor-dot {
+  border-color: var(--ds-raw-bg-surface-light);
+  background-color: var(--ds-raw-bg-surface-light);
+  box-shadow: 0 0 0 1.5px var(--ds-accent-solid);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ds-cursor-dot {
+    transition:
+      width var(--ds-duration-fast) var(--ds-ease-out),
+      height var(--ds-duration-fast) var(--ds-ease-out),
+      background-color var(--ds-duration-fast) ease,
+      border-color var(--ds-duration-fast) ease,
+      opacity var(--ds-duration-fast) ease;
+  }
+}
+
+@media (pointer: coarse), (forced-colors: active) {
+  html.ds-custom-cursor-active,
+  html.ds-custom-cursor-active * {
+    cursor: auto !important;
+  }
+
+  .ds-cursor {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Minimalist Constant-Height Project Highlight Row
+   ========================================================================== */
+.ds-project-highlight {
+  --ds-ph-title-shift: -0.6875rem;
+  --ds-ph-subtitle-rest: 0.85rem;
+  --ds-ph-subtitle-active: 0.4375rem;
+}
+
+@media (min-width: 640px) {
+  .ds-project-highlight {
+    --ds-ph-title-shift: -0.75rem;
+    --ds-ph-subtitle-rest: 0.95rem;
+    --ds-ph-subtitle-active: 0.5rem;
+  }
+}
+
+.ds-project-highlight-title {
+  translate: 0 0;
+}
+
+.ds-project-highlight-subtitle {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  opacity: 0;
+  translate: 0 var(--ds-ph-subtitle-rest);
+  pointer-events: none;
+}
+
+.ds-project-highlight[data-has-subtitle="true"]:is(:hover, :focus-visible, [data-active="true"])
+  .ds-project-highlight-title {
+  translate: 0 var(--ds-ph-title-shift);
+}
+
+.ds-project-highlight[data-has-subtitle="true"]:is(:hover, :focus-visible, [data-active="true"])
+  .ds-project-highlight-subtitle {
+  opacity: 1;
+  translate: 0 var(--ds-ph-subtitle-active);
+}
+
+.ds-project-highlight[data-surface="accent"]:focus-visible {
+  outline-color: var(--ds-raw-bg-surface-light);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ds-project-highlight {
+    transform-origin: center;
+    transition: scale var(--ds-duration-fast) var(--ds-ease-out);
+  }
+
+  .ds-project-highlight:active {
+    scale: 0.985;
+  }
+
+  .ds-project-highlight-title {
+    transition:
+      translate var(--ds-duration-base) var(--ds-ease-out),
+      color var(--ds-duration-fast) ease;
+  }
+
+  .ds-project-highlight-subtitle {
+    transition:
+      translate var(--ds-duration-base) var(--ds-ease-out),
+      opacity var(--ds-duration-base) var(--ds-ease-out);
+  }
+}
+
+/* ==========================================================================
+   Directional Home <-> About Staggered View Transitions
+   ========================================================================== */
+.ds-home-about {
+  view-transition-name: home-about;
+}
+
+::view-transition-old(home-about),
+::view-transition-new(home-about) {
+  height: auto;
+}
+
+@keyframes ds-vt-slide-out-right {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(35%);
+    opacity: 0;
+  }
+}
+
+@keyframes ds-vt-fade-in-from-left {
+  from {
+    transform: translateX(-18px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes ds-vt-fade-out-left {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(-18px);
+    opacity: 0;
+  }
+}
+
+@keyframes ds-vt-slide-in-from-right {
+  from {
+    transform: translateX(35%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+html:is(
+  [data-vt-type="home-to-about"],
+  :active-view-transition-type(home-to-about),
+  [data-vt-type="about-to-home"],
+  :active-view-transition-type(about-to-home),
+  [data-vt-type="home-to-projects"],
+  :active-view-transition-type(home-to-projects),
+  [data-vt-type="projects-to-home"],
+  :active-view-transition-type(projects-to-home),
+  [data-vt-type="about-to-projects"],
+  :active-view-transition-type(about-to-projects),
+  [data-vt-type="projects-to-about"],
+  :active-view-transition-type(projects-to-about)
+)::view-transition-old(root),
+html:is(
+  [data-vt-type="home-to-about"],
+  :active-view-transition-type(home-to-about),
+  [data-vt-type="about-to-home"],
+  :active-view-transition-type(about-to-home),
+  [data-vt-type="home-to-projects"],
+  :active-view-transition-type(home-to-projects),
+  [data-vt-type="projects-to-home"],
+  :active-view-transition-type(projects-to-home),
+  [data-vt-type="about-to-projects"],
+  :active-view-transition-type(about-to-projects),
+  [data-vt-type="projects-to-about"],
+  :active-view-transition-type(projects-to-about)
+)::view-transition-new(root) {
+  animation: none;
+}
+
+/* home -> about */
+html:is([data-vt-type="home-to-about"], :active-view-transition-type(home-to-about))::view-transition-old(home-project-0) {
+  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 0ms both;
+}
+html:is([data-vt-type="home-to-about"], :active-view-transition-type(home-to-about))::view-transition-old(home-project-1) {
+  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 35ms both;
+}
+html:is([data-vt-type="home-to-about"], :active-view-transition-type(home-to-about))::view-transition-old(home-project-2) {
+  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 70ms both;
+}
+html:is([data-vt-type="home-to-about"], :active-view-transition-type(home-to-about))::view-transition-old(home-project-3) {
+  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 105ms both;
+}
+html:is([data-vt-type="home-to-about"], :active-view-transition-type(home-to-about))::view-transition-old(home-project-4) {
+  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 140ms both;
+}
+html:is([data-vt-type="home-to-about"], :active-view-transition-type(home-to-about))::view-transition-old(home-project-5) {
+  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 175ms both;
+}
+html:is([data-vt-type="home-to-about"], :active-view-transition-type(home-to-about))::view-transition-new(home-about) {
+  animation: ds-vt-fade-in-from-left 300ms var(--ds-ease-out) 340ms both;
+}
+
+/* about -> home */
+html:is([data-vt-type="about-to-home"], :active-view-transition-type(about-to-home))::view-transition-old(home-about) {
+  animation: ds-vt-fade-out-left 200ms var(--ds-ease-out) 0ms both;
+}
+html:is([data-vt-type="about-to-home"], :active-view-transition-type(about-to-home))::view-transition-new(home-project-0) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 210ms both;
+}
+html:is([data-vt-type="about-to-home"], :active-view-transition-type(about-to-home))::view-transition-new(home-project-1) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 245ms both;
+}
+html:is([data-vt-type="about-to-home"], :active-view-transition-type(about-to-home))::view-transition-new(home-project-2) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 280ms both;
+}
+html:is([data-vt-type="about-to-home"], :active-view-transition-type(about-to-home))::view-transition-new(home-project-3) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 315ms both;
+}
+html:is([data-vt-type="about-to-home"], :active-view-transition-type(about-to-home))::view-transition-new(home-project-4) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 350ms both;
+}
+html:is([data-vt-type="about-to-home"], :active-view-transition-type(about-to-home))::view-transition-new(home-project-5) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 385ms both;
+}
+
+/* home -> projects */
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-old(home-project-0) {
+  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 0ms both;
+}
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-old(home-project-1) {
+  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 35ms both;
+}
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-old(home-project-2) {
+  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 70ms both;
+}
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-old(home-project-3) {
+  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 105ms both;
+}
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-old(home-project-4) {
+  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 140ms both;
+}
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-old(home-project-5) {
+  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 175ms both;
+}
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-0) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 340ms both;
+}
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-1) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 370ms both;
+}
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-2) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 400ms both;
+}
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-3) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 430ms both;
+}
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-4) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 460ms both;
+}
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-5) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 490ms both;
+}
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-6) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 520ms both;
+}
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-7) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 550ms both;
+}
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-8) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 580ms both;
+}
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-9) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 610ms both;
+}
+
+/* projects -> home */
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-0) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 0ms both;
+}
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-1) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 25ms both;
+}
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-2) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 50ms both;
+}
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-3) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 75ms both;
+}
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-4) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 100ms both;
+}
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-5) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 125ms both;
+}
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-6) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 150ms both;
+}
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-7) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 175ms both;
+}
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-8) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 200ms both;
+}
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-9) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 225ms both;
+}
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-new(home-project-0) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 340ms both;
+}
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-new(home-project-1) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 375ms both;
+}
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-new(home-project-2) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 410ms both;
+}
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-new(home-project-3) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 445ms both;
+}
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-new(home-project-4) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 480ms both;
+}
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-new(home-project-5) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 515ms both;
+}
+
+/* about -> projects */
+html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-old(home-about) {
+  animation: ds-vt-fade-out-left 200ms var(--ds-ease-out) 0ms both;
+}
+html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-0) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 210ms both;
+}
+html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-1) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 240ms both;
+}
+html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-2) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 270ms both;
+}
+html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-3) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 300ms both;
+}
+html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-4) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 330ms both;
+}
+html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-5) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 360ms both;
+}
+html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-6) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 390ms both;
+}
+html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-7) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 420ms both;
+}
+html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-8) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 450ms both;
+}
+html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-9) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 480ms both;
+}
+
+/* projects -> about */
+html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-0) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 0ms both;
+}
+html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-1) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 25ms both;
+}
+html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-2) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 50ms both;
+}
+html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-3) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 75ms both;
+}
+html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-4) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 100ms both;
+}
+html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-5) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 125ms both;
+}
+html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-6) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 150ms both;
+}
+html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-7) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 175ms both;
+}
+html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-8) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 200ms both;
+}
+html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-9) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 225ms both;
+}
+html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-new(home-about) {
+  animation: ds-vt-fade-in-from-left 300ms var(--ds-ease-out) 340ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Subtle custom scrollbar for viewport-bounded lists on red accent surfaces */
+.ds-scroll-accent {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(250 247 240 / 0.35) transparent;
+}
+
+.ds-scroll-accent::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ds-scroll-accent::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ds-scroll-accent::-webkit-scrollbar-thumb {
+  background-color: rgb(250 247 240 / 0.35);
+  border-radius: 9999px;
+}
+
+.ds-scroll-accent::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(250 247 240 / 0.55);
+}
+
+/* Subtle custom scrollbar for bounded paper containers */
+.ds-scroll-paper {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ds-border-strong) transparent;
+}
+
+.ds-scroll-paper::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ds-scroll-paper::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ds-scroll-paper::-webkit-scrollbar-thumb {
+  background-color: var(--ds-border-strong);
+  border-radius: 9999px;
+}
+
+.ds-scroll-paper::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ds-ink-muted);
+}
+
+/* Scrollability edge shadows using scroll-state queries with scroll-timeline fallback */
+.ds-scroll-shadow {
+  container-type: scroll-state;
+}
+
+.ds-scroll-shadow::before,
+.ds-scroll-shadow::after {
+  content: "";
+  display: block;
+  position: sticky;
+  block-size: 0.75rem;
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.ds-scroll-shadow::before {
+  inset-block-start: 0;
+  margin-block-end: -0.75rem;
+  background: radial-gradient(farthest-side at 50% 0, rgb(35 33 30 / 0.16), transparent);
+}
+
+.ds-scroll-shadow::after {
+  inset-block-end: 0;
+  margin-block-start: -0.75rem;
+  background: radial-gradient(farthest-side at 50% 100%, rgb(35 33 30 / 0.16), transparent);
+}
+
+@container scroll-state(scrollable: block-start) {
+  .ds-scroll-shadow::before {
+    opacity: 1;
+  }
+}
+
+@container scroll-state(scrollable: block-end) {
+  .ds-scroll-shadow::after {
+    opacity: 1;
+  }
+}
+
+@keyframes ds-scroll-shadow-reveal {
+  to {
+    opacity: 1;
+  }
+}
+
+@supports not (container-type: scroll-state) {
+  .ds-scroll-shadow::before,
+  .ds-scroll-shadow::after {
+    animation: ds-scroll-shadow-reveal linear both;
+    animation-timeline: scroll();
+  }
+
+  .ds-scroll-shadow::before {
+    animation-range: 0 2rem;
+  }
+
+  .ds-scroll-shadow::after {
+    animation-direction: reverse;
+    animation-range: calc(100% - 2rem) 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-scroll-shadow::before,
+  .ds-scroll-shadow::after {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   Project Article Enter & Exit Animations
+   ========================================================================== */
+@keyframes ds-article-pop-up {
+  from {
+    opacity: 0;
+    transform: translateY(48px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ds-article-enter-delayed {
+  animation: ds-article-pop-up 380ms var(--ds-ease-out) 220ms both;
+}
+
+.ds-article-enter-quick {
+  animation: ds-article-pop-up 260ms var(--ds-ease-out) 0ms both;
+}
+
+@keyframes ds-article-slide-down-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(56px) scale(0.985);
+  }
+}
+
+.ds-article-exit {
+  animation: ds-article-slide-down-out 240ms var(--ds-ease-out) 0ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-article-enter-delayed,
+  .ds-article-enter-quick,
+  .ds-article-exit {
+    animation: none;
+  }
+}
