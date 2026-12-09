@@ -31,6 +31,7 @@ export function ProjectsPage() {
 
   const isArticleOpen = Boolean(projectId);
   const articleHeadingRef = useRef<HTMLHeadingElement>(null);
+  const listRailRef = useRef<HTMLDivElement>(null);
 
   const [projects, setProjects] = useState<ProjectType[]>(
     () => cachedAllProjects ?? []
@@ -84,11 +85,14 @@ export function ProjectsPage() {
     (location.state as ProjectNavLocationState | null)?.staggerEnter
   );
 
-  // Reset scroll to top and focus heading cleanly when opening/switching projects
+  // Reset scroll to top and focus heading cleanly when opening/switching/exiting projects
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
 
-    if (!projectId) return undefined;
+    if (!projectId) {
+      listRailRef.current?.scrollTo({ top: 0, behavior: "instant" });
+      return undefined;
+    }
 
     const focusDelay = staggerEnter ? 430 : 40;
     const focusTimer = window.setTimeout(() => {
@@ -134,6 +138,7 @@ export function ProjectsPage() {
         }`}
       >
         <div
+          ref={listRailRef}
           data-testid="projects-list-rail"
           className={`pointer-events-auto h-[calc(100dvh-24rem)] min-h-[16rem] overflow-y-auto overscroll-contain pr-2 ds-scroll-accent lg:transition-[translate,width,margin-top,height] lg:duration-[450ms] lg:ease-[var(--ds-ease-out)] motion-reduce:transition-none motion-reduce:delay-0 ${
             isArticleOpen
