@@ -147,7 +147,10 @@ export function ProjectsPage() {
           }`}
         >
           <div className={isArticleOpen ? "lg:pt-[12vh] pb-8" : "lg:pt-[24vh] pb-8"}>
-            <GithubContributionTracker className="mb-8" />
+            <GithubContributionTracker
+              viewTransitionName={isArticleOpen ? undefined : "projects-github"}
+              className="mb-8"
+            />
             <ProjectHighlightList
               surface="accent"
               activeId={projectId}

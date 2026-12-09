@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { CSSProperties, useEffect, useMemo, useState } from "react";
 import { GitHubContributionDay } from "../../data/datatypes";
 import { ActionLink, Skeleton } from "../../design/components";
 import useIsMobile from "../../lib/hooks/useIsMobile";
@@ -44,6 +44,7 @@ function getLevelClass(level: string): string {
 }
 
 export interface GithubContributionTrackerProps {
+  viewTransitionName?: string;
   className?: string;
 }
 
@@ -52,9 +53,13 @@ export interface GithubContributionTrackerProps {
  * with 1-hour localStorage caching and on-accent surface contrast.
  */
 export function GithubContributionTracker({
+  viewTransitionName,
   className = "",
 }: GithubContributionTrackerProps) {
   const isMobile = useIsMobile();
+  const transitionStyle: CSSProperties | undefined = viewTransitionName
+    ? { viewTransitionName }
+    : undefined;
 
   const [contributions, setContributions] = useState<GitHubContributionDay[]>(
     () => readCachedContributions() ?? []
@@ -158,6 +163,7 @@ export function GithubContributionTracker({
     return (
       <div
         aria-busy="true"
+        style={transitionStyle}
         className={`w-full select-none flex flex-col gap-2.5 ${className}`}
       >
         <Skeleton surface="accent" variant="block" className="!h-[76px] w-full" />
@@ -168,7 +174,10 @@ export function GithubContributionTracker({
 
   if (error || (!loading && !hasData)) {
     return (
-      <div className={`w-full select-none flex flex-col gap-2.5 ${className}`}>
+      <div
+        style={transitionStyle}
+        className={`w-full select-none flex flex-col gap-2.5 ${className}`}
+      >
         <div className="flex items-center justify-center h-[72px] border border-(--ds-raw-bg-surface-light)/25 bg-(--ds-raw-bg-surface-light)/10 rounded-[var(--ds-radius-xs)] w-full px-3">
           <span className="ds-font-mono text-xs text-(--ds-raw-bg-surface-light)/80">
             GitHub contributions unavailable
@@ -189,6 +198,7 @@ export function GithubContributionTracker({
   return (
     <div
       data-testid="github-contribution-tracker"
+      style={transitionStyle}
       className={`w-full select-none flex flex-col gap-2.5 ${className}`}
     >
       <div className="w-full overflow-hidden">

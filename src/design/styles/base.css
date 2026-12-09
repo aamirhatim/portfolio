@@ -748,6 +748,9 @@ html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-
 html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-old(home-project-5) {
   animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 175ms both;
 }
+html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(projects-github) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 310ms both;
+}
 html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-0) {
   animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 340ms both;
 }
@@ -780,6 +783,9 @@ html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-
 }
 
 /* projects -> home */
+html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(projects-github) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 0ms both;
+}
 html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-0) {
   animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 0ms both;
 }
@@ -833,6 +839,9 @@ html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects
 html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-old(home-about) {
   animation: ds-vt-fade-out-left 200ms var(--ds-ease-out) 0ms both;
 }
+html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(projects-github) {
+  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 180ms both;
+}
 html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-0) {
   animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 210ms both;
 }
@@ -865,6 +874,9 @@ html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-t
 }
 
 /* projects -> about */
+html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(projects-github) {
+  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 0ms both;
+}
 html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-0) {
   animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 0ms both;
 }
