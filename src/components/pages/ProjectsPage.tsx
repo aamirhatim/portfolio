@@ -160,13 +160,11 @@ export function ProjectsPage() {
         <div
           key={projectId}
           data-testid="project-article-view"
-          className="relative z-10 w-full lg:ml-[35%] lg:w-[65%] lg:h-dvh lg:overflow-y-auto lg:overscroll-contain ds-scroll-accent lg:pl-10 xl:pl-12 lg:pr-2"
+          className={`relative z-10 w-full lg:ml-[35%] lg:w-[65%] lg:h-dvh lg:overflow-y-auto lg:overscroll-contain ds-scroll-accent lg:pl-10 xl:pl-12 lg:pr-2 ${
+            isClosingArticle ? "ds-article-exit pointer-events-none" : enterClass
+          }`}
         >
-          <div
-            className={`w-full pt-2 pb-16 lg:pt-[calc(6rem+12vh)] lg:pb-16 ${
-              isClosingArticle ? "ds-article-exit pointer-events-none" : enterClass
-            }`}
-          >
+          <div className="w-full pt-2 pb-16 lg:pt-[calc(6rem+12vh)] lg:pb-16">
             <ProjectArticlePanel
               projectId={projectId}
               initialProject={selectedProject}

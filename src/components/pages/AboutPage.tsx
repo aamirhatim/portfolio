@@ -70,7 +70,7 @@ export function AboutPage() {
       <h2
         id="about-heading"
         tabIndex={-1}
-        className="ds-font-display text-3xl sm:text-4xl font-normal tracking-[0.02em] text-(--ds-raw-bg-surface-light) m-0 focus:outline-none focus-visible:outline-2 focus-visible:outline-(--ds-raw-bg-surface-light) rounded-[var(--ds-radius-xs)] w-fit"
+        className="ds-font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-(--ds-raw-bg-surface-light) m-0 focus:outline-none focus-visible:outline-2 focus-visible:outline-(--ds-raw-bg-surface-light) rounded-[var(--ds-radius-xs)] w-fit"
       >
         About
       </h2>
