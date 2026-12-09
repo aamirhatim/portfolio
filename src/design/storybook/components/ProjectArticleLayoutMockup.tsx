@@ -286,14 +286,14 @@ export function ProjectArticleLayoutMockup({
         <div
           ref={viewportRef}
           data-testid="article-mockup-viewport"
-          className={`relative h-[680px] w-full bg-(--ds-accent-solid) text-(--ds-raw-bg-surface-light) ${
+          className={`relative h-[680px] w-full ${paperThemeClass} ds-home-canvas text-(--ds-raw-bg-surface-light) ${
             isPageScrollOpen
               ? "overflow-y-auto overscroll-contain ds-scroll-accent"
               : "overflow-hidden"
           }`}
         >
           <div className="relative min-h-full w-full">
-            {/* Stationary vermilion paper grain locked to the simulated viewport bounds */}
+            {/* Stationary paper/accent grain locked to the simulated viewport bounds */}
             <div
               className={
                 isPageScrollOpen
@@ -301,7 +301,7 @@ export function ProjectArticleLayoutMockup({
                   : "absolute inset-0 pointer-events-none z-0 overflow-hidden"
               }
             >
-              <div aria-hidden="true" className="ds-page-grain-accent" />
+              <div aria-hidden="true" className="ds-home-grain" />
             </div>
 
             {/* Hidden SVG masks with unique IDs */}

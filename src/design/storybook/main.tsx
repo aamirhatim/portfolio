@@ -1,3 +1,4 @@
+import "katex/dist/katex.min.css";
 import "../styles/base.css";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";

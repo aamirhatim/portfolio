@@ -1,10 +1,10 @@
-import { ReactNode, useEffect, useRef, useState } from "react";
+import { ReactNode, useContext, useEffect, useRef, useState } from "react";
 import katex from "katex";
 import ReactMarkdown, { Components } from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import { useFirebaseAppContext } from "../../context/firebaseAppContext";
+import { FirebaseAppContext } from "../../context/firebaseAppContext";
 import {
   ArticleBlockType,
   CodeBlockType,
@@ -17,6 +17,7 @@ import {
 } from "../../data/datatypes";
 import {
   CodeBlock,
+  Divider,
   InlineCode,
   Skeleton,
   Table,
@@ -37,6 +38,10 @@ function isSafeHttpUrl(rawUrl?: string): string | null {
   }
 }
 
+function isDirectImageUrl(url: string): boolean {
+  return url.startsWith("/") || url.startsWith("http://") || url.startsWith("https://");
+}
+
 const MARKDOWN_PARAGRAPH_COMPONENTS: Components = {
   a: ({ href, children }) => {
     const safeHref = isSafeHttpUrl(href);
@@ -54,8 +59,18 @@ const MARKDOWN_PARAGRAPH_COMPONENTS: Components = {
       </a>
     );
   },
+  h2: ({ children }) => (
+    <h2 className="ds-font-serif text-[length:var(--ds-text-h2)] font-semibold text-(--ds-ink-primary) leading-tight mt-4 mb-0">
+      {children}
+    </h2>
+  ),
+  h3: ({ children }) => (
+    <h3 className="ds-font-serif text-[length:var(--ds-text-h3)] font-semibold text-(--ds-ink-primary) leading-snug mt-2 mb-0">
+      {children}
+    </h3>
+  ),
   p: ({ children }) => (
-    <p className="ds-font-sans text-[15px] sm:text-base leading-[1.7] text-(--ds-ink-secondary) m-0">
+    <p className="ds-font-sans text-[15px] sm:text-base leading-[1.72] text-(--ds-ink-secondary) m-0">
       {children}
     </p>
   ),
@@ -63,10 +78,11 @@ const MARKDOWN_PARAGRAPH_COMPONENTS: Components = {
     <strong className="font-semibold text-(--ds-ink-primary)">{children}</strong>
   ),
   blockquote: ({ children }) => (
-    <blockquote className="my-1 border-l-2 border-(--ds-accent-solid) pl-4 italic text-(--ds-ink-secondary)">
+    <blockquote className="my-2 pl-4 border-l-3 border-(--ds-accent-solid) ds-font-serif italic text-[length:var(--ds-text-lead)] text-(--ds-ink-primary) leading-relaxed">
       {children}
     </blockquote>
   ),
+  hr: () => <Divider variant="hairline" className="my-2" />,
   code: ({ className, children }) => {
     const isFencedBlock = Boolean(className?.includes("language-"));
     if (isFencedBlock) {
@@ -98,7 +114,7 @@ function BlockBorderFrame({
     return <div className="w-full">{children}</div>;
   }
   return (
-    <div className="w-full rounded-[var(--ds-radius-md)] border border-(--ds-border-subtle) bg-(--ds-bg-subtle)/50 p-5">
+    <div className="w-full rounded-[var(--ds-radius-sm)] border border-(--ds-border-subtle) border-l-3 border-l-(--ds-accent-solid) bg-(--ds-bg-subtle)/45 px-5 py-4">
       {children}
     </div>
   );
@@ -109,13 +125,13 @@ function ArticleTitleBlock({ block }: { block: TitleBlockType }) {
     switch (block.level) {
       case 0:
         return (
-          <h2 className="ds-font-serif text-[length:var(--ds-text-h2)] font-semibold text-(--ds-ink-primary) leading-tight mt-4 mb-0">
+          <h2 className="ds-font-serif text-[length:var(--ds-text-h2)] font-semibold text-(--ds-ink-primary) leading-tight tracking-tight pt-5 mt-2 border-t border-(--ds-border-subtle) mb-0">
             {block.content}
           </h2>
         );
       case 1:
         return (
-          <h3 className="ds-font-display text-[length:var(--ds-text-h3)] font-normal tracking-[0.02em] text-(--ds-ink-primary) leading-tight mt-2 mb-0">
+          <h3 className="ds-font-serif text-[length:var(--ds-text-h3)] font-semibold text-(--ds-ink-primary) leading-snug tracking-tight mt-2 mb-0">
             {block.content}
           </h3>
         );
@@ -155,7 +171,7 @@ function ArticleParagraphBlock({ block }: { block: ParagraphBlockType }) {
 
 function ArticleListBlock({ block }: { block: ListBlockType }) {
   const listItems = block.items.map((item, idx) => (
-    <li key={idx} className="leading-[1.65]">
+    <li key={idx} className="leading-[1.68]">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[rehypeKatex]}
@@ -214,7 +230,7 @@ function ArticleFormulaBlock({ block }: { block: FormulaBlockType }) {
 
   return (
     <BlockBorderFrame border={block.border}>
-      <div className="w-full overflow-x-auto py-2 text-center text-(--ds-ink-primary)">
+      <div className="w-full overflow-x-auto rounded-[var(--ds-radius-sm)] border border-(--ds-border-subtle) bg-(--ds-bg-subtle)/35 px-4 py-3 text-center text-(--ds-ink-primary)">
         <div ref={mathRef} />
       </div>
     </BlockBorderFrame>
@@ -229,14 +245,18 @@ const IMAGE_SIZE_CLASSES: Record<NonNullable<ImageBlockType["size"]>, string> = 
 };
 
 function ArticleImageBlock({ block }: { block: ImageBlockType }) {
-  const firebaseAppContext = useFirebaseAppContext();
-  const imgPath = `/proj_img/${block.projectId}/article/${block.url}`;
+  const firebaseAppContext = useContext(FirebaseAppContext);
+  const directUrl = isDirectImageUrl(block.url) ? block.url : null;
+  const imgPath = directUrl ?? `/proj_img/${block.projectId}/article/${block.url}`;
+
   const [loadedState, setLoadedState] = useState<{
     path: string;
     url: string | null;
   } | null>(null);
 
   useEffect(() => {
+    if (directUrl || !firebaseAppContext) return;
+
     let active = true;
 
     loadImgIntoCache(firebaseAppContext, imgPath)
@@ -253,15 +273,16 @@ function ArticleImageBlock({ block }: { block: ImageBlockType }) {
     return () => {
       active = false;
     };
-  }, [firebaseAppContext, imgPath]);
+  }, [directUrl, firebaseAppContext, imgPath]);
 
-  const isLoading = loadedState?.path !== imgPath;
-  const resolvedUrl = loadedState?.path === imgPath ? loadedState.url : null;
+  const isLoading = !directUrl && Boolean(firebaseAppContext) && loadedState?.path !== imgPath;
+  const resolvedUrl =
+    directUrl ?? (loadedState?.path === imgPath ? loadedState.url : null);
   const widthClass = block.size ? IMAGE_SIZE_CLASSES[block.size] : "w-full";
 
   return (
     <BlockBorderFrame border={block.border}>
-      <figure className="m-0 flex flex-col items-center gap-2.5 w-full">
+      <figure className="m-0 rounded-[var(--ds-radius-md)] border border-(--ds-border-subtle) bg-(--ds-bg-subtle)/40 p-3 sm:p-4 flex flex-col items-center gap-3 w-full">
         {isLoading ? (
           <Skeleton variant="block" className={`!h-52 w-full ${widthClass}`} />
         ) : resolvedUrl ? (
@@ -269,15 +290,15 @@ function ArticleImageBlock({ block }: { block: ImageBlockType }) {
             src={resolvedUrl}
             alt={block.caption || block.url}
             loading="lazy"
-            className={`w-full ${widthClass} h-auto rounded-[var(--ds-radius-sm)] border border-(--ds-border-subtle) object-contain block`}
+            className={`w-full ${widthClass} h-auto rounded-[var(--ds-radius-xs)] border border-(--ds-border-subtle) object-contain block`}
           />
         ) : (
-          <div className="w-full py-6 px-4 text-center rounded-[var(--ds-radius-sm)] border border-(--ds-border-subtle) bg-(--ds-bg-subtle)/50 ds-font-mono text-xs text-(--ds-ink-muted)">
+          <div className="w-full py-6 px-4 text-center rounded-[var(--ds-radius-sm)] border border-(--ds-border-subtle) bg-(--ds-bg-surface) ds-font-mono text-xs text-(--ds-ink-muted)">
             Image unavailable ({block.url})
           </div>
         )}
         {block.caption && (
-          <figcaption className="ds-font-mono text-xs text-(--ds-ink-muted) text-center">
+          <figcaption className="ds-font-mono text-[11px] uppercase tracking-[0.08em] text-(--ds-ink-muted) text-center">
             {block.caption}
           </figcaption>
         )}
@@ -317,7 +338,7 @@ export interface ArticleBlockRendererProps {
 }
 
 /**
- * Renders an editorial Firestore project article block using v10 archival paper tokens.
+ * Renders an editorial Firestore project article block using v10 archival newsprint typography.
  */
 export function ArticleBlockRenderer({ block }: ArticleBlockRendererProps) {
   switch (block.type) {

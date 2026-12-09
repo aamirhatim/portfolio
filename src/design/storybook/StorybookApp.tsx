@@ -9,6 +9,7 @@ import { SwatchGrid } from "./components/SwatchGrid";
 import { SurfaceGrainSpecimen } from "./components/SurfaceGrainSpecimen";
 import { TypographySpecimen } from "./components/TypographySpecimen";
 import { ComponentGallery } from "./components/ComponentGallery";
+import { ArticleSheetSpecimen } from "./components/ArticleSheetSpecimen";
 import { ProjectArticleLayoutMockup } from "./components/ProjectArticleLayoutMockup";
 
 const NAV_ANCHORS = [
@@ -18,7 +19,8 @@ const NAV_ANCHORS = [
   { id: "atoms", label: "04 Atoms" },
   { id: "molecules", label: "05 Molecules" },
   { id: "specimens", label: "06 Specimens" },
-  { id: "project-viewer", label: "07 Article Viewer" },
+  { id: "article-sheet", label: "07 Article Sheet" },
+  { id: "project-viewer", label: "08 Layout Simulator" },
 ];
 
 const GRAIN_OPTIONS: { id: GrainPresetId; label: string }[] = [
@@ -302,11 +304,23 @@ export function StorybookApp() {
         <ComponentGallery themeMode={themeMode} />
 
         <SpecimenSection
-          id="project-viewer"
+          id="article-sheet"
           index="07"
+          title="Editorial Project Article Sheet"
+          subtitle="Live production ProjectArticleSheet organism using Storybook's newspaper edition bar, Newsreader typography, double ink rules, and archival paper texture."
+          agentNote="Respects Light, Dark, Split L/D, and Grain controls above. Mirrors /projects/:projectId 1-to-1."
+        >
+          <DualThemeFrame mode={themeMode}>
+            <ArticleSheetSpecimen />
+          </DualThemeFrame>
+        </SpecimenSection>
+
+        <SpecimenSection
+          id="project-viewer"
+          index="08"
           title="Project Article Viewer Mockups"
           subtitle="Interactive layout exploration for /projects -> /projects/:id: masthead fades to a top-left AH circle nav button while the list shifts left to reveal the article viewer."
-          agentNote="Compare Bounded Box, Full-Page Scroll, and Flush Side Panel before promoting the chosen pattern into production /projects/:id routes."
+          agentNote="Compare Bounded Box, Full-Page Scroll, and Flush Side Panel in split-screen context."
         >
           <ProjectArticleLayoutMockup themeMode={themeMode} />
         </SpecimenSection>

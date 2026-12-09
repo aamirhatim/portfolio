@@ -1,17 +1,36 @@
+import { useEffect } from "react";
 import { Outlet } from "react-router";
 import { CustomCursor } from "../../design/components";
 
 /**
- * Root layout shell providing the #DE473C vermilion red canvas,
- * scrolling warm-paper distressed grain, light ink typography, and accessible landmark.
+ * Root layout shell:
+ * - Light mode: #DE473C vermilion canvas with stationary warm-paper distressed grain.
+ * - Dark mode: #1C1B19 carbon e-ink canvas with stationary accent vermilion grain.
  */
 export function RootLayout() {
-  return (
-    <div className="relative isolate min-h-dvh bg-(--ds-accent-solid) text-(--ds-raw-bg-surface-light) flex flex-col">
-      <CustomCursor surface="accent" />
+  // Stay in sync when color scheme is toggled across tabs (e.g., Storybook -> main site)
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== "ds-color-scheme") return;
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      if (!meta) return;
+      if (event.newValue === "light" || event.newValue === "dark") {
+        meta.setAttribute("content", event.newValue);
+      } else {
+        meta.setAttribute("content", "light dark");
+      }
+    };
 
-      {/* Stationary viewport-fixed paper-tinted distressed grain over the red canvas */}
-      <div aria-hidden="true" className="ds-page-grain-accent !fixed" />
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  return (
+    <div className="relative isolate min-h-dvh ds-home-canvas text-(--ds-raw-bg-surface-light) flex flex-col">
+      <CustomCursor />
+
+      {/* Stationary viewport-fixed distressed grain overlay */}
+      <div aria-hidden="true" className="ds-home-grain !fixed" />
 
       <a
         href="#main-content"

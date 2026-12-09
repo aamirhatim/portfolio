@@ -102,6 +102,61 @@ p {
   background-size: 420px 420px, 277px 277px;
 }
 
+/* Home/main-site adaptive canvas: vermilion + paper grain in light; dark canvas + accent red grain in dark */
+.ds-home-canvas {
+  background-color: var(--ds-accent-solid);
+}
+
+.ds-home-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: min(0.85, calc(var(--ds-grain-opacity) * 1.35));
+  mix-blend-mode: normal;
+  background-image: var(--ds-grain-coarse-paper), var(--ds-grain-fine-paper);
+  background-repeat: repeat, repeat;
+  background-size: 420px 420px, 277px 277px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"]))
+    .ds-home-canvas:not(.ds-theme-light) {
+    background-color: var(--ds-raw-bg-canvas-dark);
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"]))
+    .ds-home-canvas:not(.ds-theme-light)
+    .ds-home-grain {
+    opacity: min(0.9, calc(var(--ds-grain-opacity) * 1.8));
+    background-image: var(--ds-grain-coarse-red), var(--ds-grain-fine-red);
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .ds-home-canvas,
+.ds-theme-dark .ds-home-canvas,
+.ds-home-canvas.ds-theme-dark {
+  background-color: var(--ds-raw-bg-canvas-dark);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .ds-home-grain,
+.ds-theme-dark .ds-home-grain,
+.ds-home-canvas.ds-theme-dark .ds-home-grain {
+  opacity: min(0.9, calc(var(--ds-grain-opacity) * 1.8));
+  background-image: var(--ds-grain-coarse-red), var(--ds-grain-fine-red);
+}
+
+.ds-theme-light .ds-home-canvas,
+.ds-home-canvas.ds-theme-light {
+  background-color: var(--ds-accent-solid);
+}
+
+.ds-theme-light .ds-home-grain,
+.ds-home-canvas.ds-theme-light .ds-home-grain {
+  opacity: min(0.85, calc(var(--ds-grain-opacity) * 1.35));
+  background-image: var(--ds-grain-coarse-paper), var(--ds-grain-fine-paper);
+}
+
 .ds-paper-grain,
 .ds-paper-grain-accent,
 .ds-paper-grain-red {
@@ -166,6 +221,7 @@ p {
 @media (forced-colors: active), (prefers-contrast: more) {
   .ds-page-grain,
   .ds-page-grain-accent,
+  .ds-home-grain,
   .ds-paper-grain::before,
   .ds-paper-grain-accent::before,
   .ds-paper-grain-red::before {
