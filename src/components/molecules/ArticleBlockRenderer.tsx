@@ -18,8 +18,8 @@ import {
 import {
   CodeBlock,
   Divider,
+  ImageSkeleton,
   InlineCode,
-  Skeleton,
   Table,
   TableColumn,
 } from "../../design/components";
@@ -253,6 +253,10 @@ function ArticleImageBlock({ block }: { block: ImageBlockType }) {
     path: string;
     url: string | null;
   } | null>(null);
+  const [imgStatus, setImgStatus] = useState<{
+    url: string;
+    status: "loaded" | "error";
+  } | null>(null);
 
   useEffect(() => {
     if (directUrl || !firebaseAppContext) return;
@@ -275,29 +279,50 @@ function ArticleImageBlock({ block }: { block: ImageBlockType }) {
     };
   }, [directUrl, firebaseAppContext, imgPath]);
 
-  const isLoading = !directUrl && Boolean(firebaseAppContext) && loadedState?.path !== imgPath;
+  const isResolvingUrl =
+    !directUrl && Boolean(firebaseAppContext) && loadedState?.path !== imgPath;
   const resolvedUrl =
     directUrl ?? (loadedState?.path === imgPath ? loadedState.url : null);
+  const isImageDownloading =
+    Boolean(resolvedUrl) && imgStatus?.url !== resolvedUrl;
+  const hasImageError =
+    Boolean(resolvedUrl) &&
+    imgStatus?.url === resolvedUrl &&
+    imgStatus.status === "error";
+  const isLoading = isResolvingUrl || isImageDownloading;
   const widthClass = block.size ? IMAGE_SIZE_CLASSES[block.size] : "w-full";
 
   return (
     <BlockBorderFrame border={block.border}>
-      <figure className="m-0 rounded-[var(--ds-radius-md)] border border-(--ds-border-subtle) bg-(--ds-bg-subtle)/40 p-3 sm:p-4 flex flex-col items-center gap-3 w-full">
-        {isLoading ? (
-          <Skeleton variant="block" className={`!h-52 w-full ${widthClass}`} />
-        ) : resolvedUrl ? (
+      <figure className="relative m-0 rounded-[var(--ds-radius-md)] border border-(--ds-border-subtle) bg-(--ds-bg-subtle)/40 p-3 sm:p-4 flex flex-col items-center gap-3 w-full">
+        {isLoading && (
+          <ImageSkeleton
+            size={block.size ?? "full"}
+            showCaption={Boolean(block.caption)}
+            embedded
+          />
+        )}
+
+        {resolvedUrl && !hasImageError ? (
           <img
             src={resolvedUrl}
             alt={block.caption || block.url}
             loading="lazy"
-            className={`w-full ${widthClass} h-auto rounded-[var(--ds-radius-xs)] border border-(--ds-border-subtle) object-contain block`}
+            onLoad={() => setImgStatus({ url: resolvedUrl, status: "loaded" })}
+            onError={() => setImgStatus({ url: resolvedUrl, status: "error" })}
+            className={
+              isImageDownloading
+                ? "absolute inset-0 w-full h-full object-contain opacity-0 pointer-events-none"
+                : `w-full ${widthClass} h-auto rounded-[var(--ds-radius-xs)] border border-(--ds-border-subtle) object-contain block`
+            }
           />
-        ) : (
+        ) : !isLoading ? (
           <div className="w-full py-6 px-4 text-center rounded-[var(--ds-radius-sm)] border border-(--ds-border-subtle) bg-(--ds-bg-surface) ds-font-mono text-xs text-(--ds-ink-muted)">
             Image unavailable ({block.url})
           </div>
-        )}
-        {block.caption && (
+        ) : null}
+
+        {!isLoading && block.caption && (
           <figcaption className="ds-font-mono text-[11px] uppercase tracking-[0.08em] text-(--ds-ink-muted) text-center">
             {block.caption}
           </figcaption>

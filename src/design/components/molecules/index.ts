@@ -25,3 +25,6 @@ export type {
   ProjectHighlightItemSkeletonProps,
 } from "./ProjectHighlightItem";
 export type { ProjectHighlightSurface } from "./projectHighlightStyles";
+
+export { ImageSkeleton } from "./ImageSkeleton";
+export type { ImageSkeletonProps, ImageSkeletonSize } from "./ImageSkeleton";

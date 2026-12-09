@@ -9,6 +9,7 @@ import {
 } from "../../design/components";
 import { getSurfaceGrainProps, GrainLevel } from "../../design/tokens/grain";
 import { ArticleBlockRenderer } from "../molecules/ArticleBlockRenderer";
+import { ArticleBodySkeleton, ArticleSheetSkeleton } from "./ArticleSheetSkeleton";
 
 function getSafeExternalUrl(rawUrl?: string): string | undefined {
   if (!rawUrl) return undefined;
@@ -64,6 +65,17 @@ export function ProjectArticleSheet({
   const displayDate = project?.publishDate || article?.publishDate;
   const hasFullWriteup = Boolean(article && sortedBlocks.length > 0);
 
+  if (isLoadingProject && !project && isLoadingArticle) {
+    return (
+      <ArticleSheetSkeleton
+        grain={grain}
+        showHeader
+        showFooter
+        className={className}
+      />
+    );
+  }
+
   return (
     <article
       aria-labelledby={titleId}
@@ -75,10 +87,13 @@ export function ProjectArticleSheet({
           <header aria-busy="true" className="flex flex-col gap-4">
             <div className="py-2 border-t-2 border-b border-(--ds-border-ink) flex items-center justify-between gap-2">
               <Skeleton variant="text" className="!w-32 !h-3" />
-              <Skeleton variant="text" className="!w-28 !h-3" />
+              <Skeleton variant="text" className="!w-36 !h-3" />
             </div>
-            <Skeleton variant="text" className="!h-11 !w-4/5" />
-            <Skeleton variant="text" className="!w-11/12" />
+            <div className="flex flex-col gap-2 pt-1 max-w-[16ch] w-full">
+              <Skeleton variant="text" className="!h-10 !w-full" />
+              <Skeleton variant="text" className="!h-10 !w-3/4" />
+            </div>
+            <Skeleton variant="text" className="!h-4 !w-11/12" />
           </header>
         ) : !project && !isLoadingArticle && !article ? (
           <Callout variant="warning" title="Project not found">
@@ -89,11 +104,13 @@ export function ProjectArticleSheet({
             {/* Editorial newspaper dateline strip matching Storybook masthead */}
             <div className="py-2 border-t-2 border-b border-(--ds-border-ink) flex flex-wrap items-center justify-between gap-2 ds-font-mono text-xs uppercase tracking-[0.12em] text-(--ds-ink-muted)">
               <span>
-                {displayDate ? `ARCHIVE // ${displayDate}` : "ARCHIVE // CASE STUDY"}
+                {displayDate ? `ARTICLE // ${displayDate}` : "ARTICLE"}
               </span>
-              <span className="text-(--ds-accent-text)">
-                {hasFullWriteup ? "ENGINEERING WRITE-UP" : "PROJECT BRIEF"}
-              </span>
+              {project?.subtitle && (
+                <span className="text-(--ds-accent-text)">
+                  {project.subtitle}
+                </span>
+              )}
             </div>
 
             <div className="flex flex-col gap-3 pt-1">
@@ -101,14 +118,14 @@ export function ProjectArticleSheet({
                 id={titleId}
                 ref={headingRef}
                 tabIndex={-1}
-                className="ds-font-serif text-[clamp(2.1rem,1.65rem+1.8vw,3.15rem)] font-semibold leading-[1.06] tracking-tight text-(--ds-ink-primary) m-0 break-words focus:outline-none focus-visible:outline-2 focus-visible:outline-(--ds-accent-text) rounded-[var(--ds-radius-xs)] w-fit"
+                className="ds-font-serif text-[clamp(2.1rem,1.65rem+1.8vw,3.15rem)] font-semibold leading-[1.06] tracking-tight text-(--ds-ink-primary) m-0 break-words focus:outline-none focus-visible:outline-2 focus-visible:outline-(--ds-accent-text) rounded-[var(--ds-radius-xs)] w-fit max-w-[16ch]"
               >
                 {project?.title ?? "Untitled Project"}
               </h1>
 
-              {project?.subtitle && (
+              {project?.description && (
                 <p className="ds-font-serif text-[length:var(--ds-text-lead)] leading-relaxed text-(--ds-ink-secondary) m-0">
-                  {project.subtitle}
+                  {project.description}
                 </p>
               )}
 
@@ -133,19 +150,7 @@ export function ProjectArticleSheet({
         <Divider variant="double" />
 
         {isLoadingArticle ? (
-          <div aria-busy="true" className="flex flex-col gap-5 py-2">
-            <div className="flex flex-col gap-2.5">
-              <Skeleton variant="text" className="!w-full" />
-              <Skeleton variant="text" className="!w-11/12" />
-              <Skeleton variant="text" className="!w-4/5" />
-            </div>
-            <Skeleton variant="block" className="!h-44" />
-            <div className="flex flex-col gap-2.5">
-              <Skeleton variant="text" className="!w-full" />
-              <Skeleton variant="text" className="!w-5/6" />
-              <Skeleton variant="text" className="!w-2/3" />
-            </div>
-          </div>
+          <ArticleBodySkeleton showImage />
         ) : hasFullWriteup ? (
           <div className="flex flex-col gap-5">
             {sortedBlocks.map((block, idx) => (
@@ -153,22 +158,15 @@ export function ProjectArticleSheet({
             ))}
           </div>
         ) : (
-          <div className="flex flex-col gap-5">
-            {project?.description && (
-              <p className="ds-font-serif text-[length:var(--ds-text-lead)] leading-relaxed text-(--ds-ink-primary) m-0">
-                {project.description}
-              </p>
-            )}
-            <Callout variant="editorial" title="Full Write-Up Pending">
-              A detailed engineering case study for this project hasn&apos;t been published yet.
-              Reach out directly if you&apos;d like to walk through the architecture or source code.
-            </Callout>
-          </div>
+          <Callout variant="editorial" title="Full Write-Up Pending">
+            A detailed engineering case study for this project hasn&apos;t been published yet.
+            Reach out directly if you&apos;d like to walk through the architecture or source code.
+          </Callout>
         )}
 
         {project?.skills && project.skills.length > 0 && (
           <footer className="pt-2 flex flex-col gap-4">
-            <Divider variant="hairline" label="Colophon // Stack & Keywords" />
+            <Divider variant="hairline" label="Keywords" />
             <div className="flex flex-wrap gap-2">
               {project.skills.map((skill) => (
                 <Badge key={skill} variant="neutral" size="sm">
@@ -178,7 +176,6 @@ export function ProjectArticleSheet({
             </div>
             <div className="pt-3 border-t border-(--ds-border-subtle) flex flex-wrap items-center justify-between gap-2 ds-font-mono text-[11px] uppercase tracking-[0.12em] text-(--ds-ink-muted)">
               <span>{project.title}</span>
-              <span>EDITION V10.0 // AAMIR HUSAIN</span>
             </div>
           </footer>
         )}

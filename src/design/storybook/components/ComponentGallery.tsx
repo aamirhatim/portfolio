@@ -19,6 +19,7 @@ import {
   CodeBlock,
   Dialog,
   Divider,
+  ImageSkeleton,
   InlineCode,
   Input,
   NavPreview,
@@ -357,7 +358,7 @@ export function ComponentGallery({ themeMode }: ComponentGalleryProps) {
                 <Skeleton variant="text" className="w-1/2" />
               </div>
             </div>
-            <Skeleton variant="block" />
+            <ImageSkeleton size="full" showCaption />
           </div>
         </div>
       </div>

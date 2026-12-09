@@ -101,12 +101,13 @@ const SAMPLE_ARTICLE: ArticleType = {
   ],
 };
 
-type SpecimenViewState = "published" | "brief" | "loading";
+type SpecimenViewState = "published" | "brief" | "body-loading" | "loading";
 
 const STATE_OPTIONS: { id: SpecimenViewState; label: string }[] = [
   { id: "published", label: "Published Write-Up" },
   { id: "brief", label: "Brief Only Fallback" },
-  { id: "loading", label: "Loading Skeleton" },
+  { id: "body-loading", label: "Body & Image Skeleton" },
+  { id: "loading", label: "Full Article Skeleton" },
 ];
 
 /**
@@ -155,7 +156,7 @@ export function ArticleSheetSpecimen() {
         project={viewState === "loading" ? null : SAMPLE_PROJECT}
         article={viewState === "published" ? SAMPLE_ARTICLE : null}
         isLoadingProject={viewState === "loading"}
-        isLoadingArticle={viewState === "loading"}
+        isLoadingArticle={viewState === "loading" || viewState === "body-loading"}
         grain="low"
         titleId={titleId}
       />
