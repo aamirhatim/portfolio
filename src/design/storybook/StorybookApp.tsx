@@ -10,7 +10,6 @@ import { SurfaceGrainSpecimen } from "./components/SurfaceGrainSpecimen";
 import { TypographySpecimen } from "./components/TypographySpecimen";
 import { ComponentGallery } from "./components/ComponentGallery";
 import { ArticleSheetSpecimen } from "./components/ArticleSheetSpecimen";
-import { ProjectArticleLayoutMockup } from "./components/ProjectArticleLayoutMockup";
 import { ExperienceSpecimen } from "./components/ExperienceSpecimen";
 
 const NAV_ANCHORS = [
@@ -21,8 +20,7 @@ const NAV_ANCHORS = [
   { id: "molecules", label: "05 Molecules" },
   { id: "specimens", label: "06 Specimens" },
   { id: "article-sheet", label: "07 Article Sheet" },
-  { id: "project-viewer", label: "08 Layout Simulator" },
-  { id: "experience", label: "09 Experience" },
+  { id: "experience", label: "08 Experience" },
 ];
 
 const GRAIN_OPTIONS: { id: GrainPresetId; label: string }[] = [
@@ -318,21 +316,11 @@ export function StorybookApp() {
         </SpecimenSection>
 
         <SpecimenSection
-          id="project-viewer"
-          index="08"
-          title="Project Article Viewer Mockups"
-          subtitle="Interactive layout exploration for /projects -> /projects/:id: masthead fades to a top-left AH circle nav button while the list shifts left to reveal the article viewer."
-          agentNote="Compare Bounded Box, Full-Page Scroll, and Flush Side Panel in split-screen context."
-        >
-          <ProjectArticleLayoutMockup themeMode={themeMode} />
-        </SpecimenSection>
-
-        <SpecimenSection
           id="experience"
-          index="09"
+          index="08"
           title="Experience & Credentials Visualization"
-          subtitle="Unified ExperienceDossier organism combining Work Timeline, Patent IP Ledger, and Education Credentials with a proportional Chronological Span chart and section filter tabs."
-          agentNote="Compare On-Canvas vs Archival Paper Sheet layouts, role scope expansion, track tabs, and geometric skeletons before promoting to /experience."
+          subtitle="Unified ExperienceDossier organism combining Work Timeline, Patent IP Ledger, and Education Credentials with telemetry summary cards and section filter tabs."
+          agentNote="Inspect Paper Sheet layout, role details toggle, track tabs, and geometric skeletons."
         >
           <ExperienceSpecimen themeMode={themeMode} />
         </SpecimenSection>

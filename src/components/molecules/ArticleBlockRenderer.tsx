@@ -24,19 +24,7 @@ import {
   TableColumn,
 } from "../../design/components";
 import { loadImgIntoCache } from "../../lib/firestoreLib";
-
-function isSafeHttpUrl(rawUrl?: string): string | null {
-  if (!rawUrl) return null;
-  try {
-    const parsed = new URL(rawUrl, window.location.origin);
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
-      return parsed.href;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
+import { getSafeExternalUrl } from "../../lib/urlUtils";
 
 function isDirectImageUrl(url: string): boolean {
   return url.startsWith("/") || url.startsWith("http://") || url.startsWith("https://");
@@ -44,7 +32,7 @@ function isDirectImageUrl(url: string): boolean {
 
 const MARKDOWN_PARAGRAPH_COMPONENTS: Components = {
   a: ({ href, children }) => {
-    const safeHref = isSafeHttpUrl(href);
+    const safeHref = getSafeExternalUrl(href);
     if (!safeHref) {
       return <span>{children}</span>;
     }

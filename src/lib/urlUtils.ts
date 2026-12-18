@@ -1,16 +1,15 @@
 /**
- * Opens an external URL in a new tab only if its protocol is http: or https:,
- * enforcing noopener and noreferrer to prevent reverse tabnabbing and javascript: execution.
+ * Returns a normalized http/https URL if valid, or undefined for unsafe/malformed values.
  */
-export function openSafeExternalUrl(rawUrl: string): void {
-    try {
-        const parsed = new URL(rawUrl, window.location.origin);
-        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-            console.warn("Blocked navigation to unsafe URL protocol:", parsed.protocol);
-            return;
-        }
-        window.open(parsed.href, "_blank", "noopener,noreferrer");
-    } catch {
-        console.warn("Blocked navigation to malformed URL:", rawUrl);
+export function getSafeExternalUrl(rawUrl?: string): string | undefined {
+  if (!rawUrl) return undefined;
+  try {
+    const parsed = new URL(rawUrl, window.location.origin);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.href;
     }
+    return undefined;
+  } catch {
+    return undefined;
+  }
 }

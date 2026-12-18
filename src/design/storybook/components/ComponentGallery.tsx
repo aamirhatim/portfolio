@@ -14,7 +14,6 @@ import {
   Badge,
   Button,
   Callout,
-  Card,
   Checkbox,
   CodeBlock,
   Dialog,
@@ -22,16 +21,13 @@ import {
   ImageSkeleton,
   InlineCode,
   Input,
-  NavPreview,
   ProjectHighlightEntry,
   ProjectHighlightList,
   Select,
   Skeleton,
   Switch,
   Table,
-  Tabs,
   Textarea,
-  TimelineEntry,
 } from "../../components";
 import { SpecimenSection } from "./SpecimenSection";
 import { DualThemeFrame, ThemePreviewMode } from "./DualThemeFrame";
@@ -40,15 +36,15 @@ export interface ComponentGalleryProps {
   themeMode: ThemePreviewMode;
 }
 
-const SAMPLE_SNIPPET = `import { Button, Card, Badge } from "@/design/components";
+const SAMPLE_SNIPPET = `import { Badge, Button, PaperSheet } from "@/design/components";
 
-// Editorial card specimen
+// Editorial archival sheet specimen
 export function FeaturedBanner() {
   return (
-    <Card variant="interactive" eyebrow="NO. 01" title="Archival E-Ink">
+    <PaperSheet>
       <Badge variant="accent" dot>Published</Badge>
       <Button variant="primary">Read Case Study</Button>
-    </Card>
+    </PaperSheet>
   );
 }`;
 
@@ -367,37 +363,6 @@ export function ComponentGallery({ themeMode }: ComponentGalleryProps) {
 
   const moleculesContent = (
     <div className="flex flex-col gap-10">
-      {/* Cards */}
-      <div className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between">
-          <h3 className="ds-font-serif text-lg font-semibold text-(--ds-ink-primary) m-0">
-            Card Surfaces
-          </h3>
-          <span className="ds-font-mono text-xs text-(--ds-ink-muted)">
-            Card.tsx
-          </span>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card variant="paper" eyebrow="01 // Paper" title="Flat Surface">
-            Default archival card with hairline border and crisp hierarchy.
-          </Card>
-          <Card variant="elevated" eyebrow="02 // Elevated" title="Paper Lift">
-            Subtle warm ink shadow for floating panels and popovers.
-          </Card>
-          <Card
-            variant="interactive"
-            eyebrow="03 // Interactive"
-            title="Hover Lift"
-            footer={<ActionLink variant="cta">Inspect</ActionLink>}
-          >
-            Hovering strengthens the border and adds a soft archival lift.
-          </Card>
-          <Card variant="inset" eyebrow="04 // Inset" title="Recessed Well">
-            Muted stock container for secondary notes and grouped specs.
-          </Card>
-        </div>
-      </div>
-
       {/* Callouts */}
       <div className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
@@ -424,90 +389,55 @@ export function ComponentGallery({ themeMode }: ComponentGalleryProps) {
         </div>
       </div>
 
-      {/* Tabs + Native Dialog */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 flex flex-col gap-3">
-          <div className="flex items-baseline justify-between">
-            <h3 className="ds-font-serif text-lg font-semibold text-(--ds-ink-primary) m-0">
-              Accessible Tabs
-            </h3>
-            <span className="ds-font-mono text-xs text-(--ds-ink-muted)">
-              Tabs.tsx (Arrow / Home / End)
-            </span>
-          </div>
-          <Tabs
-            ariaLabel="Design system notes"
-            items={[
-              {
-                id: "tokens",
-                label: "Token Strategy",
-                badge: "CSS",
-                content:
-                  "Semantic variables resolve through native light-dark() with @media (prefers-color-scheme: dark) fallbacks, allowing isolated Split Light/Dark previews with zero runtime overhead.",
-              },
-              {
-                id: "grain",
-                label: "Paper Texture",
-                badge: "SVG",
-                content:
-                  "A 180px fractalNoise SVG tile renders via background-image data URI, blending softly across newsprint light and carbon e-ink dark surfaces.",
-              },
-              {
-                id: "a11y",
-                label: "Accessibility",
-                badge: "AA",
-                content:
-                  "Native <dialog>, <button>, explicit <label htmlFor>, roving tabIndex, and :focus-visible outlines preserve screen-reader and keyboard fidelity.",
-              },
-            ]}
-          />
+      {/* Native Dialog */}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between">
+          <h3 className="ds-font-serif text-lg font-semibold text-(--ds-ink-primary) m-0">
+            Native Modal Dialog
+          </h3>
+          <span className="ds-font-mono text-xs text-(--ds-ink-muted)">
+            Dialog.tsx
+          </span>
         </div>
-
-        <div className="lg:col-span-5 flex flex-col gap-3">
-          <div className="flex items-baseline justify-between">
-            <h3 className="ds-font-serif text-lg font-semibold text-(--ds-ink-primary) m-0">
-              Native Modal Dialog
-            </h3>
-            <span className="ds-font-mono text-xs text-(--ds-ink-muted)">
-              Dialog.tsx
-            </span>
-          </div>
-          <Card
-            variant="paper"
-            eyebrow="Top Layer"
-            title="Native <dialog> Specimen"
-            footer={
-              <Button variant="primary" size="sm" onClick={() => setDialogOpen(true)}>
-                Open Modal Dialog
-              </Button>
-            }
-          >
-            Uses <InlineCode>showModal()</InlineCode> for native focus containment,
+        <div className="rounded-[var(--ds-radius-md)] border border-(--ds-border-subtle) bg-(--ds-bg-surface) p-5 flex flex-col gap-3 max-w-xl">
+          <span className="ds-font-mono text-[11px] uppercase tracking-[0.12em] text-(--ds-ink-muted)">
+            Top Layer
+          </span>
+          <h4 className="ds-font-serif text-lg font-semibold text-(--ds-ink-primary) m-0">
+            Native &lt;dialog&gt; Specimen
+          </h4>
+          <p className="ds-font-sans text-sm text-(--ds-ink-secondary) m-0">
+            Uses <InlineCode>showModal()</InlineCode> for native focus containment,{" "}
             <InlineCode>::backdrop</InlineCode> dimming, scroll locking via{" "}
             <InlineCode>overscroll-behavior: contain</InlineCode>, and Esc/light-dismiss.
-          </Card>
-
-          <Dialog
-            open={dialogOpen}
-            onClose={() => setDialogOpen(false)}
-            eyebrow="Editorial Confirmation"
-            title="Publish v10 Component Spec?"
-            footer={
-              <>
-                <Button variant="ghost" size="sm" onClick={() => setDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button variant="primary" size="sm" onClick={() => setDialogOpen(false)}>
-                  Confirm
-                </Button>
-              </>
-            }
-          >
-            Native <InlineCode>&lt;dialog&gt;</InlineCode> automatically makes the
-            underlying page inert and returns keyboard focus to the trigger button when
-            dismissed.
-          </Dialog>
+          </p>
+          <div className="pt-1">
+            <Button variant="primary" size="sm" onClick={() => setDialogOpen(true)}>
+              Open Modal Dialog
+            </Button>
+          </div>
         </div>
+
+        <Dialog
+          open={dialogOpen}
+          onClose={() => setDialogOpen(false)}
+          eyebrow="Editorial Confirmation"
+          title="Publish v10 Component Spec?"
+          footer={
+            <>
+              <Button variant="ghost" size="sm" onClick={() => setDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button variant="primary" size="sm" onClick={() => setDialogOpen(false)}>
+                Confirm
+              </Button>
+            </>
+          }
+        >
+          Native <InlineCode>&lt;dialog&gt;</InlineCode> automatically makes the
+          underlying page inert and returns keyboard focus to the trigger button when
+          dismissed.
+        </Dialog>
       </div>
 
       {/* Data Table */}
@@ -542,9 +472,9 @@ export function ComponentGallery({ themeMode }: ComponentGalleryProps) {
               status: <Badge variant="success" size="sm">Ready</Badge>,
             },
             {
-              component: <span className="font-medium text-(--ds-ink-primary)">Tabs</span>,
-              layer: "Molecule",
-              a11y: "Roving tabIndex + ArrowLeft/Right/Home/End",
+              component: <span className="font-medium text-(--ds-ink-primary)">PaperSheet</span>,
+              layer: "Atom",
+              a11y: "Bottom-flush archival surface + paper grain",
               status: <Badge variant="success" size="sm">Ready</Badge>,
             },
           ]}
@@ -555,48 +485,6 @@ export function ComponentGallery({ themeMode }: ComponentGalleryProps) {
 
   const specimensContent = (
     <div className="flex flex-col gap-10">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between">
-          <h3 className="ds-font-serif text-lg font-semibold text-(--ds-ink-primary) m-0">
-            Masthead Navigation Specimen
-          </h3>
-          <span className="ds-font-mono text-xs text-(--ds-ink-muted)">
-            Interactive route preview
-          </span>
-        </div>
-        <NavPreview />
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between">
-          <h3 className="ds-font-serif text-lg font-semibold text-(--ds-ink-primary) m-0">
-            Career &amp; Resume Timeline Specimen
-          </h3>
-          <span className="ds-font-mono text-xs text-(--ds-ink-muted)">
-            TimelineEntry.tsx
-          </span>
-        </div>
-        <div className="rounded-[var(--ds-radius-md)] border border-(--ds-border-subtle) bg-(--ds-bg-surface) px-5 py-2">
-          <TimelineEntry
-            period="2024 — PRESENT"
-            role="Senior Full-Stack Software Engineer"
-            organization="Independent / Product Engineering"
-            location="Remote"
-            current
-            summary="Architecting high-reliability web applications, real-time data pipelines, and accessible editorial design systems."
-            tags={["TypeScript", "React", "Firebase", "Distributed Systems"]}
-          />
-          <TimelineEntry
-            period="2021 — 2024"
-            role="Software Engineer"
-            organization="Systems & Cloud Platform"
-            location="New York, NY"
-            summary="Led frontend architecture modernization and built deterministic tooling for developer observability."
-            tags={["Go", "React", "GraphQL", "CI/CD"]}
-          />
-        </div>
-      </div>
-
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-baseline gap-3">

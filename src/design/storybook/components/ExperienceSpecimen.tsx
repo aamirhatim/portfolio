@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Layers, Loader2, Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { ActionLink } from "../../components/atoms/ActionLink";
 import { Badge } from "../../components/atoms/Badge";
 import {
@@ -7,20 +7,12 @@ import {
   CareerTimelineItemSkeleton,
   EducationCredentialRow,
   EducationCredentialSkeleton,
-  ExperienceSurface,
   PatentRecordCard,
   PatentRecordCardSkeleton,
 } from "../../components/molecules";
-import {
-  ExperienceDossier,
-  ExperienceTabId,
-} from "../../components/organisms";
+import { ExperienceDossier, ExperienceTabId } from "../../components/organisms";
 import { DualThemeFrame, ThemePreviewMode } from "./DualThemeFrame";
-import {
-  MOCK_EDUCATION,
-  MOCK_JOBS,
-  MOCK_PATENTS,
-} from "./experienceMockData";
+import { MOCK_EDUCATION, MOCK_JOBS, MOCK_PATENTS } from "./experienceMockData";
 
 interface ExperienceSpecimenProps {
   themeMode: ThemePreviewMode;
@@ -29,11 +21,10 @@ interface ExperienceSpecimenProps {
 /**
  * Interactive Storybook showcase for the Experience data visualizations:
  * 1. Atomic/Molecular building blocks & geometric loading skeletons across Light/Dark themes
- * 2. Full `/experience` split-screen comparison: On-Canvas Editorial vs Archival Paper Sheet
+ * 2. Full `/experience` split-screen PaperSheet preview
  */
 export function ExperienceSpecimen({ themeMode }: ExperienceSpecimenProps) {
   const [moleculeLoading, setMoleculeLoading] = useState(false);
-  const [surfaceMode, setSurfaceMode] = useState<ExperienceSurface>("paper");
   const [splitTab, setSplitTab] = useState<ExperienceTabId>("all");
   const [splitLoading, setSplitLoading] = useState(false);
 
@@ -54,7 +45,7 @@ export function ExperienceSpecimen({ themeMode }: ExperienceSpecimenProps) {
               Experience Molecules & Skeletons
             </h3>
             <p className="ds-font-sans text-sm text-(--ds-ink-secondary)">
-              Dedicated archival patterns for work history (`CareerTimelineItem`), intellectual property (`PatentRecordCard`), and degrees (`EducationCredentialRow`).
+              Archival patterns for work history (`CareerTimelineItem`), intellectual property (`PatentRecordCard`), and degrees (`EducationCredentialRow`).
             </p>
           </div>
 
@@ -75,14 +66,13 @@ export function ExperienceSpecimen({ themeMode }: ExperienceSpecimenProps) {
 
         <DualThemeFrame mode={themeMode}>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Left card: Work Timeline Molecule */}
             <div className="rounded-[var(--ds-radius-md)] border border-(--ds-border-subtle) bg-(--ds-bg-surface) p-5 sm:p-6">
               <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-(--ds-border-subtle)">
                 <span className="ds-font-mono text-[11px] uppercase tracking-[0.12em] text-(--ds-ink-muted)">
                   CareerTimelineItem
                 </span>
                 <Badge variant="accent" size="sm">
-                  Spine + Expandable Scope
+                  Spine + Expandable Details
                 </Badge>
               </div>
 
@@ -93,16 +83,12 @@ export function ExperienceSpecimen({ themeMode }: ExperienceSpecimenProps) {
                 </div>
               ) : (
                 <div>
-                  <CareerTimelineItem
-                    job={MOCK_JOBS[0]}
-                    defaultExpanded
-                  />
+                  <CareerTimelineItem job={MOCK_JOBS[0]} defaultExpanded />
                   <CareerTimelineItem job={MOCK_JOBS[2]} isLast />
                 </div>
               )}
             </div>
 
-            {/* Right column: Patent Card + Education Row */}
             <div className="flex flex-col gap-6">
               <div className="rounded-[var(--ds-radius-md)] border border-(--ds-border-subtle) bg-(--ds-bg-surface) p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-(--ds-border-subtle)">
@@ -154,7 +140,7 @@ export function ExperienceSpecimen({ themeMode }: ExperienceSpecimenProps) {
         </DualThemeFrame>
       </div>
 
-      {/* 2. Split-Screen Organism Comparison on Live Canvas */}
+      {/* 2. Split-Screen Organism Paper Sheet Preview */}
       <div className="flex flex-col gap-4">
         <div className="rounded-[var(--ds-radius-md)] border border-(--ds-border-subtle) bg-(--ds-bg-surface) p-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-col gap-0.5">
@@ -162,60 +148,23 @@ export function ExperienceSpecimen({ themeMode }: ExperienceSpecimenProps) {
               Split-Screen Organism // ExperienceDossier
             </span>
             <p className="ds-font-sans text-xs sm:text-sm text-(--ds-ink-secondary)">
-              Compare how the dossier reads in the live right column: directly on the crimson/carbon canvas (like About) vs framed inside a light/carbon archival sheet (like Articles).
+              Live split-screen preview of ExperienceDossier inside its bottom-flush PaperSheet container.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Surface Switcher */}
-            <div
-              role="group"
-              aria-label="Presentation surface"
-              className="inline-flex rounded-[var(--ds-radius-xs)] border border-(--ds-border-subtle) bg-(--ds-bg-subtle) p-0.5"
-            >
-              <button
-                type="button"
-                onClick={() => setSurfaceMode("accent")}
-                aria-pressed={surfaceMode === "accent"}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ds-radius-xs)] ds-font-mono text-[11px] uppercase tracking-[0.06em] cursor-pointer transition-colors ${
-                  surfaceMode === "accent"
-                    ? "bg-(--ds-accent-solid) text-(--ds-on-accent) font-semibold"
-                    : "text-(--ds-ink-secondary) hover:text-(--ds-ink-primary)"
-                }`}
-              >
-                <Sparkles size={12} aria-hidden="true" />
-                <span>On-Canvas</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSurfaceMode("paper")}
-                aria-pressed={surfaceMode === "paper"}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--ds-radius-xs)] ds-font-mono text-[11px] uppercase tracking-[0.06em] cursor-pointer transition-colors ${
-                  surfaceMode === "paper"
-                    ? "bg-(--ds-accent-solid) text-(--ds-on-accent) font-semibold"
-                    : "text-(--ds-ink-secondary) hover:text-(--ds-ink-primary)"
-                }`}
-              >
-                <Layers size={12} aria-hidden="true" />
-                <span>Paper Sheet</span>
-              </button>
-            </div>
-
-            {/* Loading Toggle */}
-            <button
-              type="button"
-              onClick={() => setSplitLoading((prev) => !prev)}
-              aria-pressed={splitLoading}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--ds-radius-xs)] border ds-font-mono text-[11px] uppercase tracking-[0.06em] cursor-pointer transition-colors ${
-                splitLoading
-                  ? "bg-(--ds-accent-solid) text-(--ds-on-accent) border-(--ds-accent-solid)"
-                  : "bg-(--ds-bg-subtle) text-(--ds-ink-secondary) border-(--ds-border-subtle) hover:text-(--ds-ink-primary)"
-              }`}
-            >
-              <Loader2 size={12} aria-hidden="true" />
-              <span>{splitLoading ? "Skeletons On" : "Simulate Load"}</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setSplitLoading((prev) => !prev)}
+            aria-pressed={splitLoading}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[var(--ds-radius-xs)] border ds-font-mono text-[11px] uppercase tracking-[0.06em] cursor-pointer transition-colors ${
+              splitLoading
+                ? "bg-(--ds-accent-solid) text-(--ds-on-accent) border-(--ds-accent-solid)"
+                : "bg-(--ds-bg-subtle) text-(--ds-ink-secondary) border-(--ds-border-subtle) hover:text-(--ds-ink-primary)"
+            }`}
+          >
+            <Loader2 size={12} aria-hidden="true" />
+            <span>{splitLoading ? "Skeletons On" : "Simulate Load"}</span>
+          </button>
         </div>
 
         {/* Simulated Live Portfolio Split Viewport */}
@@ -225,7 +174,6 @@ export function ExperienceSpecimen({ themeMode }: ExperienceSpecimenProps) {
           <div aria-hidden="true" className="ds-home-grain" />
 
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[20rem_minmax(0,1fr)] lg:h-[720px]">
-            {/* Simulated Left Column (Masthead + Nav) */}
             <aside className="px-6 py-8 sm:px-8 lg:py-12 border-b lg:border-b-0 lg:border-r border-(--ds-raw-bg-surface-light)/15 flex flex-col justify-between gap-6">
               <div>
                 <div className="ds-font-serif text-[2.75rem] font-semibold leading-[0.82] tracking-tight text-(--ds-raw-bg-surface-light)">
@@ -251,26 +199,22 @@ export function ExperienceSpecimen({ themeMode }: ExperienceSpecimenProps) {
                   </ActionLink>
                 </nav>
               </div>
-
-              <div className="ds-font-mono text-[11px] text-(--ds-raw-bg-surface-light)/65">
-                Surface: <strong className="text-(--ds-raw-bg-surface-light)">{surfaceMode === "accent" ? "On-Canvas (About pattern)" : "Paper Sheet (Article pattern)"}</strong>
-              </div>
             </aside>
 
-            {/* Simulated Right Column (Independent Scrollable Dossier) */}
-            <div className="h-[620px] lg:h-full overflow-y-auto overscroll-contain ds-scroll-accent px-5 py-7 sm:px-8 lg:px-10 lg:py-10">
-              <ExperienceDossier
-                jobs={splitLoading ? [] : MOCK_JOBS}
-                patents={splitLoading ? [] : MOCK_PATENTS}
-                education={splitLoading ? [] : MOCK_EDUCATION}
-                isLoadingJobs={splitLoading}
-                isLoadingPatents={splitLoading}
-                isLoadingEducation={splitLoading}
-                surface={surfaceMode}
-                grain="low"
-                activeTab={splitTab}
-                onTabChange={setSplitTab}
-              />
+            <div className="h-[620px] lg:h-full overflow-y-auto overscroll-contain ds-scroll-accent px-5 pt-7 pb-0 sm:px-8 lg:px-10 lg:pt-10 lg:pb-0">
+              <div className="min-h-full flex flex-col">
+                <ExperienceDossier
+                  jobs={splitLoading ? [] : MOCK_JOBS}
+                  patents={splitLoading ? [] : MOCK_PATENTS}
+                  education={splitLoading ? [] : MOCK_EDUCATION}
+                  isLoadingJobs={splitLoading}
+                  isLoadingPatents={splitLoading}
+                  isLoadingEducation={splitLoading}
+                  grain="low"
+                  activeTab={splitTab}
+                  onTabChange={setSplitTab}
+                />
+              </div>
             </div>
           </div>
         </div>

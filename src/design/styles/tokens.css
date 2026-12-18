@@ -2,8 +2,6 @@
   /* ==========================================================================
      Tier 1: Raw Palette Tokens (Archival Newsprint & Carbon E-Ink + Crimson)
      ========================================================================== */
-
-  /* Surfaces */
   --ds-raw-bg-canvas-light: #f3efe6;
   --ds-raw-bg-canvas-dark: #1c1b19;
   --ds-raw-bg-surface-light: #faf7f0;
@@ -13,7 +11,6 @@
   --ds-raw-bg-hover-light: #e1d9c9;
   --ds-raw-bg-hover-dark: #36332e;
 
-  /* Ink Typography */
   --ds-raw-ink-primary-light: #23211e;
   --ds-raw-ink-primary-dark: #ece7dd;
   --ds-raw-ink-secondary-light: #3e3a35;
@@ -21,7 +18,6 @@
   --ds-raw-ink-muted-light: #615b53;
   --ds-raw-ink-muted-dark: #9c9488;
 
-  /* Rules & Borders */
   --ds-raw-border-subtle-light: #cbc3b4;
   --ds-raw-border-subtle-dark: #3a3732;
   --ds-raw-border-strong-light: #8c8476;
@@ -29,7 +25,6 @@
   --ds-raw-border-ink-light: #23211e;
   --ds-raw-border-ink-dark: #ece7dd;
 
-  /* Editorial Red (#DE473C) Accent */
   --ds-raw-accent-solid-light: #de473c;
   --ds-raw-accent-solid-dark: #de473c;
   --ds-raw-accent-solid-hover-light: #c7382e;
@@ -43,7 +38,6 @@
   --ds-raw-on-accent-light: #ffffff;
   --ds-raw-on-accent-dark: #ffffff;
 
-  /* Vibrant, Playful Semantic Status */
   --ds-raw-status-success-light: #22c55e;
   --ds-raw-status-success-dark: #4ade80;
   --ds-raw-status-success-text-light: #15803d;
@@ -72,7 +66,6 @@
   --ds-raw-status-info-soft-light: #e0f2fe;
   --ds-raw-status-info-soft-dark: #152c3b;
 
-  /* Syntax Highlighting Tokens */
   --ds-raw-syntax-keyword-light: #c8352b;
   --ds-raw-syntax-keyword-dark: #f56b60;
   --ds-raw-syntax-string-light: #15803d;
@@ -86,208 +79,14 @@
   --ds-raw-syntax-punctuation-light: #615b53;
   --ds-raw-syntax-punctuation-dark: #9c9488;
 
-  /* Elevation & Backdrop */
   --ds-raw-shadow-light: rgb(35 33 30 / 0.08);
   --ds-raw-shadow-dark: rgb(0 0 0 / 0.35);
   --ds-raw-backdrop-light: rgb(35 33 30 / 0.52);
   --ds-raw-backdrop-dark: rgb(10 10 9 / 0.72);
 
   /* ==========================================================================
-     Tier 2: Semantic Tokens (Unregistered custom properties so light-dark()
-     stays live across component-scoped theme subtrees)
+     Tier 2: Semantic Tokens (Native light-dark() across document & subtrees)
      ========================================================================== */
-
-  /* Fallback defaults (Light) */
-  --ds-bg-canvas: var(--ds-raw-bg-canvas-light);
-  --ds-bg-surface: var(--ds-raw-bg-surface-light);
-  --ds-bg-subtle: var(--ds-raw-bg-subtle-light);
-  --ds-bg-hover: var(--ds-raw-bg-hover-light);
-
-  --ds-ink-primary: var(--ds-raw-ink-primary-light);
-  --ds-ink-secondary: var(--ds-raw-ink-secondary-light);
-  --ds-ink-muted: var(--ds-raw-ink-muted-light);
-
-  --ds-border-subtle: var(--ds-raw-border-subtle-light);
-  --ds-border-strong: var(--ds-raw-border-strong-light);
-  --ds-border-ink: var(--ds-raw-border-ink-light);
-
-  --ds-accent-solid: var(--ds-raw-accent-solid-light);
-  --ds-accent-solid-hover: var(--ds-raw-accent-solid-hover-light);
-  --ds-accent-text: var(--ds-raw-accent-text-light);
-  --ds-accent-text-hover: var(--ds-raw-accent-text-hover-light);
-  --ds-accent-soft: var(--ds-raw-accent-soft-light);
-  --ds-on-accent: var(--ds-raw-on-accent-light);
-
-  --ds-status-success: var(--ds-raw-status-success-light);
-  --ds-status-success-text: var(--ds-raw-status-success-text-light);
-  --ds-status-success-soft: var(--ds-raw-status-success-soft-light);
-  --ds-status-warning: var(--ds-raw-status-warning-light);
-  --ds-status-warning-text: var(--ds-raw-status-warning-text-light);
-  --ds-status-warning-soft: var(--ds-raw-status-warning-soft-light);
-  --ds-status-error: var(--ds-raw-status-error-light);
-  --ds-status-error-text: var(--ds-raw-status-error-text-light);
-  --ds-status-error-soft: var(--ds-raw-status-error-soft-light);
-  --ds-status-info: var(--ds-raw-status-info-light);
-  --ds-status-info-text: var(--ds-raw-status-info-text-light);
-  --ds-status-info-soft: var(--ds-raw-status-info-soft-light);
-
-  --ds-syntax-keyword: var(--ds-raw-syntax-keyword-light);
-  --ds-syntax-string: var(--ds-raw-syntax-string-light);
-  --ds-syntax-component: var(--ds-raw-syntax-component-light);
-  --ds-syntax-attr: var(--ds-raw-syntax-attr-light);
-  --ds-syntax-comment: var(--ds-raw-syntax-comment-light);
-  --ds-syntax-punctuation: var(--ds-raw-syntax-punctuation-light);
-
-  --ds-shadow-color: var(--ds-raw-shadow-light);
-  --ds-backdrop: var(--ds-raw-backdrop-light);
-
-  /* Fallback for browsers without light-dark() */
-  @media (prefers-color-scheme: dark) {
-    --ds-bg-canvas: var(--ds-raw-bg-canvas-dark);
-    --ds-bg-surface: var(--ds-raw-bg-surface-dark);
-    --ds-bg-subtle: var(--ds-raw-bg-subtle-dark);
-    --ds-bg-hover: var(--ds-raw-bg-hover-dark);
-
-    --ds-ink-primary: var(--ds-raw-ink-primary-dark);
-    --ds-ink-secondary: var(--ds-raw-ink-secondary-dark);
-    --ds-ink-muted: var(--ds-raw-ink-muted-dark);
-
-    --ds-border-subtle: var(--ds-raw-border-subtle-dark);
-    --ds-border-strong: var(--ds-raw-border-strong-dark);
-    --ds-border-ink: var(--ds-raw-border-ink-dark);
-
-    --ds-accent-solid: var(--ds-raw-accent-solid-dark);
-    --ds-accent-solid-hover: var(--ds-raw-accent-solid-hover-dark);
-    --ds-accent-text: var(--ds-raw-accent-text-dark);
-    --ds-accent-text-hover: var(--ds-raw-accent-text-hover-dark);
-    --ds-accent-soft: var(--ds-raw-accent-soft-dark);
-    --ds-on-accent: var(--ds-raw-on-accent-dark);
-
-    --ds-status-success: var(--ds-raw-status-success-dark);
-    --ds-status-success-text: var(--ds-raw-status-success-text-dark);
-    --ds-status-success-soft: var(--ds-raw-status-success-soft-dark);
-    --ds-status-warning: var(--ds-raw-status-warning-dark);
-    --ds-status-warning-text: var(--ds-raw-status-warning-text-dark);
-    --ds-status-warning-soft: var(--ds-raw-status-warning-soft-dark);
-    --ds-status-error: var(--ds-raw-status-error-dark);
-    --ds-status-error-text: var(--ds-raw-status-error-text-dark);
-    --ds-status-error-soft: var(--ds-raw-status-error-soft-dark);
-    --ds-status-info: var(--ds-raw-status-info-dark);
-    --ds-status-info-text: var(--ds-raw-status-info-text-dark);
-    --ds-status-info-soft: var(--ds-raw-status-info-soft-dark);
-
-    --ds-syntax-keyword: var(--ds-raw-syntax-keyword-dark);
-    --ds-syntax-string: var(--ds-raw-syntax-string-dark);
-    --ds-syntax-component: var(--ds-raw-syntax-component-dark);
-    --ds-syntax-attr: var(--ds-raw-syntax-attr-dark);
-    --ds-syntax-comment: var(--ds-raw-syntax-comment-dark);
-    --ds-syntax-punctuation: var(--ds-raw-syntax-punctuation-dark);
-
-    --ds-shadow-color: var(--ds-raw-shadow-dark);
-    --ds-backdrop: var(--ds-raw-backdrop-dark);
-  }
-
-  /* Modern adaptive resolution via light-dark() */
-  @supports (color: light-dark(white, black)) {
-    --ds-bg-canvas: light-dark(var(--ds-raw-bg-canvas-light), var(--ds-raw-bg-canvas-dark));
-    --ds-bg-surface: light-dark(var(--ds-raw-bg-surface-light), var(--ds-raw-bg-surface-dark));
-    --ds-bg-subtle: light-dark(var(--ds-raw-bg-subtle-light), var(--ds-raw-bg-subtle-dark));
-    --ds-bg-hover: light-dark(var(--ds-raw-bg-hover-light), var(--ds-raw-bg-hover-dark));
-
-    --ds-ink-primary: light-dark(var(--ds-raw-ink-primary-light), var(--ds-raw-ink-primary-dark));
-    --ds-ink-secondary: light-dark(var(--ds-raw-ink-secondary-light), var(--ds-raw-ink-secondary-dark));
-    --ds-ink-muted: light-dark(var(--ds-raw-ink-muted-light), var(--ds-raw-ink-muted-dark));
-
-    --ds-border-subtle: light-dark(var(--ds-raw-border-subtle-light), var(--ds-raw-border-subtle-dark));
-    --ds-border-strong: light-dark(var(--ds-raw-border-strong-light), var(--ds-raw-border-strong-dark));
-    --ds-border-ink: light-dark(var(--ds-raw-border-ink-light), var(--ds-raw-border-ink-dark));
-
-    --ds-accent-solid: light-dark(var(--ds-raw-accent-solid-light), var(--ds-raw-accent-solid-dark));
-    --ds-accent-solid-hover: light-dark(
-      var(--ds-raw-accent-solid-hover-light),
-      var(--ds-raw-accent-solid-hover-dark)
-    );
-    --ds-accent-text: light-dark(var(--ds-raw-accent-text-light), var(--ds-raw-accent-text-dark));
-    --ds-accent-text-hover: light-dark(
-      var(--ds-raw-accent-text-hover-light),
-      var(--ds-raw-accent-text-hover-dark)
-    );
-    --ds-accent-soft: light-dark(var(--ds-raw-accent-soft-light), var(--ds-raw-accent-soft-dark));
-    --ds-on-accent: light-dark(var(--ds-raw-on-accent-light), var(--ds-raw-on-accent-dark));
-
-    --ds-status-success: light-dark(
-      var(--ds-raw-status-success-light),
-      var(--ds-raw-status-success-dark)
-    );
-    --ds-status-success-text: light-dark(
-      var(--ds-raw-status-success-text-light),
-      var(--ds-raw-status-success-text-dark)
-    );
-    --ds-status-success-soft: light-dark(
-      var(--ds-raw-status-success-soft-light),
-      var(--ds-raw-status-success-soft-dark)
-    );
-    --ds-status-warning: light-dark(
-      var(--ds-raw-status-warning-light),
-      var(--ds-raw-status-warning-dark)
-    );
-    --ds-status-warning-text: light-dark(
-      var(--ds-raw-status-warning-text-light),
-      var(--ds-raw-status-warning-text-dark)
-    );
-    --ds-status-warning-soft: light-dark(
-      var(--ds-raw-status-warning-soft-light),
-      var(--ds-raw-status-warning-soft-dark)
-    );
-    --ds-status-error: light-dark(var(--ds-raw-status-error-light), var(--ds-raw-status-error-dark));
-    --ds-status-error-text: light-dark(
-      var(--ds-raw-status-error-text-light),
-      var(--ds-raw-status-error-text-dark)
-    );
-    --ds-status-error-soft: light-dark(
-      var(--ds-raw-status-error-soft-light),
-      var(--ds-raw-status-error-soft-dark)
-    );
-    --ds-status-info: light-dark(var(--ds-raw-status-info-light), var(--ds-raw-status-info-dark));
-    --ds-status-info-text: light-dark(
-      var(--ds-raw-status-info-text-light),
-      var(--ds-raw-status-info-text-dark)
-    );
-    --ds-status-info-soft: light-dark(
-      var(--ds-raw-status-info-soft-light),
-      var(--ds-raw-status-info-soft-dark)
-    );
-
-    --ds-syntax-keyword: light-dark(
-      var(--ds-raw-syntax-keyword-light),
-      var(--ds-raw-syntax-keyword-dark)
-    );
-    --ds-syntax-string: light-dark(
-      var(--ds-raw-syntax-string-light),
-      var(--ds-raw-syntax-string-dark)
-    );
-    --ds-syntax-component: light-dark(
-      var(--ds-raw-syntax-component-light),
-      var(--ds-raw-syntax-component-dark)
-    );
-    --ds-syntax-attr: light-dark(
-      var(--ds-raw-syntax-attr-light),
-      var(--ds-raw-syntax-attr-dark)
-    );
-    --ds-syntax-comment: light-dark(
-      var(--ds-raw-syntax-comment-light),
-      var(--ds-raw-syntax-comment-dark)
-    );
-    --ds-syntax-punctuation: light-dark(
-      var(--ds-raw-syntax-punctuation-light),
-      var(--ds-raw-syntax-punctuation-dark)
-    );
-
-    --ds-shadow-color: light-dark(var(--ds-raw-shadow-light), var(--ds-raw-shadow-dark));
-    --ds-backdrop: light-dark(var(--ds-raw-backdrop-light), var(--ds-raw-backdrop-dark));
-  }
-
-  /* Reflect <meta name="color-scheme"> back into CSS color-scheme */
   color-scheme: light dark;
 
   &:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -298,6 +97,49 @@
     color-scheme: light;
   }
 
+  --ds-bg-canvas: light-dark(var(--ds-raw-bg-canvas-light), var(--ds-raw-bg-canvas-dark));
+  --ds-bg-surface: light-dark(var(--ds-raw-bg-surface-light), var(--ds-raw-bg-surface-dark));
+  --ds-bg-subtle: light-dark(var(--ds-raw-bg-subtle-light), var(--ds-raw-bg-subtle-dark));
+  --ds-bg-hover: light-dark(var(--ds-raw-bg-hover-light), var(--ds-raw-bg-hover-dark));
+
+  --ds-ink-primary: light-dark(var(--ds-raw-ink-primary-light), var(--ds-raw-ink-primary-dark));
+  --ds-ink-secondary: light-dark(var(--ds-raw-ink-secondary-light), var(--ds-raw-ink-secondary-dark));
+  --ds-ink-muted: light-dark(var(--ds-raw-ink-muted-light), var(--ds-raw-ink-muted-dark));
+
+  --ds-border-subtle: light-dark(var(--ds-raw-border-subtle-light), var(--ds-raw-border-subtle-dark));
+  --ds-border-strong: light-dark(var(--ds-raw-border-strong-light), var(--ds-raw-border-strong-dark));
+  --ds-border-ink: light-dark(var(--ds-raw-border-ink-light), var(--ds-raw-border-ink-dark));
+
+  --ds-accent-solid: light-dark(var(--ds-raw-accent-solid-light), var(--ds-raw-accent-solid-dark));
+  --ds-accent-solid-hover: light-dark(var(--ds-raw-accent-solid-hover-light), var(--ds-raw-accent-solid-hover-dark));
+  --ds-accent-text: light-dark(var(--ds-raw-accent-text-light), var(--ds-raw-accent-text-dark));
+  --ds-accent-text-hover: light-dark(var(--ds-raw-accent-text-hover-light), var(--ds-raw-accent-text-hover-dark));
+  --ds-accent-soft: light-dark(var(--ds-raw-accent-soft-light), var(--ds-raw-accent-soft-dark));
+  --ds-on-accent: light-dark(var(--ds-raw-on-accent-light), var(--ds-raw-on-accent-dark));
+
+  --ds-status-success: light-dark(var(--ds-raw-status-success-light), var(--ds-raw-status-success-dark));
+  --ds-status-success-text: light-dark(var(--ds-raw-status-success-text-light), var(--ds-raw-status-success-text-dark));
+  --ds-status-success-soft: light-dark(var(--ds-raw-status-success-soft-light), var(--ds-raw-status-success-soft-dark));
+  --ds-status-warning: light-dark(var(--ds-raw-status-warning-light), var(--ds-raw-status-warning-dark));
+  --ds-status-warning-text: light-dark(var(--ds-raw-status-warning-text-light), var(--ds-raw-status-warning-text-dark));
+  --ds-status-warning-soft: light-dark(var(--ds-raw-status-warning-soft-light), var(--ds-raw-status-warning-soft-dark));
+  --ds-status-error: light-dark(var(--ds-raw-status-error-light), var(--ds-raw-status-error-dark));
+  --ds-status-error-text: light-dark(var(--ds-raw-status-error-text-light), var(--ds-raw-status-error-text-dark));
+  --ds-status-error-soft: light-dark(var(--ds-raw-status-error-soft-light), var(--ds-raw-status-error-soft-dark));
+  --ds-status-info: light-dark(var(--ds-raw-status-info-light), var(--ds-raw-status-info-dark));
+  --ds-status-info-text: light-dark(var(--ds-raw-status-info-text-light), var(--ds-raw-status-info-text-dark));
+  --ds-status-info-soft: light-dark(var(--ds-raw-status-info-soft-light), var(--ds-raw-status-info-soft-dark));
+
+  --ds-syntax-keyword: light-dark(var(--ds-raw-syntax-keyword-light), var(--ds-raw-syntax-keyword-dark));
+  --ds-syntax-string: light-dark(var(--ds-raw-syntax-string-light), var(--ds-raw-syntax-string-dark));
+  --ds-syntax-component: light-dark(var(--ds-raw-syntax-component-light), var(--ds-raw-syntax-component-dark));
+  --ds-syntax-attr: light-dark(var(--ds-raw-syntax-attr-light), var(--ds-raw-syntax-attr-dark));
+  --ds-syntax-comment: light-dark(var(--ds-raw-syntax-comment-light), var(--ds-raw-syntax-comment-dark));
+  --ds-syntax-punctuation: light-dark(var(--ds-raw-syntax-punctuation-light), var(--ds-raw-syntax-punctuation-dark));
+
+  --ds-shadow-color: light-dark(var(--ds-raw-shadow-light), var(--ds-raw-shadow-dark));
+  --ds-backdrop: light-dark(var(--ds-raw-backdrop-light), var(--ds-raw-backdrop-dark));
+
   /* ==========================================================================
      Typography, Scale, Radii, Elevation & Grain Tokens
      ========================================================================== */
@@ -306,7 +148,6 @@
   --ds-font-sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --ds-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Fluid clamp() type scale in rem (max <= 2.5 * min for 200% zoom compliance) */
   --ds-text-display: clamp(2.25rem, 1.75rem + 2.4vw, 4.25rem);
   --ds-text-h1: clamp(1.85rem, 1.5rem + 1.5vw, 3rem);
   --ds-text-h2: clamp(1.45rem, 1.25rem + 0.9vw, 2.15rem);
@@ -317,24 +158,21 @@
   --ds-text-sm: 0.875rem;
   --ds-text-xs: 0.75rem;
 
-  /* Crisp editorial radii */
   --ds-radius-none: 0px;
   --ds-radius-xs: 2px;
   --ds-radius-sm: 4px;
   --ds-radius-md: 6px;
   --ds-radius-pill: 9999px;
 
-  /* Editorial shadows */
   --ds-shadow-paper: 0 1px 2px var(--ds-shadow-color), 0 6px 20px -6px var(--ds-shadow-color);
   --ds-shadow-lift: 0 2px 4px var(--ds-shadow-color), 0 14px 30px -10px var(--ds-shadow-color);
 
-  /* Layout & Timing */
   --ds-max-width: 1320px;
   --ds-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ds-duration-fast: 140ms;
   --ds-duration-base: 220ms;
 
-  /* Sparse distressed paper grain SVG generators (coarse organic flecks + fine speckles) */
+  /* Sparse distressed paper grain SVG generators */
   --ds-grain-coarse-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420' viewBox='0 0 420 420'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.14' numOctaves='4' seed='7' stitchTiles='stitch' result='noise'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 15 0 0 0 -11.2' in='noise' result='mask'/%3E%3CfeFlood flood-color='%2323211e' flood-opacity='1' result='tint'/%3E%3CfeComposite in='tint' in2='mask' operator='in'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23c)'/%3E%3C/svg%3E");
   --ds-grain-fine-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='277' height='277' viewBox='0 0 277 277'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.52' numOctaves='2' seed='19' stitchTiles='stitch' result='noise'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 18 0 0 0 -13.6' in='noise' result='mask'/%3E%3CfeFlood flood-color='%2323211e' flood-opacity='1' result='tint'/%3E%3CfeComposite in='tint' in2='mask' operator='in'/%3E%3C/filter%3E%3Crect width='277' height='277' filter='url(%23f)'/%3E%3C/svg%3E");
 
@@ -344,31 +182,17 @@
   --ds-grain-coarse-red: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420' viewBox='0 0 420 420'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.14' numOctaves='4' seed='7' stitchTiles='stitch' result='noise'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 15 0 0 0 -11.2' in='noise' result='mask'/%3E%3CfeFlood flood-color='%23de473c' flood-opacity='1' result='tint'/%3E%3CfeComposite in='tint' in2='mask' operator='in'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23c)'/%3E%3C/svg%3E");
   --ds-grain-fine-red: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='277' height='277' viewBox='0 0 277 277'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.52' numOctaves='2' seed='19' stitchTiles='stitch' result='noise'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 18 0 0 0 -13.6' in='noise' result='mask'/%3E%3CfeFlood flood-color='%23de473c' flood-opacity='1' result='tint'/%3E%3CfeComposite in='tint' in2='mask' operator='in'/%3E%3C/filter%3E%3Crect width='277' height='277' filter='url(%23f)'/%3E%3C/svg%3E");
 
-  /* Paper grain texture tuning */
   --ds-grain-opacity: 0.18;
   --ds-grain-coarse: var(--ds-grain-coarse-ink);
   --ds-grain-fine: var(--ds-grain-fine-ink);
   --ds-grain-blend: normal;
 }
 
-/* Grain presets controlled on <html> or any surface element via data-grain */
-[data-grain="off"] {
-  --ds-grain-opacity: 0;
-}
+[data-grain="off"] { --ds-grain-opacity: 0; }
+[data-grain="low"] { --ds-grain-opacity: 0.09; }
+[data-grain="medium"] { --ds-grain-opacity: 0.18; }
+[data-grain="high"] { --ds-grain-opacity: 0.36; }
 
-[data-grain="low"] {
-  --ds-grain-opacity: 0.09;
-}
-
-[data-grain="medium"] {
-  --ds-grain-opacity: 0.18;
-}
-
-[data-grain="high"] {
-  --ds-grain-opacity: 0.36;
-}
-
-/* Opposite-color grain adaptation for dark root */
 @media (prefers-color-scheme: dark) {
   :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
     --ds-grain-coarse: var(--ds-grain-coarse-paper);
@@ -381,52 +205,12 @@
   --ds-grain-fine: var(--ds-grain-fine-paper);
 }
 
-/* ==========================================================================
-   Component-Scoped Theme Subtrees (Split Light/Dark & Forced Ink Surfaces)
-   ========================================================================== */
+/* Component-Scoped Theme Subtrees (Split Light/Dark & Forced Ink Surfaces) */
 .ds-theme-light {
   color-scheme: only light;
-
-  --ds-bg-canvas: var(--ds-raw-bg-canvas-light);
-  --ds-bg-surface: var(--ds-raw-bg-surface-light);
-  --ds-bg-subtle: var(--ds-raw-bg-subtle-light);
-  --ds-bg-hover: var(--ds-raw-bg-hover-light);
-  --ds-ink-primary: var(--ds-raw-ink-primary-light);
-  --ds-ink-secondary: var(--ds-raw-ink-secondary-light);
-  --ds-ink-muted: var(--ds-raw-ink-muted-light);
-  --ds-border-subtle: var(--ds-raw-border-subtle-light);
-  --ds-border-strong: var(--ds-raw-border-strong-light);
-  --ds-border-ink: var(--ds-raw-border-ink-light);
-  --ds-accent-solid: var(--ds-raw-accent-solid-light);
-  --ds-accent-solid-hover: var(--ds-raw-accent-solid-hover-light);
-  --ds-accent-text: var(--ds-raw-accent-text-light);
-  --ds-accent-text-hover: var(--ds-raw-accent-text-hover-light);
-  --ds-accent-soft: var(--ds-raw-accent-soft-light);
-  --ds-on-accent: var(--ds-raw-on-accent-light);
-  --ds-status-success: var(--ds-raw-status-success-light);
-  --ds-status-success-text: var(--ds-raw-status-success-text-light);
-  --ds-status-success-soft: var(--ds-raw-status-success-soft-light);
-  --ds-status-warning: var(--ds-raw-status-warning-light);
-  --ds-status-warning-text: var(--ds-raw-status-warning-text-light);
-  --ds-status-warning-soft: var(--ds-raw-status-warning-soft-light);
-  --ds-status-error: var(--ds-raw-status-error-light);
-  --ds-status-error-text: var(--ds-raw-status-error-text-light);
-  --ds-status-error-soft: var(--ds-raw-status-error-soft-light);
-  --ds-status-info: var(--ds-raw-status-info-light);
-  --ds-status-info-text: var(--ds-raw-status-info-text-light);
-  --ds-status-info-soft: var(--ds-raw-status-info-soft-light);
-  --ds-syntax-keyword: var(--ds-raw-syntax-keyword-light);
-  --ds-syntax-string: var(--ds-raw-syntax-string-light);
-  --ds-syntax-component: var(--ds-raw-syntax-component-light);
-  --ds-syntax-attr: var(--ds-raw-syntax-attr-light);
-  --ds-syntax-comment: var(--ds-raw-syntax-comment-light);
-  --ds-syntax-punctuation: var(--ds-raw-syntax-punctuation-light);
-  --ds-shadow-color: var(--ds-raw-shadow-light);
-  --ds-backdrop: var(--ds-raw-backdrop-light);
   --ds-grain-coarse: var(--ds-grain-coarse-ink);
   --ds-grain-fine: var(--ds-grain-fine-ink);
   --ds-grain-blend: normal;
-
   background-color: var(--ds-bg-canvas);
   color: var(--ds-ink-primary);
   accent-color: var(--ds-accent-solid);
@@ -434,47 +218,9 @@
 
 .ds-theme-dark {
   color-scheme: only dark;
-
-  --ds-bg-canvas: var(--ds-raw-bg-canvas-dark);
-  --ds-bg-surface: var(--ds-raw-bg-surface-dark);
-  --ds-bg-subtle: var(--ds-raw-bg-subtle-dark);
-  --ds-bg-hover: var(--ds-raw-bg-hover-dark);
-  --ds-ink-primary: var(--ds-raw-ink-primary-dark);
-  --ds-ink-secondary: var(--ds-raw-ink-secondary-dark);
-  --ds-ink-muted: var(--ds-raw-ink-muted-dark);
-  --ds-border-subtle: var(--ds-raw-border-subtle-dark);
-  --ds-border-strong: var(--ds-raw-border-strong-dark);
-  --ds-border-ink: var(--ds-raw-border-ink-dark);
-  --ds-accent-solid: var(--ds-raw-accent-solid-dark);
-  --ds-accent-solid-hover: var(--ds-raw-accent-solid-hover-dark);
-  --ds-accent-text: var(--ds-raw-accent-text-dark);
-  --ds-accent-text-hover: var(--ds-raw-accent-text-hover-dark);
-  --ds-accent-soft: var(--ds-raw-accent-soft-dark);
-  --ds-on-accent: var(--ds-raw-on-accent-dark);
-  --ds-status-success: var(--ds-raw-status-success-dark);
-  --ds-status-success-text: var(--ds-raw-status-success-text-dark);
-  --ds-status-success-soft: var(--ds-raw-status-success-soft-dark);
-  --ds-status-warning: var(--ds-raw-status-warning-dark);
-  --ds-status-warning-text: var(--ds-raw-status-warning-text-dark);
-  --ds-status-warning-soft: var(--ds-raw-status-warning-soft-dark);
-  --ds-status-error: var(--ds-raw-status-error-dark);
-  --ds-status-error-text: var(--ds-raw-status-error-text-dark);
-  --ds-status-error-soft: var(--ds-raw-status-error-soft-dark);
-  --ds-status-info: var(--ds-raw-status-info-dark);
-  --ds-status-info-text: var(--ds-raw-status-info-text-dark);
-  --ds-status-info-soft: var(--ds-raw-status-info-soft-dark);
-  --ds-syntax-keyword: var(--ds-raw-syntax-keyword-dark);
-  --ds-syntax-string: var(--ds-raw-syntax-string-dark);
-  --ds-syntax-component: var(--ds-raw-syntax-component-dark);
-  --ds-syntax-attr: var(--ds-raw-syntax-attr-dark);
-  --ds-syntax-comment: var(--ds-raw-syntax-comment-dark);
-  --ds-syntax-punctuation: var(--ds-raw-syntax-punctuation-dark);
-  --ds-shadow-color: var(--ds-raw-shadow-dark);
-  --ds-backdrop: var(--ds-raw-backdrop-dark);
   --ds-grain-coarse: var(--ds-grain-coarse-paper);
   --ds-grain-fine: var(--ds-grain-fine-paper);
   --ds-grain-blend: normal;
-
   background-color: var(--ds-bg-canvas);
   color: var(--ds-ink-primary);
   accent-color: var(--ds-accent-solid);

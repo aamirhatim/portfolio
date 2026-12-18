@@ -1,21 +1,17 @@
 import { flushSync } from "react-dom";
 import { NavigateFunction } from "react-router";
 
-export type HomeTransitionType =
-  | "home-to-about"
-  | "about-to-home"
-  | "home-to-experience"
-  | "experience-to-home"
-  | "home-to-projects"
-  | "projects-to-home"
-  | "about-to-experience"
-  | "experience-to-about"
-  | "about-to-projects"
-  | "projects-to-about"
-  | "projects-to-experience"
-  | "experience-to-projects";
+export type SplitRouteKey = "home" | "about" | "experience" | "projects";
 
-const SPLIT_ROUTE_KEYS: Record<string, "home" | "about" | "experience" | "projects"> = {
+export type HomeTransitionType = `${SplitRouteKey}-to-${SplitRouteKey}`;
+
+export interface HomeSplitTransition {
+  from: SplitRouteKey;
+  to: SplitRouteKey;
+  type: HomeTransitionType;
+}
+
+const SPLIT_ROUTE_KEYS: Record<string, SplitRouteKey> = {
   "/": "home",
   "/about": "about",
   "/experience": "experience",
@@ -23,18 +19,22 @@ const SPLIT_ROUTE_KEYS: Record<string, "home" | "about" | "experience" | "projec
 };
 
 /**
- * Resolves the directional View Transition type between `/`, `/about`, `/experience`, and `/projects`.
+ * Resolves directional View Transition metadata between `/`, `/about`, `/experience`, and `/projects`.
  */
-export function getHomeSplitTransitionType(
+export function getHomeSplitTransition(
   fromPath: string,
   toPath: string
-): HomeTransitionType | null {
-  const fromKey = SPLIT_ROUTE_KEYS[fromPath];
-  const toKey = SPLIT_ROUTE_KEYS[toPath];
-  if (!fromKey || !toKey || fromKey === toKey) {
+): HomeSplitTransition | null {
+  const from = SPLIT_ROUTE_KEYS[fromPath];
+  const to = SPLIT_ROUTE_KEYS[toPath];
+  if (!from || !to || from === to) {
     return null;
   }
-  return `${fromKey}-to-${toKey}` as HomeTransitionType;
+  return {
+    from,
+    to,
+    type: `${from}-to-${to}` as HomeTransitionType,
+  };
 }
 
 interface ViewTransitionHandle {
@@ -52,7 +52,7 @@ type StartViewTransitionFn = (
 export function navigateWithViewTransition(
   navigate: NavigateFunction,
   to: string,
-  type: HomeTransitionType,
+  transition: HomeSplitTransition,
   onFinished?: () => void
 ): void {
   if (typeof document === "undefined" || typeof window === "undefined") {
@@ -65,7 +65,9 @@ export function navigateWithViewTransition(
     document as Document & { startViewTransition?: StartViewTransitionFn }
   ).startViewTransition?.bind(document);
 
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const prefersReducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
 
   if (!startViewTransition || prefersReducedMotion) {
     navigate(to);
@@ -74,7 +76,9 @@ export function navigateWithViewTransition(
   }
 
   const rootEl = document.documentElement;
-  rootEl.dataset.vtType = type;
+  rootEl.dataset.vtFrom = transition.from;
+  rootEl.dataset.vtTo = transition.to;
+  rootEl.dataset.vtType = transition.type;
 
   const updateDOM = () => {
     flushSync(() => {
@@ -82,22 +86,24 @@ export function navigateWithViewTransition(
     });
   };
 
-  let transition: ViewTransitionHandle;
+  let handle: ViewTransitionHandle;
   try {
-    transition = startViewTransition({
+    handle = startViewTransition({
       update: updateDOM,
-      types: [type],
+      types: [transition.type],
     });
   } catch {
-    transition = startViewTransition(updateDOM);
+    handle = startViewTransition(updateDOM);
   }
 
-  transition.finished
+  handle.finished
     .catch(() => {
       // Ignore skipped/aborted view transitions during rapid navigation
     })
     .finally(() => {
-      if (rootEl.dataset.vtType === type) {
+      if (rootEl.dataset.vtType === transition.type) {
+        delete rootEl.dataset.vtFrom;
+        delete rootEl.dataset.vtTo;
         delete rootEl.dataset.vtType;
       }
       onFinished?.();

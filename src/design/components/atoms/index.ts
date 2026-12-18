@@ -33,3 +33,6 @@ export type { SkeletonProps, SkeletonSurface, SkeletonVariant } from "./Skeleton
 
 export { CustomCursor } from "./CustomCursor";
 export type { CustomCursorProps, CustomCursorSurface } from "./CustomCursor";
+
+export { PaperSheet } from "./PaperSheet";
+export type { PaperSheetPadding, PaperSheetProps } from "./PaperSheet";

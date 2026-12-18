@@ -1,82 +1,29 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { orderBy } from "firebase/firestore";
 import { useFirebaseAppContext } from "../../context/firebaseAppContext";
+import { Divider, PaperSheet, Skeleton } from "../../design/components";
 import { getDocumentsFromCollection } from "../../lib/firestoreLib";
-import { Divider, Skeleton } from "../../design/components";
-import { getSurfaceGrainProps } from "../../design/tokens/grain";
-
-const ABOUT_TIMEOUT_MS = 4500;
-
-// Cache about paragraphs in memory so switching back to /about renders synchronously in view transitions
-let cachedAboutParagraphs: string[] | null = null;
+import { useCachedQuery } from "../../lib/hooks/useCachedQuery";
 
 /**
  * Right-column editorial About panel rendered at `/about` inside HomeSplitLayout.
  */
 export function AboutPage() {
   const firebaseAppContext = useFirebaseAppContext();
-  const { className: grainClass, ...grainAttrs } = getSurfaceGrainProps(
-    "low",
-    "surface",
-    true
-  );
 
-  const [paragraphs, setParagraphs] = useState<string[]>(
-    () => cachedAboutParagraphs ?? []
-  );
-  const [isLoading, setIsLoading] = useState(() => cachedAboutParagraphs === null);
-
-  useEffect(() => {
-    if (cachedAboutParagraphs !== null) return;
-
-    let active = true;
-    let timeoutId: number | undefined;
-
-    const queryPromise = getDocumentsFromCollection(firebaseAppContext, "aboutme", [
+  const fetchAbout = useCallback(async () => {
+    const docs = await getDocumentsFromCollection(firebaseAppContext, "aboutme", [
       orderBy("order"),
     ]);
-    const timeoutPromise = new Promise<null>((resolve) => {
-      timeoutId = window.setTimeout(() => resolve(null), ABOUT_TIMEOUT_MS);
-    });
-
-    Promise.race([queryPromise, timeoutPromise])
-      .then((docs) => {
-        if (!active) return;
-        const parsed = (docs || [])
-          .map((doc) => doc.data.text)
-          .filter((text): text is string => typeof text === "string" && text.trim().length > 0);
-        if (docs !== null) {
-          cachedAboutParagraphs = parsed;
-        }
-        setParagraphs(parsed);
-        setIsLoading(false);
-      })
-      .catch((err) => {
-        console.error("Failed to load about details:", err);
-        if (active) {
-          setIsLoading(false);
-        }
-      })
-      .finally(() => {
-        if (timeoutId !== undefined) {
-          window.clearTimeout(timeoutId);
-        }
-      });
-
-    return () => {
-      active = false;
-      if (timeoutId !== undefined) {
-        window.clearTimeout(timeoutId);
-      }
-    };
+    return (docs || [])
+      .map((doc) => doc.data.text)
+      .filter((text): text is string => typeof text === "string" && text.trim().length > 0);
   }, [firebaseAppContext]);
 
+  const { data: paragraphs = [], isLoading } = useCachedQuery("aboutme", fetchAbout);
+
   return (
-    <article
-      aria-labelledby="about-heading"
-      {...grainAttrs}
-      className={`ds-home-about w-full lg:min-h-[86vh] rounded-[var(--ds-radius-md)] lg:rounded-b-none bg-(--ds-bg-surface) text-(--ds-ink-primary) border border-(--ds-border-subtle) lg:border-b-0 shadow-[var(--ds-shadow-lift)] px-6 py-7 sm:px-9 sm:py-8 lg:pb-16 ${grainClass}`}
-    >
+    <PaperSheet as="article" aria-labelledby="about-heading" className="ds-home-about">
       <div className="w-full flex flex-col gap-5">
         <h2
           id="about-heading"
@@ -117,6 +64,6 @@ export function AboutPage() {
           </div>
         )}
       </div>
-    </article>
+    </PaperSheet>
   );
 }

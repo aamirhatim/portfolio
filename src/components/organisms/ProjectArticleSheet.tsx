@@ -5,24 +5,13 @@ import {
   Badge,
   Callout,
   Divider,
+  PaperSheet,
   Skeleton,
 } from "../../design/components";
-import { getSurfaceGrainProps, GrainLevel } from "../../design/tokens/grain";
+import { GrainLevel } from "../../design/tokens/grain";
+import { getSafeExternalUrl } from "../../lib/urlUtils";
 import { ArticleBlockRenderer } from "../molecules/ArticleBlockRenderer";
 import { ArticleBodySkeleton, ArticleSheetSkeleton } from "./ArticleSheetSkeleton";
-
-function getSafeExternalUrl(rawUrl?: string): string | undefined {
-  if (!rawUrl) return undefined;
-  try {
-    const parsed = new URL(rawUrl, window.location.origin);
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
-      return parsed.href;
-    }
-    return undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 export interface ProjectArticleSheetProps {
   project: ProjectType | null;
@@ -49,12 +38,6 @@ export function ProjectArticleSheet({
   titleId = "project-article-title",
   className = "",
 }: ProjectArticleSheetProps) {
-  const { className: grainClass, ...grainAttrs } = getSurfaceGrainProps(
-    grain,
-    "surface",
-    true
-  );
-
   const sortedBlocks = useMemo(() => {
     if (!article?.blocks) return [];
     return [...article.blocks].sort((a, b) => a.order - b.order);
@@ -77,10 +60,12 @@ export function ProjectArticleSheet({
   }
 
   return (
-    <article
+    <PaperSheet
+      as="article"
       aria-labelledby={titleId}
-      {...grainAttrs}
-      className={`w-full rounded-[var(--ds-radius-md)] bg-(--ds-bg-surface) text-(--ds-ink-primary) border border-(--ds-border-subtle) shadow-[var(--ds-shadow-lift)] px-6 py-7 sm:px-10 sm:py-9 lg:px-12 lg:py-10 ${grainClass} ${className}`}
+      grain={grain}
+      padding="editorial"
+      className={className}
     >
       <div className="mx-auto w-full max-w-[65ch] flex flex-col gap-6">
         {isLoadingProject && !project ? (
@@ -180,6 +165,6 @@ export function ProjectArticleSheet({
           </footer>
         )}
       </div>
-    </article>
+    </PaperSheet>
   );
 }

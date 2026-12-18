@@ -597,7 +597,7 @@ html.ds-custom-cursor-active * {
 }
 
 /* ==========================================================================
-   Directional Home <-> About / Experience Card View Transitions
+   Directional Home <-> About / Experience / Projects View Transitions
    ========================================================================== */
 .ds-home-about {
   view-transition-name: home-about;
@@ -625,28 +625,6 @@ html.ds-custom-cursor-active * {
   }
 }
 
-@keyframes ds-vt-fade-in-from-left {
-  from {
-    transform: translateX(-18px);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes ds-vt-fade-out-left {
-  from {
-    transform: translateX(0);
-    opacity: 1;
-  }
-  to {
-    transform: translateX(-18px);
-    opacity: 0;
-  }
-}
-
 @keyframes ds-vt-slide-in-from-right {
   from {
     transform: translateX(35%);
@@ -658,430 +636,70 @@ html.ds-custom-cursor-active * {
   }
 }
 
-html:is(
-  [data-vt-type="home-to-about"],
-  :active-view-transition-type(home-to-about),
-  [data-vt-type="about-to-home"],
-  :active-view-transition-type(about-to-home),
-  [data-vt-type="home-to-experience"],
-  :active-view-transition-type(home-to-experience),
-  [data-vt-type="experience-to-home"],
-  :active-view-transition-type(experience-to-home),
-  [data-vt-type="home-to-projects"],
-  :active-view-transition-type(home-to-projects),
-  [data-vt-type="projects-to-home"],
-  :active-view-transition-type(projects-to-home),
-  [data-vt-type="about-to-experience"],
-  :active-view-transition-type(about-to-experience),
-  [data-vt-type="experience-to-about"],
-  :active-view-transition-type(experience-to-about),
-  [data-vt-type="about-to-projects"],
-  :active-view-transition-type(about-to-projects),
-  [data-vt-type="projects-to-about"],
-  :active-view-transition-type(projects-to-about),
-  [data-vt-type="projects-to-experience"],
-  :active-view-transition-type(projects-to-experience),
-  [data-vt-type="experience-to-projects"],
-  :active-view-transition-type(experience-to-projects)
-)::view-transition-old(root),
-html:is(
-  [data-vt-type="home-to-about"],
-  :active-view-transition-type(home-to-about),
-  [data-vt-type="about-to-home"],
-  :active-view-transition-type(about-to-home),
-  [data-vt-type="home-to-experience"],
-  :active-view-transition-type(home-to-experience),
-  [data-vt-type="experience-to-home"],
-  :active-view-transition-type(experience-to-home),
-  [data-vt-type="home-to-projects"],
-  :active-view-transition-type(home-to-projects),
-  [data-vt-type="projects-to-home"],
-  :active-view-transition-type(projects-to-home),
-  [data-vt-type="about-to-experience"],
-  :active-view-transition-type(about-to-experience),
-  [data-vt-type="experience-to-about"],
-  :active-view-transition-type(experience-to-about),
-  [data-vt-type="about-to-projects"],
-  :active-view-transition-type(about-to-projects),
-  [data-vt-type="projects-to-about"],
-  :active-view-transition-type(projects-to-about),
-  [data-vt-type="projects-to-experience"],
-  :active-view-transition-type(projects-to-experience),
-  [data-vt-type="experience-to-projects"],
-  :active-view-transition-type(experience-to-projects)
-)::view-transition-new(root) {
+html[data-vt-from]::view-transition-old(root),
+html[data-vt-from]::view-transition-new(root) {
   animation: none;
 }
 
-/* home -> about */
-html:is([data-vt-type="home-to-about"], :active-view-transition-type(home-to-about))::view-transition-old(home-project-0) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 0ms both;
+/* Base delay before incoming route content animates in (waits for outgoing exit) */
+html[data-vt-from="home"] {
+  --ds-vt-enter-delay: 280ms;
 }
-html:is([data-vt-type="home-to-about"], :active-view-transition-type(home-to-about))::view-transition-old(home-project-1) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 35ms both;
+html[data-vt-from="about"],
+html[data-vt-from="experience"] {
+  --ds-vt-enter-delay: 200ms;
 }
-html:is([data-vt-type="home-to-about"], :active-view-transition-type(home-to-about))::view-transition-old(home-project-2) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 70ms both;
-}
-html:is([data-vt-type="home-to-about"], :active-view-transition-type(home-to-about))::view-transition-old(home-project-3) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 105ms both;
-}
-html:is([data-vt-type="home-to-about"], :active-view-transition-type(home-to-about))::view-transition-old(home-project-4) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 140ms both;
-}
-html:is([data-vt-type="home-to-about"], :active-view-transition-type(home-to-about))::view-transition-old(home-project-5) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 175ms both;
-}
-html:is([data-vt-type="home-to-about"], :active-view-transition-type(home-to-about))::view-transition-new(home-about) {
-  animation: ds-article-pop-up 340ms var(--ds-ease-out) 260ms both;
+html[data-vt-from="projects"] {
+  --ds-vt-enter-delay: 310ms;
 }
 
-/* about -> home */
-html:is([data-vt-type="about-to-home"], :active-view-transition-type(about-to-home))::view-transition-old(home-about) {
-  animation: ds-article-slide-down-out 240ms var(--ds-ease-out) 0ms both;
-}
-html:is([data-vt-type="about-to-home"], :active-view-transition-type(about-to-home))::view-transition-new(home-project-0) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 210ms both;
-}
-html:is([data-vt-type="about-to-home"], :active-view-transition-type(about-to-home))::view-transition-new(home-project-1) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 245ms both;
-}
-html:is([data-vt-type="about-to-home"], :active-view-transition-type(about-to-home))::view-transition-new(home-project-2) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 280ms both;
-}
-html:is([data-vt-type="about-to-home"], :active-view-transition-type(about-to-home))::view-transition-new(home-project-3) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 315ms both;
-}
-html:is([data-vt-type="about-to-home"], :active-view-transition-type(about-to-home))::view-transition-new(home-project-4) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 350ms both;
-}
-html:is([data-vt-type="about-to-home"], :active-view-transition-type(about-to-home))::view-transition-new(home-project-5) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 385ms both;
+/* Outgoing exits keyed by data-vt-from */
+html[data-vt-from="home"]::view-transition-old(home-project-0) { animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 0ms both; }
+html[data-vt-from="home"]::view-transition-old(home-project-1) { animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 35ms both; }
+html[data-vt-from="home"]::view-transition-old(home-project-2) { animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 70ms both; }
+html[data-vt-from="home"]::view-transition-old(home-project-3) { animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 105ms both; }
+html[data-vt-from="home"]::view-transition-old(home-project-4) { animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 140ms both; }
+html[data-vt-from="home"]::view-transition-old(home-project-5) { animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 175ms both; }
+
+html[data-vt-from="about"]::view-transition-old(home-about),
+html[data-vt-from="experience"]::view-transition-old(home-experience) {
+  animation: ds-sheet-fade-down 240ms var(--ds-ease-out) 0ms both;
 }
 
-/* home -> projects */
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-old(home-project-0) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 0ms both;
-}
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-old(home-project-1) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 35ms both;
-}
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-old(home-project-2) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 70ms both;
-}
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-old(home-project-3) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 105ms both;
-}
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-old(home-project-4) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 140ms both;
-}
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-old(home-project-5) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 175ms both;
-}
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(projects-github) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 310ms both;
-}
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-0) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 340ms both;
-}
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-1) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 370ms both;
-}
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-2) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 400ms both;
-}
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-3) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 430ms both;
-}
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-4) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 460ms both;
-}
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-5) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 490ms both;
-}
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-6) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 520ms both;
-}
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-7) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 550ms both;
-}
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-8) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 580ms both;
-}
-html:is([data-vt-type="home-to-projects"], :active-view-transition-type(home-to-projects))::view-transition-new(all-project-9) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 610ms both;
+html[data-vt-from="projects"]::view-transition-old(all-project-0) { animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 0ms both; }
+html[data-vt-from="projects"]::view-transition-old(all-project-1) { animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 25ms both; }
+html[data-vt-from="projects"]::view-transition-old(all-project-2) { animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 50ms both; }
+html[data-vt-from="projects"]::view-transition-old(all-project-3) { animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 75ms both; }
+html[data-vt-from="projects"]::view-transition-old(all-project-4) { animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 100ms both; }
+html[data-vt-from="projects"]::view-transition-old(all-project-5) { animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 125ms both; }
+html[data-vt-from="projects"]::view-transition-old(all-project-6) { animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 150ms both; }
+html[data-vt-from="projects"]::view-transition-old(all-project-7) { animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 175ms both; }
+html[data-vt-from="projects"]::view-transition-old(all-project-8) { animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 200ms both; }
+html[data-vt-from="projects"]::view-transition-old(all-project-9) { animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 225ms both; }
+
+/* Incoming entries keyed by data-vt-to */
+html[data-vt-to="home"]::view-transition-new(home-project-0) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 0ms) both; }
+html[data-vt-to="home"]::view-transition-new(home-project-1) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 35ms) both; }
+html[data-vt-to="home"]::view-transition-new(home-project-2) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 70ms) both; }
+html[data-vt-to="home"]::view-transition-new(home-project-3) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 105ms) both; }
+html[data-vt-to="home"]::view-transition-new(home-project-4) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 140ms) both; }
+html[data-vt-to="home"]::view-transition-new(home-project-5) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 175ms) both; }
+
+html[data-vt-to="about"]::view-transition-new(home-about),
+html[data-vt-to="experience"]::view-transition-new(home-experience) {
+  animation: ds-sheet-fade-up 320ms var(--ds-ease-out) var(--ds-vt-enter-delay) both;
 }
 
-/* projects -> home */
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(projects-github) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 0ms both;
-}
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-0) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 0ms both;
-}
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-1) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 25ms both;
-}
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-2) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 50ms both;
-}
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-3) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 75ms both;
-}
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-4) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 100ms both;
-}
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-5) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 125ms both;
-}
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-6) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 150ms both;
-}
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-7) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 175ms both;
-}
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-8) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 200ms both;
-}
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-old(all-project-9) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 225ms both;
-}
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-new(home-project-0) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 340ms both;
-}
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-new(home-project-1) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 375ms both;
-}
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-new(home-project-2) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 410ms both;
-}
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-new(home-project-3) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 445ms both;
-}
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-new(home-project-4) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 480ms both;
-}
-html:is([data-vt-type="projects-to-home"], :active-view-transition-type(projects-to-home))::view-transition-new(home-project-5) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 515ms both;
-}
-
-/* about -> projects */
-html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-old(home-about) {
-  animation: ds-article-slide-down-out 240ms var(--ds-ease-out) 0ms both;
-}
-html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(projects-github) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 180ms both;
-}
-html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-0) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 210ms both;
-}
-html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-1) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 240ms both;
-}
-html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-2) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 270ms both;
-}
-html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-3) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 300ms both;
-}
-html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-4) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 330ms both;
-}
-html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-5) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 360ms both;
-}
-html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-6) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 390ms both;
-}
-html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-7) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 420ms both;
-}
-html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-8) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 450ms both;
-}
-html:is([data-vt-type="about-to-projects"], :active-view-transition-type(about-to-projects))::view-transition-new(all-project-9) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 480ms both;
-}
-
-/* projects -> about */
-html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(projects-github) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 0ms both;
-}
-html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-0) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 0ms both;
-}
-html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-1) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 25ms both;
-}
-html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-2) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 50ms both;
-}
-html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-3) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 75ms both;
-}
-html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-4) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 100ms both;
-}
-html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-5) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 125ms both;
-}
-html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-6) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 150ms both;
-}
-html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-7) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 175ms both;
-}
-html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-8) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 200ms both;
-}
-html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-old(all-project-9) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 225ms both;
-}
-html:is([data-vt-type="projects-to-about"], :active-view-transition-type(projects-to-about))::view-transition-new(home-about) {
-  animation: ds-article-pop-up 340ms var(--ds-ease-out) 280ms both;
-}
-
-/* ==========================================================================
-   Experience Card-Level Fade Up / Down View Transitions
-   ========================================================================== */
-
-/* home -> experience */
-html:is([data-vt-type="home-to-experience"], :active-view-transition-type(home-to-experience))::view-transition-old(home-project-0) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 0ms both;
-}
-html:is([data-vt-type="home-to-experience"], :active-view-transition-type(home-to-experience))::view-transition-old(home-project-1) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 35ms both;
-}
-html:is([data-vt-type="home-to-experience"], :active-view-transition-type(home-to-experience))::view-transition-old(home-project-2) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 70ms both;
-}
-html:is([data-vt-type="home-to-experience"], :active-view-transition-type(home-to-experience))::view-transition-old(home-project-3) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 105ms both;
-}
-html:is([data-vt-type="home-to-experience"], :active-view-transition-type(home-to-experience))::view-transition-old(home-project-4) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 140ms both;
-}
-html:is([data-vt-type="home-to-experience"], :active-view-transition-type(home-to-experience))::view-transition-old(home-project-5) {
-  animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 175ms both;
-}
-html:is([data-vt-type="home-to-experience"], :active-view-transition-type(home-to-experience))::view-transition-new(home-experience) {
-  animation: ds-article-pop-up 340ms var(--ds-ease-out) 260ms both;
-}
-
-/* experience -> home */
-html:is([data-vt-type="experience-to-home"], :active-view-transition-type(experience-to-home))::view-transition-old(home-experience) {
-  animation: ds-article-slide-down-out 240ms var(--ds-ease-out) 0ms both;
-}
-html:is([data-vt-type="experience-to-home"], :active-view-transition-type(experience-to-home))::view-transition-new(home-project-0) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 220ms both;
-}
-html:is([data-vt-type="experience-to-home"], :active-view-transition-type(experience-to-home))::view-transition-new(home-project-1) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 255ms both;
-}
-html:is([data-vt-type="experience-to-home"], :active-view-transition-type(experience-to-home))::view-transition-new(home-project-2) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 290ms both;
-}
-html:is([data-vt-type="experience-to-home"], :active-view-transition-type(experience-to-home))::view-transition-new(home-project-3) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 325ms both;
-}
-html:is([data-vt-type="experience-to-home"], :active-view-transition-type(experience-to-home))::view-transition-new(home-project-4) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 360ms both;
-}
-html:is([data-vt-type="experience-to-home"], :active-view-transition-type(experience-to-home))::view-transition-new(home-project-5) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 395ms both;
-}
-
-/* about -> experience */
-html:is([data-vt-type="about-to-experience"], :active-view-transition-type(about-to-experience))::view-transition-old(home-about) {
-  animation: ds-article-slide-down-out 220ms var(--ds-ease-out) 0ms both;
-}
-html:is([data-vt-type="about-to-experience"], :active-view-transition-type(about-to-experience))::view-transition-new(home-experience) {
-  animation: ds-article-pop-up 320ms var(--ds-ease-out) 190ms both;
-}
-
-/* experience -> about */
-html:is([data-vt-type="experience-to-about"], :active-view-transition-type(experience-to-about))::view-transition-old(home-experience) {
-  animation: ds-article-slide-down-out 220ms var(--ds-ease-out) 0ms both;
-}
-html:is([data-vt-type="experience-to-about"], :active-view-transition-type(experience-to-about))::view-transition-new(home-about) {
-  animation: ds-article-pop-up 320ms var(--ds-ease-out) 190ms both;
-}
-
-/* projects -> experience */
-html:is([data-vt-type="projects-to-experience"], :active-view-transition-type(projects-to-experience))::view-transition-old(projects-github) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 0ms both;
-}
-html:is([data-vt-type="projects-to-experience"], :active-view-transition-type(projects-to-experience))::view-transition-old(all-project-0) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 0ms both;
-}
-html:is([data-vt-type="projects-to-experience"], :active-view-transition-type(projects-to-experience))::view-transition-old(all-project-1) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 25ms both;
-}
-html:is([data-vt-type="projects-to-experience"], :active-view-transition-type(projects-to-experience))::view-transition-old(all-project-2) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 50ms both;
-}
-html:is([data-vt-type="projects-to-experience"], :active-view-transition-type(projects-to-experience))::view-transition-old(all-project-3) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 75ms both;
-}
-html:is([data-vt-type="projects-to-experience"], :active-view-transition-type(projects-to-experience))::view-transition-old(all-project-4) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 100ms both;
-}
-html:is([data-vt-type="projects-to-experience"], :active-view-transition-type(projects-to-experience))::view-transition-old(all-project-5) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 125ms both;
-}
-html:is([data-vt-type="projects-to-experience"], :active-view-transition-type(projects-to-experience))::view-transition-old(all-project-6) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 150ms both;
-}
-html:is([data-vt-type="projects-to-experience"], :active-view-transition-type(projects-to-experience))::view-transition-old(all-project-7) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 175ms both;
-}
-html:is([data-vt-type="projects-to-experience"], :active-view-transition-type(projects-to-experience))::view-transition-old(all-project-8) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 200ms both;
-}
-html:is([data-vt-type="projects-to-experience"], :active-view-transition-type(projects-to-experience))::view-transition-old(all-project-9) {
-  animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 225ms both;
-}
-html:is([data-vt-type="projects-to-experience"], :active-view-transition-type(projects-to-experience))::view-transition-new(home-experience) {
-  animation: ds-article-pop-up 340ms var(--ds-ease-out) 280ms both;
-}
-
-/* experience -> projects */
-html:is([data-vt-type="experience-to-projects"], :active-view-transition-type(experience-to-projects))::view-transition-old(home-experience) {
-  animation: ds-article-slide-down-out 240ms var(--ds-ease-out) 0ms both;
-}
-html:is([data-vt-type="experience-to-projects"], :active-view-transition-type(experience-to-projects))::view-transition-new(projects-github) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 210ms both;
-}
-html:is([data-vt-type="experience-to-projects"], :active-view-transition-type(experience-to-projects))::view-transition-new(all-project-0) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 240ms both;
-}
-html:is([data-vt-type="experience-to-projects"], :active-view-transition-type(experience-to-projects))::view-transition-new(all-project-1) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 270ms both;
-}
-html:is([data-vt-type="experience-to-projects"], :active-view-transition-type(experience-to-projects))::view-transition-new(all-project-2) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 300ms both;
-}
-html:is([data-vt-type="experience-to-projects"], :active-view-transition-type(experience-to-projects))::view-transition-new(all-project-3) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 330ms both;
-}
-html:is([data-vt-type="experience-to-projects"], :active-view-transition-type(experience-to-projects))::view-transition-new(all-project-4) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 360ms both;
-}
-html:is([data-vt-type="experience-to-projects"], :active-view-transition-type(experience-to-projects))::view-transition-new(all-project-5) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 390ms both;
-}
-html:is([data-vt-type="experience-to-projects"], :active-view-transition-type(experience-to-projects))::view-transition-new(all-project-6) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 420ms both;
-}
-html:is([data-vt-type="experience-to-projects"], :active-view-transition-type(experience-to-projects))::view-transition-new(all-project-7) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 450ms both;
-}
-html:is([data-vt-type="experience-to-projects"], :active-view-transition-type(experience-to-projects))::view-transition-new(all-project-8) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 480ms both;
-}
-html:is([data-vt-type="experience-to-projects"], :active-view-transition-type(experience-to-projects))::view-transition-new(all-project-9) {
-  animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) 510ms both;
-}
+html[data-vt-to="projects"]::view-transition-new(all-project-0) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 0ms) both; }
+html[data-vt-to="projects"]::view-transition-new(all-project-1) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 30ms) both; }
+html[data-vt-to="projects"]::view-transition-new(all-project-2) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 60ms) both; }
+html[data-vt-to="projects"]::view-transition-new(all-project-3) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 90ms) both; }
+html[data-vt-to="projects"]::view-transition-new(all-project-4) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 120ms) both; }
+html[data-vt-to="projects"]::view-transition-new(all-project-5) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 150ms) both; }
+html[data-vt-to="projects"]::view-transition-new(all-project-6) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 180ms) both; }
+html[data-vt-to="projects"]::view-transition-new(all-project-7) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 210ms) both; }
+html[data-vt-to="projects"]::view-transition-new(all-project-8) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 240ms) both; }
+html[data-vt-to="projects"]::view-transition-new(all-project-9) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 270ms) both; }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
@@ -1114,105 +732,10 @@ html:is([data-vt-type="experience-to-projects"], :active-view-transition-type(ex
   background-color: rgb(250 247 240 / 0.55);
 }
 
-/* Subtle custom scrollbar for bounded paper containers */
-.ds-scroll-paper {
-  scrollbar-width: thin;
-  scrollbar-color: var(--ds-border-strong) transparent;
-}
-
-.ds-scroll-paper::-webkit-scrollbar {
-  width: 6px;
-}
-
-.ds-scroll-paper::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.ds-scroll-paper::-webkit-scrollbar-thumb {
-  background-color: var(--ds-border-strong);
-  border-radius: 9999px;
-}
-
-.ds-scroll-paper::-webkit-scrollbar-thumb:hover {
-  background-color: var(--ds-ink-muted);
-}
-
-/* Scrollability edge shadows using scroll-state queries with scroll-timeline fallback */
-.ds-scroll-shadow {
-  container-type: scroll-state;
-}
-
-.ds-scroll-shadow::before,
-.ds-scroll-shadow::after {
-  content: "";
-  display: block;
-  position: sticky;
-  block-size: 0.75rem;
-  z-index: 10;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 200ms ease;
-}
-
-.ds-scroll-shadow::before {
-  inset-block-start: 0;
-  margin-block-end: -0.75rem;
-  background: radial-gradient(farthest-side at 50% 0, rgb(35 33 30 / 0.16), transparent);
-}
-
-.ds-scroll-shadow::after {
-  inset-block-end: 0;
-  margin-block-start: -0.75rem;
-  background: radial-gradient(farthest-side at 50% 100%, rgb(35 33 30 / 0.16), transparent);
-}
-
-@container scroll-state(scrollable: block-start) {
-  .ds-scroll-shadow::before {
-    opacity: 1;
-  }
-}
-
-@container scroll-state(scrollable: block-end) {
-  .ds-scroll-shadow::after {
-    opacity: 1;
-  }
-}
-
-@keyframes ds-scroll-shadow-reveal {
-  to {
-    opacity: 1;
-  }
-}
-
-@supports not (container-type: scroll-state) {
-  .ds-scroll-shadow::before,
-  .ds-scroll-shadow::after {
-    animation: ds-scroll-shadow-reveal linear both;
-    animation-timeline: scroll();
-  }
-
-  .ds-scroll-shadow::before {
-    animation-range: 0 2rem;
-  }
-
-  .ds-scroll-shadow::after {
-    animation-direction: reverse;
-    animation-range: calc(100% - 2rem) 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ds-scroll-shadow::before,
-  .ds-scroll-shadow::after {
-    transition: none;
-    animation: none;
-  }
-}
-
 /* ==========================================================================
-   Project Article Enter & Exit Animations
+   Unified Paper Sheet Fade Up & Fade Down Animations
    ========================================================================== */
-@keyframes ds-article-pop-up {
+@keyframes ds-sheet-fade-up {
   from {
     opacity: 0;
     transform: translateY(48px) scale(0.985);
@@ -1223,15 +746,15 @@ html:is([data-vt-type="experience-to-projects"], :active-view-transition-type(ex
   }
 }
 
-.ds-article-enter-delayed {
-  animation: ds-article-pop-up 380ms var(--ds-ease-out) 220ms both;
+.ds-sheet-enter-delayed {
+  animation: ds-sheet-fade-up 320ms var(--ds-ease-out) 220ms both;
 }
 
-.ds-article-enter-quick {
-  animation: ds-article-pop-up 260ms var(--ds-ease-out) 0ms both;
+.ds-sheet-enter-quick {
+  animation: ds-sheet-fade-up 320ms var(--ds-ease-out) 0ms both;
 }
 
-@keyframes ds-article-slide-down-out {
+@keyframes ds-sheet-fade-down {
   from {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -1242,14 +765,14 @@ html:is([data-vt-type="experience-to-projects"], :active-view-transition-type(ex
   }
 }
 
-.ds-article-exit {
-  animation: ds-article-slide-down-out 240ms var(--ds-ease-out) 0ms both;
+.ds-sheet-exit {
+  animation: ds-sheet-fade-down 240ms var(--ds-ease-out) 0ms both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ds-article-enter-delayed,
-  .ds-article-enter-quick,
-  .ds-article-exit {
+  .ds-sheet-enter-delayed,
+  .ds-sheet-enter-quick,
+  .ds-sheet-exit {
     animation: none;
   }
 }

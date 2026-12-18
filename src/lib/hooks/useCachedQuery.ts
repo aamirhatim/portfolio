@@ -1,0 +1,91 @@
+import { useEffect, useState } from "react";
+
+const DEFAULT_TIMEOUT_MS = 4500;
+const queryCache = new Map<string, unknown>();
+
+export interface UseCachedQueryOptions<T> {
+  initialData?: T;
+  timeoutMs?: number;
+}
+
+/**
+ * Fetches async data once per cache key with an in-memory cache and safety timeout,
+ * returning cached or initial data synchronously on re-entry to avoid transition skeleton flashes.
+ * Callers must wrap `fetcher` in `useCallback` or omit unstable dependencies.
+ */
+export function useCachedQuery<T>(
+  cacheKey: string | null,
+  fetcher: () => Promise<T>,
+  options?: UseCachedQueryOptions<T>
+): { data: T | undefined; isLoading: boolean } {
+  const initialData = options?.initialData;
+  const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
+  const [fetched, setFetched] = useState<{ key: string; value: T } | null>(null);
+
+  useEffect(() => {
+    if (!cacheKey) return;
+
+    if (initialData !== undefined) {
+      queryCache.set(cacheKey, initialData);
+      return;
+    }
+
+    if (queryCache.has(cacheKey)) return;
+
+    let active = true;
+    let timeoutId: number | undefined;
+
+    const timeoutPromise = new Promise<"__timeout__">((resolve) => {
+      timeoutId = window.setTimeout(() => resolve("__timeout__"), timeoutMs);
+    });
+
+    Promise.race([fetcher(), timeoutPromise])
+      .then((result) => {
+        if (!active) return;
+        if (result !== "__timeout__") {
+          queryCache.set(cacheKey, result);
+          setFetched({ key: cacheKey, value: result });
+        } else {
+          // Force loading completion cleanly on timeout without caching empty fallback
+          setFetched({ key: cacheKey, value: undefined as T });
+        }
+      })
+      .catch((err) => {
+        console.error(`Failed to load query '${cacheKey}':`, err);
+        if (active) {
+          setFetched({ key: cacheKey, value: undefined as T });
+        }
+      })
+      .finally(() => {
+        if (timeoutId !== undefined) {
+          window.clearTimeout(timeoutId);
+        }
+      });
+
+    return () => {
+      active = false;
+      if (timeoutId !== undefined) {
+        window.clearTimeout(timeoutId);
+      }
+    };
+  }, [cacheKey, fetcher, initialData, timeoutMs]);
+
+  if (initialData !== undefined) {
+    return { data: initialData, isLoading: false };
+  }
+
+  if (!cacheKey) {
+    return { data: undefined, isLoading: false };
+  }
+
+  if (fetched?.key === cacheKey) {
+    return { data: fetched.value, isLoading: false };
+  }
+
+  if (queryCache.has(cacheKey)) {
+    return { data: queryCache.get(cacheKey) as T, isLoading: false };
+  }
+
+  return { data: undefined, isLoading: true };
+}

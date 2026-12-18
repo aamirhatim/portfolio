@@ -1,27 +1,35 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef } from "react";
 import { useLocation, useNavigate, useOutletContext, useParams } from "react-router";
-import { orderBy } from "firebase/firestore";
+import { orderBy, where } from "firebase/firestore";
 import { useFirebaseAppContext } from "../../context/firebaseAppContext";
 import { ProjectType } from "../../data/datatypes";
-import { getDocumentsFromCollection } from "../../lib/firestoreLib";
 import { ProjectHighlightEntry, ProjectHighlightList } from "../../design/components";
-import { GithubContributionTracker } from "../organisms/GithubContributionTracker";
-import { ProjectArticlePanel } from "../organisms/ProjectArticlePanel";
+import { getDocumentsFromCollection } from "../../lib/firestoreLib";
+import { useCachedQuery } from "../../lib/hooks/useCachedQuery";
+import { ArticleSheetSkeleton } from "../organisms/ArticleSheetSkeleton";
 
-const PROJECTS_TIMEOUT_MS = 4500;
+const MAX_SPOTLIGHT_PROJECTS = 6;
 
-// Cache full project list in memory so navigating back renders synchronously in view transitions
-let cachedAllProjects: ProjectType[] | null = null;
+const ProjectArticlePanel = lazy(() =>
+  import("../organisms/ProjectArticlePanel").then((m) => ({
+    default: m.ProjectArticlePanel,
+  }))
+);
+
+export interface ProjectsPageProps {
+  /** Renders only spotlight project highlights (used on `/`) with identical rail positioning. */
+  highlightsOnly?: boolean;
+}
 
 interface ProjectNavLocationState {
   staggerEnter?: boolean;
 }
 
 /**
- * Projects archive and full-page article viewer rendered at `/projects` and `/projects/:projectId`
- * inside HomeSplitLayout.
+ * Shared project list rail and lazy-loaded article viewer rendered on
+ * `/` (`highlightsOnly`), `/projects`, and `/projects/:projectId` inside HomeSplitLayout.
  */
-export function ProjectsPage() {
+export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
   const firebaseAppContext = useFirebaseAppContext();
   const location = useLocation();
   const navigate = useNavigate();
@@ -33,53 +41,23 @@ export function ProjectsPage() {
   const articleHeadingRef = useRef<HTMLHeadingElement>(null);
   const listRailRef = useRef<HTMLDivElement>(null);
 
-  const [projects, setProjects] = useState<ProjectType[]>(
-    () => cachedAllProjects ?? []
+  const fetchProjects = useCallback(async () => {
+    const constraints = highlightsOnly
+      ? [where("spotlight", "==", true), orderBy("publishDate", "desc")]
+      : [orderBy("publishDate", "desc")];
+    const docs = await getDocumentsFromCollection(
+      firebaseAppContext,
+      "projects",
+      constraints
+    );
+    const list = (docs || []).map((d) => ({ id: d.id, ...d.data }) as ProjectType);
+    return highlightsOnly ? list.slice(0, MAX_SPOTLIGHT_PROJECTS) : list;
+  }, [firebaseAppContext, highlightsOnly]);
+
+  const { data: projects = [], isLoading } = useCachedQuery(
+    highlightsOnly ? "projects:spotlight" : "projects:all",
+    fetchProjects
   );
-  const [isLoading, setIsLoading] = useState(() => cachedAllProjects === null);
-
-  useEffect(() => {
-    if (cachedAllProjects !== null) return;
-
-    let active = true;
-    let timeoutId: number | undefined;
-
-    const queryPromise = getDocumentsFromCollection(firebaseAppContext, "projects", [
-      orderBy("publishDate", "desc"),
-    ]);
-    const timeoutPromise = new Promise<null>((resolve) => {
-      timeoutId = window.setTimeout(() => resolve(null), PROJECTS_TIMEOUT_MS);
-    });
-
-    Promise.race([queryPromise, timeoutPromise])
-      .then((docs) => {
-        if (!active) return;
-        const list = (docs || []).map((d) => ({ id: d.id, ...d.data } as ProjectType));
-        if (docs !== null) {
-          cachedAllProjects = list;
-        }
-        setProjects(list);
-        setIsLoading(false);
-      })
-      .catch((err) => {
-        console.error("Failed to load projects:", err);
-        if (active) {
-          setIsLoading(false);
-        }
-      })
-      .finally(() => {
-        if (timeoutId !== undefined) {
-          window.clearTimeout(timeoutId);
-        }
-      });
-
-    return () => {
-      active = false;
-      if (timeoutId !== undefined) {
-        window.clearTimeout(timeoutId);
-      }
-    };
-  }, [firebaseAppContext]);
 
   const staggerEnter = Boolean(
     (location.state as ProjectNavLocationState | null)?.staggerEnter
@@ -112,12 +90,16 @@ export function ProjectsPage() {
         onClick: (event) => {
           event.preventDefault();
           if (projectId === project.id) return;
+          if (highlightsOnly) {
+            navigate(`/projects/${project.id}`);
+            return;
+          }
           navigate(`/projects/${project.id}`, {
             state: { staggerEnter: !isArticleOpen } satisfies ProjectNavLocationState,
           });
         },
       })),
-    [isArticleOpen, navigate, projectId, projects]
+    [highlightsOnly, isArticleOpen, navigate, projectId, projects]
   );
 
   const selectedProject = useMemo(
@@ -125,12 +107,10 @@ export function ProjectsPage() {
     [projectId, projects]
   );
 
-  const enterClass = staggerEnter
-    ? "ds-article-enter-delayed"
-    : "ds-article-enter-quick";
+  const enterClass = staggerEnter ? "ds-sheet-enter-delayed" : "ds-sheet-enter-quick";
 
   return (
-    <div className="relative w-full lg:h-dvh lg:overflow-hidden">
+    <div className="relative w-full flex-1 flex flex-col lg:block lg:h-dvh lg:overflow-hidden">
       {/* Left/right gliding project list rail */}
       <div
         className={`lg:absolute lg:inset-0 w-full lg:pointer-events-none z-20 ${
@@ -147,20 +127,21 @@ export function ProjectsPage() {
           }`}
         >
           <div className={isArticleOpen ? "lg:pt-[12vh] pb-8" : "lg:pt-[24vh] pb-8"}>
-            <GithubContributionTracker
-              viewTransitionName={isArticleOpen ? undefined : "projects-github"}
-              className="mb-8"
-            />
             <ProjectHighlightList
               surface="accent"
-              activeId={projectId}
               isLoading={isLoading}
-              skeletonCount={6}
+              skeletonCount={highlightsOnly ? 4 : 6}
               items={projectItems}
-              ariaLabel="All projects"
+              ariaLabel={highlightsOnly ? "Project highlights" : "All projects"}
               emptyMessage="No projects available."
-              itemViewTransitionPrefix={isArticleOpen ? undefined : "all-project"}
-              itemViewTransitionMax={10}
+              itemViewTransitionPrefix={
+                highlightsOnly
+                  ? "home-project"
+                  : isArticleOpen
+                    ? undefined
+                    : "all-project"
+              }
+              itemViewTransitionMax={highlightsOnly ? MAX_SPOTLIGHT_PROJECTS : 10}
             />
           </div>
         </div>
@@ -171,16 +152,18 @@ export function ProjectsPage() {
         <div
           key={projectId}
           data-testid="project-article-view"
-          className={`relative z-10 w-full lg:ml-[35%] lg:w-[65%] lg:h-dvh lg:overflow-y-auto lg:overscroll-contain ds-scroll-accent lg:pl-10 xl:pl-12 lg:pr-2 ${
-            isClosingArticle ? "ds-article-exit pointer-events-none" : enterClass
+          className={`relative z-10 w-full flex-1 flex flex-col lg:block lg:ml-[35%] lg:w-[65%] lg:h-dvh lg:overflow-y-auto lg:overscroll-contain ds-scroll-accent lg:pl-10 xl:pl-12 lg:pr-2 ${
+            isClosingArticle ? "ds-sheet-exit pointer-events-none" : enterClass
           }`}
         >
-          <div className="w-full pt-2 pb-16 lg:pt-[calc(6rem+12vh)] lg:pb-16">
-            <ProjectArticlePanel
-              projectId={projectId}
-              initialProject={selectedProject}
-              headingRef={articleHeadingRef}
-            />
+          <div className="w-full flex-1 flex flex-col lg:flex-none lg:min-h-full pt-2 pb-0 lg:pt-[calc(6rem+12vh)] lg:pb-0">
+            <Suspense fallback={<ArticleSheetSkeleton showHeader showFooter />}>
+              <ProjectArticlePanel
+                projectId={projectId}
+                initialProject={selectedProject}
+                headingRef={articleHeadingRef}
+              />
+            </Suspense>
           </div>
         </div>
       )}

@@ -1,5 +1,5 @@
-import { Divider, ImageSkeleton, Skeleton } from "../../design/components";
-import { getSurfaceGrainProps, GrainLevel } from "../../design/tokens/grain";
+import { Divider, ImageSkeleton, PaperSheet, Skeleton } from "../../design/components";
+import { GrainLevel } from "../../design/tokens/grain";
 
 export interface ArticleBodySkeletonProps {
   /** Include an embedded archival figure placeholder in the body skeleton. */
@@ -64,18 +64,14 @@ export function ArticleSheetSkeleton({
   showFooter = true,
   className = "",
 }: ArticleSheetSkeletonProps) {
-  const { className: grainClass, ...grainAttrs } = getSurfaceGrainProps(
-    grain,
-    "surface",
-    true
-  );
-
   return (
-    <div
-      aria-busy="true"
+    <PaperSheet
+      as="div"
+      aria-busy
       aria-label="Loading project article"
-      {...grainAttrs}
-      className={`w-full rounded-[var(--ds-radius-md)] bg-(--ds-bg-surface) text-(--ds-ink-primary) border border-(--ds-border-subtle) shadow-[var(--ds-shadow-lift)] px-6 py-7 sm:px-10 sm:py-9 lg:px-12 lg:py-10 ${grainClass} ${className}`}
+      grain={grain}
+      padding="editorial"
+      className={className}
     >
       <div aria-hidden="true" className="mx-auto w-full max-w-[65ch] flex flex-col gap-6">
         {showHeader && (
@@ -124,6 +120,6 @@ export function ArticleSheetSkeleton({
           </footer>
         )}
       </div>
-    </div>
+    </PaperSheet>
   );
 }

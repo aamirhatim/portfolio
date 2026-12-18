@@ -9,7 +9,6 @@ interface ImportMetaEnv {
     readonly VITE_FIREBASE_MESSAGING_SENDER_ID: string;
     readonly VITE_FIREBASE_APP_ID: string;
     readonly VITE_FIREBASE_MEASUREMENT_ID: string;
-    readonly VITE_GITHUB_CONTRIBUTIONS_API_URL: string;
 }
 
 interface ImportMeta {
