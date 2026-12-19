@@ -12,6 +12,8 @@ export interface ActionLinkProps {
   external?: boolean;
   active?: boolean;
   onClick?: (event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => void;
+  onPointerEnter?: () => void;
+  onFocus?: () => void;
   className?: string;
   ariaLabel?: string;
 }
@@ -27,6 +29,8 @@ export function ActionLink({
   external = false,
   active = false,
   onClick,
+  onPointerEnter,
+  onFocus,
   className = "",
   ariaLabel,
 }: ActionLinkProps) {
@@ -90,6 +94,8 @@ export function ActionLink({
         aria-label={ariaLabel}
         aria-current={active ? "page" : undefined}
         onClick={onClick}
+        onPointerEnter={onPointerEnter}
+        onFocus={onFocus}
         className={`cursor-pointer ${variantClasses[variant]} ${accentFocusClass} ${className}`}
       >
         <span>{children}</span>
@@ -104,6 +110,8 @@ export function ActionLink({
       aria-label={ariaLabel}
       aria-current={active ? "page" : undefined}
       onClick={onClick}
+      onPointerEnter={onPointerEnter}
+      onFocus={onFocus}
       className={`cursor-pointer bg-transparent p-0 text-left ${variantClasses[variant]} ${accentFocusClass} ${className}`}
     >
       <span>{children}</span>

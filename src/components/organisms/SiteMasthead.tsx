@@ -2,6 +2,7 @@ import { MouseEvent, useEffect, useState } from "react";
 import { useFirebaseAppContext } from "../../context/firebaseAppContext";
 import { ActionLink } from "../../design/components";
 import { loadImgIntoCache } from "../../lib/firestoreLib";
+import { prefetchRouteData } from "../../lib/portfolioQueries";
 import { LogoCircleMark } from "../atoms/LogoCircleMark";
 
 const INTERNAL_LINKS = [
@@ -55,6 +56,29 @@ export function SiteMasthead({
     };
   }, [firebaseAppContext]);
 
+  // Pre-warm all top-level route caches once idle so first-visit transitions animate real content
+  useEffect(() => {
+    const warmAll = () => {
+      prefetchRouteData(firebaseAppContext, "/");
+      for (const link of INTERNAL_LINKS) {
+        prefetchRouteData(firebaseAppContext, link.href);
+      }
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof win.requestIdleCallback === "function" && typeof win.cancelIdleCallback === "function") {
+      const idleId = win.requestIdleCallback(warmAll, { timeout: 1000 });
+      return () => win.cancelIdleCallback?.(idleId);
+    }
+
+    const timerId = window.setTimeout(warmAll, 250);
+    return () => window.clearTimeout(timerId);
+  }, [firebaseAppContext]);
+
   return (
     <div className="flex flex-col items-start gap-7 sm:gap-8">
       <a
@@ -63,6 +87,8 @@ export function SiteMasthead({
         aria-current={currentPath === "/" ? "page" : undefined}
         tabIndex={isProjectArticle ? -1 : undefined}
         onClick={(event) => onNavigate(event, "/")}
+        onPointerEnter={() => prefetchRouteData(firebaseAppContext, "/")}
+        onFocus={() => prefetchRouteData(firebaseAppContext, "/")}
         className="group/masthead inline-block no-underline rounded-[var(--ds-radius-xs)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ds-raw-bg-surface-light)"
       >
         <h1 className="ds-font-serif text-[clamp(3.25rem,2.1rem+4.6vw,6.25rem)] font-semibold text-(--ds-raw-bg-surface-light) m-0 leading-[0.76] tracking-tight flex flex-col items-start">
@@ -104,6 +130,8 @@ export function SiteMasthead({
                 href={link.href}
                 active={isActive}
                 onClick={(event) => onNavigate(event, link.href)}
+                onPointerEnter={() => prefetchRouteData(firebaseAppContext, link.href)}
+                onFocus={() => prefetchRouteData(firebaseAppContext, link.href)}
               >
                 {link.label}
               </ActionLink>

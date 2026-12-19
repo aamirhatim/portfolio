@@ -2,6 +2,37 @@ import { useEffect, useState } from "react";
 
 const DEFAULT_TIMEOUT_MS = 4500;
 const queryCache = new Map<string, unknown>();
+const inFlightQueries = new Map<string, Promise<unknown>>();
+
+function runOrReuseQuery<T>(cacheKey: string, fetcher: () => Promise<T>): Promise<T> {
+  const existing = inFlightQueries.get(cacheKey);
+  if (existing) {
+    return existing as Promise<T>;
+  }
+
+  const promise = fetcher()
+    .then((result) => {
+      queryCache.set(cacheKey, result);
+      return result;
+    })
+    .finally(() => {
+      inFlightQueries.delete(cacheKey);
+    });
+
+  inFlightQueries.set(cacheKey, promise);
+  return promise;
+}
+
+/**
+ * Warms the in-memory query cache without triggering React state updates.
+ * Deduplicates concurrent requests against active `useCachedQuery` calls.
+ */
+export function prefetchQuery<T>(cacheKey: string, fetcher: () => Promise<T>): void {
+  if (queryCache.has(cacheKey) || inFlightQueries.has(cacheKey)) return;
+  runOrReuseQuery(cacheKey, fetcher).catch((err) => {
+    console.error(`Failed to prefetch query '${cacheKey}':`, err);
+  });
+}
 
 export interface UseCachedQueryOptions<T> {
   initialData?: T;
@@ -9,9 +40,9 @@ export interface UseCachedQueryOptions<T> {
 }
 
 /**
- * Fetches async data once per cache key with an in-memory cache and safety timeout,
- * returning cached or initial data synchronously on re-entry to avoid transition skeleton flashes.
- * Callers must wrap `fetcher` in `useCallback` or omit unstable dependencies.
+ * Fetches async data once per cache key with an in-memory cache, in-flight deduplication,
+ * and safety timeout, returning cached or initial data synchronously on re-entry to avoid
+ * transition skeleton flashes. Callers must wrap `fetcher` in `useCallback`.
  */
 export function useCachedQuery<T>(
   cacheKey: string | null,
@@ -40,14 +71,12 @@ export function useCachedQuery<T>(
       timeoutId = window.setTimeout(() => resolve("__timeout__"), timeoutMs);
     });
 
-    Promise.race([fetcher(), timeoutPromise])
+    Promise.race([runOrReuseQuery(cacheKey, fetcher), timeoutPromise])
       .then((result) => {
         if (!active) return;
         if (result !== "__timeout__") {
-          queryCache.set(cacheKey, result);
           setFetched({ key: cacheKey, value: result });
         } else {
-          // Force loading completion cleanly on timeout without caching empty fallback
           setFetched({ key: cacheKey, value: undefined as T });
         }
       })

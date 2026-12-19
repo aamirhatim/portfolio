@@ -1,10 +1,13 @@
 import { useCallback, useEffect } from "react";
-import { orderBy } from "firebase/firestore";
 import { useFirebaseAppContext } from "../../context/firebaseAppContext";
-import { EducationType, JobType, PatentType } from "../../data/datatypes";
 import { ExperienceDossier } from "../../design/components";
-import { getDocumentsFromCollection } from "../../lib/firestoreLib";
 import { useCachedQuery } from "../../lib/hooks/useCachedQuery";
+import {
+  fetchEducation,
+  fetchJobs,
+  fetchPatents,
+  QUERY_KEYS,
+} from "../../lib/portfolioQueries";
 
 /**
  * Right-column Experience dossier rendered at `/experience` inside HomeSplitLayout.
@@ -17,38 +20,21 @@ export function ExperiencePage() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
 
-  const fetchJobs = useCallback(async () => {
-    const docs = await getDocumentsFromCollection(firebaseAppContext, "jobs", [
-      orderBy("order", "desc"),
-    ]);
-    return (docs || []).map((d) => d.data as JobType);
-  }, [firebaseAppContext]);
-
-  const fetchPatents = useCallback(async () => {
-    const docs = await getDocumentsFromCollection(firebaseAppContext, "patents", [
-      orderBy("status"),
-    ]);
-    return (docs || []).map((d) => ({ id: d.id, ...d.data }) as PatentType);
-  }, [firebaseAppContext]);
-
-  const fetchEducation = useCallback(async () => {
-    const docs = await getDocumentsFromCollection(firebaseAppContext, "education", [
-      orderBy("end", "desc"),
-    ]);
-    return (docs || []).map((d) => ({ id: d.id, ...d.data }) as EducationType);
-  }, [firebaseAppContext]);
+  const loadJobs = useCallback(() => fetchJobs(firebaseAppContext), [firebaseAppContext]);
+  const loadPatents = useCallback(() => fetchPatents(firebaseAppContext), [firebaseAppContext]);
+  const loadEducation = useCallback(() => fetchEducation(firebaseAppContext), [firebaseAppContext]);
 
   const { data: jobs = [], isLoading: isLoadingJobs } = useCachedQuery(
-    "experience:jobs",
-    fetchJobs
+    QUERY_KEYS.jobs,
+    loadJobs
   );
   const { data: patents = [], isLoading: isLoadingPatents } = useCachedQuery(
-    "experience:patents",
-    fetchPatents
+    QUERY_KEYS.patents,
+    loadPatents
   );
   const { data: education = [], isLoading: isLoadingEducation } = useCachedQuery(
-    "experience:education",
-    fetchEducation
+    QUERY_KEYS.education,
+    loadEducation
   );
 
   return (

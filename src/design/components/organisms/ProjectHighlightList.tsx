@@ -82,6 +82,12 @@ export function ProjectHighlightList({
     };
   }, [isLoading]);
 
+  const getItemTransitionStyle = (idx: number): CSSProperties | undefined =>
+    itemViewTransitionPrefix &&
+    (itemViewTransitionMax === undefined || idx < itemViewTransitionMax)
+      ? { viewTransitionName: `${itemViewTransitionPrefix}-${idx}` }
+      : undefined;
+
   return (
     <div className={`w-full ${className}`}>
       <p ref={statusRef} role="status" className="visually-hidden" />
@@ -90,7 +96,7 @@ export function ProjectHighlightList({
         {isLoading ? (
           <ol aria-hidden="true" inert className="list-none m-0 p-0">
             {Array.from({ length: skeletonCount }).map((_, idx) => (
-              <li key={idx}>
+              <li key={idx} style={getItemTransitionStyle(idx)}>
                 <ProjectHighlightItemSkeleton
                   surface={surface}
                   titleWidth={SKELETON_TITLE_WIDTHS[idx % SKELETON_TITLE_WIDTHS.length]}
@@ -106,17 +112,7 @@ export function ProjectHighlightList({
         ) : (
           <ol aria-label={ariaLabel} className="list-none m-0 p-0">
             {items.map((item, idx) => (
-              <li
-                key={item.id}
-                style={
-                  itemViewTransitionPrefix &&
-                  (itemViewTransitionMax === undefined || idx < itemViewTransitionMax)
-                    ? ({
-                        viewTransitionName: `${itemViewTransitionPrefix}-${idx}`,
-                      } as CSSProperties)
-                    : undefined
-                }
-              >
+              <li key={item.id} style={getItemTransitionStyle(idx)}>
                 <ProjectHighlightItem
                   index={idx + 1}
                   title={item.title}

@@ -1,9 +1,8 @@
 import { useCallback } from "react";
-import { orderBy } from "firebase/firestore";
 import { useFirebaseAppContext } from "../../context/firebaseAppContext";
 import { Divider, PaperSheet, Skeleton } from "../../design/components";
-import { getDocumentsFromCollection } from "../../lib/firestoreLib";
 import { useCachedQuery } from "../../lib/hooks/useCachedQuery";
+import { fetchAboutParagraphs, QUERY_KEYS } from "../../lib/portfolioQueries";
 
 /**
  * Right-column editorial About panel rendered at `/about` inside HomeSplitLayout.
@@ -11,16 +10,12 @@ import { useCachedQuery } from "../../lib/hooks/useCachedQuery";
 export function AboutPage() {
   const firebaseAppContext = useFirebaseAppContext();
 
-  const fetchAbout = useCallback(async () => {
-    const docs = await getDocumentsFromCollection(firebaseAppContext, "aboutme", [
-      orderBy("order"),
-    ]);
-    return (docs || [])
-      .map((doc) => doc.data.text)
-      .filter((text): text is string => typeof text === "string" && text.trim().length > 0);
-  }, [firebaseAppContext]);
+  const fetchAbout = useCallback(
+    () => fetchAboutParagraphs(firebaseAppContext),
+    [firebaseAppContext]
+  );
 
-  const { data: paragraphs = [], isLoading } = useCachedQuery("aboutme", fetchAbout);
+  const { data: paragraphs = [], isLoading } = useCachedQuery(QUERY_KEYS.about, fetchAbout);
 
   return (
     <PaperSheet as="article" aria-labelledby="about-heading" className="ds-home-about">

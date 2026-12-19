@@ -10,15 +10,16 @@ import {
   useState,
 } from "react";
 import { useLocation, useNavigate, useOutletContext, useParams } from "react-router";
-import { orderBy, where } from "firebase/firestore";
 import { useFirebaseAppContext } from "../../context/firebaseAppContext";
-import { ProjectType } from "../../data/datatypes";
 import { ProjectHighlightEntry, ProjectHighlightList } from "../../design/components";
-import { getDocumentsFromCollection } from "../../lib/firestoreLib";
 import { useCachedQuery } from "../../lib/hooks/useCachedQuery";
+import {
+  fetchAllProjects,
+  fetchSpotlightProjects,
+  MAX_SPOTLIGHT_PROJECTS,
+  QUERY_KEYS,
+} from "../../lib/portfolioQueries";
 import { ArticleSheetSkeleton } from "../organisms/ArticleSheetSkeleton";
-
-const MAX_SPOTLIGHT_PROJECTS = 6;
 
 type ProjectTabId = "selected" | "projects" | "archive";
 
@@ -69,21 +70,16 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
 
   const [selectedTab, setSelectedTab] = useState<ProjectTabId | null>(null);
 
-  const fetchProjects = useCallback(async () => {
-    const constraints = highlightsOnly
-      ? [where("spotlight", "==", true), orderBy("publishDate", "desc")]
-      : [orderBy("publishDate", "desc")];
-    const docs = await getDocumentsFromCollection(
-      firebaseAppContext,
-      "projects",
-      constraints
-    );
-    const list = (docs || []).map((d) => ({ id: d.id, ...d.data }) as ProjectType);
-    return highlightsOnly ? list.slice(0, MAX_SPOTLIGHT_PROJECTS) : list;
-  }, [firebaseAppContext, highlightsOnly]);
+  const fetchProjects = useCallback(
+    () =>
+      highlightsOnly
+        ? fetchSpotlightProjects(firebaseAppContext)
+        : fetchAllProjects(firebaseAppContext),
+    [firebaseAppContext, highlightsOnly]
+  );
 
   const { data: projects = [], isLoading } = useCachedQuery(
-    highlightsOnly ? "projects:spotlight" : "projects:all",
+    highlightsOnly ? QUERY_KEYS.spotlight : QUERY_KEYS.allProjects,
     fetchProjects
   );
 
