@@ -717,27 +717,14 @@ html[data-vt-to="projects"]::view-transition-new(all-project-9) { animation: ds-
   }
 }
 
-/* Subtle custom scrollbar for viewport-bounded lists on red accent surfaces */
-.ds-scroll-accent {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(250 247 240 / 0.35) transparent;
+/* Hide scrollbars globally while preserving scroll behavior */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-.ds-scroll-accent::-webkit-scrollbar {
-  width: 6px;
-}
-
-.ds-scroll-accent::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.ds-scroll-accent::-webkit-scrollbar-thumb {
-  background-color: rgb(250 247 240 / 0.35);
-  border-radius: 9999px;
-}
-
-.ds-scroll-accent::-webkit-scrollbar-thumb:hover {
-  background-color: rgb(250 247 240 / 0.55);
+*::-webkit-scrollbar {
+  display: none;
 }
 
 /* ==========================================================================
