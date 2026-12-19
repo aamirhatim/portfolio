@@ -1,11 +1,12 @@
 import { useEffect } from "react";
 import { Outlet } from "react-router";
 import { CustomCursor } from "../../design/components";
+import { ErrorBoundary } from "../atoms/ErrorBoundary";
 
 /**
  * Root layout shell:
- * - Light mode: #DE473C vermilion canvas with stationary warm-paper distressed grain.
- * - Dark mode: #1C1B19 carbon e-ink canvas with stationary accent vermilion grain.
+ * - Light mode: AA-calibrated vermilion canvas with stationary warm-paper distressed grain.
+ * - Dark mode: carbon e-ink canvas with stationary crimson grain.
  */
 export function RootLayout() {
   // Stay in sync when color scheme is toggled across tabs (e.g., Storybook -> main site)
@@ -26,15 +27,15 @@ export function RootLayout() {
   }, []);
 
   return (
-    <div className="relative isolate min-h-dvh ds-home-canvas text-(--ds-raw-bg-surface-light) flex flex-col">
-      <CustomCursor />
+    <div className="relative isolate min-h-dvh ds-home-canvas text-(--ds-on-accent-ink) flex flex-col">
+      <CustomCursor surface="accent" />
 
       {/* Stationary viewport-fixed distressed grain overlay */}
-      <div aria-hidden="true" className="ds-home-grain !fixed" />
+      <div aria-hidden="true" className="ds-home-grain" />
 
       <a
         href="#main-content"
-        className="visually-hidden focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-[var(--ds-radius-sm)] focus:bg-(--ds-raw-bg-canvas-dark) focus:text-(--ds-raw-bg-surface-light) text-sm font-medium"
+        className="visually-hidden focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-[var(--ds-radius-sm)] focus:bg-(--ds-raw-bg-canvas-dark) focus:text-(--ds-on-accent-ink) text-sm font-medium"
       >
         Skip to content
       </a>
@@ -44,7 +45,9 @@ export function RootLayout() {
         tabIndex={-1}
         className="relative z-10 flex-1 flex flex-col w-full mx-auto max-w-(--ds-max-width) px-4 sm:px-8"
       >
-        <Outlet />
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </div>
   );

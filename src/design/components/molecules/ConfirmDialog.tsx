@@ -1,22 +1,30 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useRef } from "react";
 import { Button } from "../atoms/Button";
 import { Dialog } from "./Dialog";
 
 export interface ConfirmDialogProps {
+  /** Controls modal visibility. */
   open: boolean;
+  /** Concise confirmation heading. */
   title: string;
+  /** Explanatory body copy. */
   description: ReactNode;
+  /** Optional eyebrow stamp above the title. */
   eyebrow?: string;
+  /** Primary action button text. Defaults to `"Confirm"`. */
   confirmLabel?: string;
+  /** Secondary dismiss button text. Defaults to `"Cancel"`. */
   cancelLabel?: string;
+  /** Uses destructive styling and focuses Cancel by default to prevent accidental submits. */
   destructive?: boolean;
+  /** Disables dismissal and shows a spinner on Confirm while an async action runs. */
   isLoading?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
 /**
- * Confirmation modal built on the native <Dialog> primitive to replace window.confirm().
+ * Confirmation modal built on the native `<Dialog>` primitive to replace `window.confirm()`.
  */
 export function ConfirmDialog({
   open,
@@ -30,15 +38,29 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const cancelBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (open && destructive) {
+      cancelBtnRef.current?.focus();
+    }
+  }, [open, destructive]);
+
   return (
     <Dialog
       open={open}
       onClose={onCancel}
       eyebrow={eyebrow}
       title={title}
+      disableDismiss={isLoading}
       footer={
         <>
-          <Button variant="secondary" disabled={isLoading} onClick={onCancel}>
+          <Button
+            ref={cancelBtnRef}
+            variant="secondary"
+            disabled={isLoading}
+            onClick={onCancel}
+          >
             {cancelLabel}
           </Button>
           <Button

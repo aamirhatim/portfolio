@@ -1,16 +1,31 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { COLOR_TOKEN_GROUPS, ColorTokenSpec } from "../../tokens/metadata";
 import { Badge } from "../../components/atoms/Badge";
 
 function SwatchTile({ token }: { token: ColorTokenSpec }) {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== undefined) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(`var(${token.cssVar})`);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1400);
+      if (timerRef.current !== undefined) {
+        window.clearTimeout(timerRef.current);
+      }
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = undefined;
+        setCopied(false);
+      }, 1400);
     } catch {
       // Ignore clipboard permission errors
     }
@@ -38,12 +53,16 @@ function SwatchTile({ token }: { token: ColorTokenSpec }) {
           <button
             type="button"
             onClick={handleCopy}
-            title={`Copy var(${token.cssVar})`}
+            aria-label={copied ? `Copied var(${token.cssVar})` : `Copy var(${token.cssVar})`}
+            title={copied ? "Copied!" : `Copy var(${token.cssVar})`}
             className="w-fit inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[var(--ds-radius-xs)] bg-(--ds-bg-subtle) hover:bg-(--ds-bg-hover) text-(--ds-ink-primary) ds-font-mono text-[11px] transition-colors cursor-pointer"
           >
             <span>{token.cssVar}</span>
+            <span role="status" aria-live="polite" className="visually-hidden">
+              {copied ? `Copied var(${token.cssVar})` : ""}
+            </span>
             {copied ? (
-              <Check size={11} aria-hidden="true" className="text-(--ds-status-success)" />
+              <Check size={11} aria-hidden="true" className="text-(--ds-status-success-text)" />
             ) : (
               <Copy size={11} aria-hidden="true" className="text-(--ds-ink-muted)" />
             )}

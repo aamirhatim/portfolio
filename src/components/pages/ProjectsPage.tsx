@@ -1,5 +1,4 @@
 import {
-  KeyboardEvent,
   lazy,
   Suspense,
   useCallback,
@@ -11,19 +10,20 @@ import {
 } from "react";
 import { useLocation, useNavigate, useOutletContext, useParams } from "react-router";
 import { useFirebaseAppContext } from "../../context/firebaseAppContext";
-import { ProjectHighlightEntry, ProjectHighlightList } from "../../design/components";
+import { ProjectHighlightEntry, ProjectHighlightList, TabItem, Tabs } from "../../design/components";
 import { useCachedQuery } from "../../lib/hooks/useCachedQuery";
 import {
   fetchAllProjects,
-  fetchSpotlightProjects,
   MAX_SPOTLIGHT_PROJECTS,
   QUERY_KEYS,
+  selectSpotlightProjects,
 } from "../../lib/portfolioQueries";
 import { ArticleSheetSkeleton } from "../organisms/ArticleSheetSkeleton";
+import type { HomeSplitOutletContext } from "../templates/HomeSplitLayout";
 
 type ProjectTabId = "selected" | "projects" | "archive";
 
-const PROJECT_TABS: { id: ProjectTabId; label: string }[] = [
+const PROJECT_TABS: TabItem<ProjectTabId>[] = [
   { id: "selected", label: "Selected Work" },
   { id: "projects", label: "Projects" },
   { id: "archive", label: "Archive" },
@@ -52,40 +52,42 @@ interface ProjectNavLocationState {
 
 /**
  * Shared project list rail and lazy-loaded article viewer rendered on
- * `/` (`highlightsOnly`), `/projects`, and `/projects/:projectId` inside HomeSplitLayout.
+ * `/` (`highlightsOnly`), `/projects`, and `/projects/:projectId` inside `HomeSplitLayout`.
+ * Shares the single `projects:all` cache entry across both Home and Projects views.
  */
 export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
   const firebaseAppContext = useFirebaseAppContext();
   const location = useLocation();
   const navigate = useNavigate();
   const { projectId } = useParams<{ projectId?: string }>();
-  const outletContext = useOutletContext<{ isClosingArticle?: boolean } | null>();
+  const outletContext = useOutletContext<HomeSplitOutletContext | null>();
   const isClosingArticle = Boolean(outletContext?.isClosingArticle);
 
   const isArticleOpen = Boolean(projectId);
   const articleHeadingRef = useRef<HTMLHeadingElement>(null);
   const listRailRef = useRef<HTMLDivElement>(null);
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const baseId = useId();
 
   const [selectedTab, setSelectedTab] = useState<ProjectTabId | null>(null);
 
   const fetchProjects = useCallback(
-    () =>
-      highlightsOnly
-        ? fetchSpotlightProjects(firebaseAppContext)
-        : fetchAllProjects(firebaseAppContext),
-    [firebaseAppContext, highlightsOnly]
+    () => fetchAllProjects(firebaseAppContext),
+    [firebaseAppContext]
   );
 
-  const { data: projects = [], isLoading } = useCachedQuery(
-    highlightsOnly ? QUERY_KEYS.spotlight : QUERY_KEYS.allProjects,
+  const { data: allProjects = [], isLoading } = useCachedQuery(
+    QUERY_KEYS.allProjects,
     fetchProjects
   );
 
+  const spotlightProjects = useMemo(
+    () => selectSpotlightProjects(allProjects),
+    [allProjects]
+  );
+
   const selectedProject = useMemo(
-    () => projects.find((p) => p.id === projectId),
-    [projectId, projects]
+    () => allProjects.find((p) => p.id === projectId),
+    [allProjects, projectId]
   );
 
   const activeTab: ProjectTabId =
@@ -93,14 +95,14 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
 
   const categorizedProjects = useMemo(
     () => ({
-      selected: projects.filter((p) => Boolean(p.spotlight)),
-      projects: projects.filter((p) => !p.archived),
-      archive: projects.filter((p) => Boolean(p.archived)),
+      selected: spotlightProjects,
+      projects: allProjects.filter((p) => !p.archived),
+      archive: allProjects.filter((p) => Boolean(p.archived)),
     }),
-    [projects]
+    [allProjects, spotlightProjects]
   );
 
-  const visibleProjects = highlightsOnly ? projects : categorizedProjects[activeTab];
+  const visibleProjects = highlightsOnly ? spotlightProjects : categorizedProjects[activeTab];
 
   const staggerEnter = Boolean(
     (location.state as ProjectNavLocationState | null)?.staggerEnter
@@ -128,42 +130,37 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
     listRailRef.current?.scrollTo({ top: 0, behavior: "instant" });
   };
 
-  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, idx: number) => {
-    const keyOffsets: Record<string, number> = {
-      ArrowRight: (idx + 1) % PROJECT_TABS.length,
-      ArrowLeft: (idx - 1 + PROJECT_TABS.length) % PROJECT_TABS.length,
-      Home: 0,
-      End: PROJECT_TABS.length - 1,
-    };
-
-    const targetIdx = keyOffsets[event.key];
-    if (targetIdx === undefined) return;
-
-    event.preventDefault();
-    const targetTab = PROJECT_TABS[targetIdx];
-    handleTabSelect(targetTab.id);
-    tabRefs.current[targetTab.id]?.focus();
-  };
-
   const projectItems = useMemo<ProjectHighlightEntry[]>(
     () =>
-      visibleProjects.map((project) => ({
-        id: project.id,
-        title: project.title,
-        subtitle: project.subtitle,
-        href: `/projects/${project.id}`,
-        onClick: (event) => {
-          event.preventDefault();
-          if (projectId === project.id) return;
-          if (highlightsOnly) {
-            navigate(`/projects/${project.id}`);
-            return;
-          }
-          navigate(`/projects/${project.id}`, {
-            state: { staggerEnter: !isArticleOpen } satisfies ProjectNavLocationState,
-          });
-        },
-      })),
+      visibleProjects.map((project) => {
+        const href = `/projects/${encodeURIComponent(project.id)}`;
+        return {
+          id: project.id,
+          title: project.title,
+          subtitle: project.subtitle,
+          href,
+          onClick: (event) => {
+            if (
+              event.button !== 0 ||
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            ) {
+              return;
+            }
+            event.preventDefault();
+            if (projectId === project.id) return;
+            if (highlightsOnly) {
+              navigate(href);
+              return;
+            }
+            navigate(href, {
+              state: { staggerEnter: !isArticleOpen } satisfies ProjectNavLocationState,
+            });
+          },
+        };
+      }),
     [highlightsOnly, isArticleOpen, navigate, projectId, visibleProjects]
   );
 
@@ -181,10 +178,10 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
         <div
           ref={listRailRef}
           data-testid="projects-list-rail"
-          className={`pointer-events-auto h-[calc(100dvh-24rem)] min-h-[16rem] overflow-y-auto overscroll-contain pr-2 ds-scroll-accent lg:transition-[translate,width,margin-top,height] lg:duration-[450ms] lg:ease-[var(--ds-ease-out)] motion-reduce:transition-none motion-reduce:delay-0 ${
+          className={`pointer-events-auto h-[calc(100dvh-24rem)] min-h-[16rem] overflow-y-auto overscroll-contain pr-2 ds-scroll-accent lg:transition-[translate,width,margin-top,height] lg:duration-[450ms] lg:ease-[var(--ds-ease-out)] motion-reduce:transition-none ${
             isArticleOpen
-              ? "lg:mt-24 lg:h-[calc(100dvh-6rem)] lg:w-[35%] lg:translate-x-0 lg:delay-0"
-              : "lg:mt-0 lg:h-dvh lg:w-[calc(50%-1.5rem)] xl:w-[calc(50%-2rem)] lg:translate-x-[calc(100%+3rem)] xl:translate-x-[calc(100%+4rem)] lg:delay-0"
+              ? "lg:mt-24 lg:h-[calc(100dvh-6rem)] lg:w-[35%] lg:translate-x-0"
+              : "lg:mt-0 lg:h-dvh lg:w-[calc(50%-1.5rem)] xl:w-[calc(50%-2rem)] lg:translate-x-[calc(100%+3rem)] xl:translate-x-[calc(100%+4rem)]"
           }`}
         >
           <div className={isArticleOpen ? "lg:pt-[12vh] pb-8" : "lg:pt-[24vh] pb-8"}>
@@ -193,44 +190,22 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
                 style={{ viewTransitionName: "home-project-header" }}
                 className="mb-3 flex items-center pb-px"
               >
-                <span className="py-2 border-b-2 border-transparent -mb-px ds-font-mono text-[11px] uppercase tracking-[0.14em] text-(--ds-raw-bg-surface-light)/85 font-semibold">
+                <span className="py-2 border-b-2 border-transparent -mb-px ds-font-mono text-[11px] uppercase tracking-[0.14em] text-(--ds-on-accent-muted) font-medium">
                   Selected Work
                 </span>
               </div>
             ) : (
-              <div
-                role="tablist"
-                aria-label="Filter projects by category"
+              <Tabs
+                items={PROJECT_TABS}
+                activeId={activeTab}
+                onChange={handleTabSelect}
+                ariaLabel="Filter projects by category"
+                surface="accent"
+                selectionMode="automatic"
+                idPrefix={baseId}
                 style={isArticleOpen ? undefined : { viewTransitionName: "projects-tabs" }}
-                className="mb-3 flex items-center gap-3 sm:gap-5 overflow-x-auto pb-px"
-              >
-                {PROJECT_TABS.map((tab, idx) => {
-                  const isSelected = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      ref={(el) => {
-                        tabRefs.current[tab.id] = el;
-                      }}
-                      type="button"
-                      role="tab"
-                      id={`${baseId}-tab-${tab.id}`}
-                      aria-selected={isSelected}
-                      aria-controls={`${baseId}-panel`}
-                      tabIndex={isSelected ? 0 : -1}
-                      onClick={() => handleTabSelect(tab.id)}
-                      onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                      className={`relative py-2 bg-transparent border-0 border-b-2 -mb-px ds-font-mono text-[11px] uppercase tracking-[0.11em] whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-(--ds-raw-bg-surface-light) ${
-                        isSelected
-                          ? "text-(--ds-raw-bg-surface-light) border-(--ds-raw-bg-surface-light) font-semibold"
-                          : "text-(--ds-raw-bg-surface-light)/65 border-transparent hover:text-(--ds-raw-bg-surface-light)"
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
+                className="mb-3 border-b-0"
+              />
             )}
 
             <div

@@ -44,7 +44,7 @@ export function CareerTimelineItem({
       {/* Vertical milestone spine */}
       <div className="relative flex flex-col items-center pt-1.5" aria-hidden="true">
         <span
-          className={`relative z-10 h-3 w-3 rounded-full border-2 shrink-0 transition-transform duration-150 ${nodeClass}`}
+          className={`relative z-10 h-3 w-3 rounded-full border-2 shrink-0 transition-transform duration-150 motion-reduce:transition-none ${nodeClass}`}
         />
         {!isLast && (
           <span className="w-px flex-1 mt-1.5 min-h-[2rem] bg-(--ds-border-subtle)" />
@@ -66,15 +66,15 @@ export function CareerTimelineItem({
         </div>
 
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-          <h4 className="ds-font-serif text-[1.2rem] sm:text-[1.3rem] font-semibold leading-[1.2] tracking-tight text-(--ds-ink-primary)">
+          <h3 className="ds-font-serif text-[1.2rem] sm:text-[1.3rem] font-semibold leading-[1.2] tracking-tight text-(--ds-ink-primary)">
             {job.title}
-          </h4>
+          </h3>
           <span className="ds-font-mono text-xs font-medium tracking-[0.04em] text-(--ds-accent-text)">
             @{job.company}
           </span>
         </div>
 
-        <p className="mt-2 ds-font-sans text-sm leading-relaxed max-w-[65ch] text-(--ds-ink-secondary)">
+        <p className="mt-2 ds-font-sans text-sm leading-relaxed ds-prose-width text-(--ds-ink-secondary)">
           {job.description}
         </p>
 
@@ -85,20 +85,20 @@ export function CareerTimelineItem({
               aria-expanded={expanded}
               aria-controls={detailId}
               onClick={() => setExpanded((prev) => !prev)}
-              className="inline-flex items-center gap-1 bg-transparent border-0 p-0 ds-font-mono text-[11px] uppercase tracking-[0.1em] cursor-pointer rounded-[var(--ds-radius-xs)] text-(--ds-accent-text) hover:text-(--ds-accent-text-strong) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-accent-solid) transition-colors"
+              className="inline-flex items-center gap-1 bg-transparent border-0 p-0 ds-font-mono text-[11px] uppercase tracking-[0.1em] cursor-pointer rounded-[var(--ds-radius-xs)] text-(--ds-accent-text) hover:text-(--ds-accent-text-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-accent-solid) transition-colors"
             >
               <span>{expanded ? "Hide details" : "Show details"}</span>
               <ChevronDown
                 size={13}
                 aria-hidden="true"
-                className={`transition-transform duration-200 ${expanded ? "rotate-180" : "rotate-0"}`}
+                className={`transition-transform duration-200 motion-reduce:transition-none ${expanded ? "rotate-180" : "rotate-0"}`}
               />
             </button>
 
             {expanded && (
               <div
                 id={detailId}
-                className="mt-2 pl-3.5 py-2 pr-3 border-l-2 border-(--ds-border-ink) bg-(--ds-bg-subtle)/50 text-(--ds-ink-secondary) rounded-r-[var(--ds-radius-xs)] ds-font-sans text-xs sm:text-[13px] leading-relaxed max-w-[65ch]"
+                className="mt-2 pl-3.5 py-2 pr-3 border-l-2 border-(--ds-border-ink) bg-(--ds-bg-subtle)/50 text-(--ds-ink-secondary) rounded-r-[var(--ds-radius-xs)] ds-font-sans text-xs sm:text-[13px] leading-relaxed ds-prose-width"
               >
                 {job.detail}
               </div>

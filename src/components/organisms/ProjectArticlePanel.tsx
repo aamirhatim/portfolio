@@ -13,8 +13,8 @@ export interface ProjectArticlePanelProps {
 
 /**
  * Firebase-connected editorial article viewer for `/projects/:projectId`.
- * Loads project metadata and public Firestore article blocks with in-memory caching,
- * then renders through the shared ProjectArticleSheet organism.
+ * Loads project metadata and public Firestore article blocks with in-memory caching
+ * (silently treating private drafts as unavailable), then renders through `ProjectArticleSheet`.
  */
 export function ProjectArticlePanel({
   projectId,
@@ -29,7 +29,9 @@ export function ProjectArticlePanel({
   }, [firebaseAppContext, projectId]);
 
   const fetchArticle = useCallback(async () => {
-    const result = await getDocumentFromId(firebaseAppContext, "articles", projectId);
+    const result = await getDocumentFromId(firebaseAppContext, "articles", projectId, {
+      nullOnPermissionDenied: true,
+    });
     if (!result) return null;
     const data = result.data as ArticleType;
     return data.public ? data : null;

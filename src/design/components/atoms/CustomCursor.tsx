@@ -2,30 +2,49 @@ import { useEffect, useRef } from "react";
 
 const CLICKABLE_SELECTOR = [
   "a[href]",
-  "button:not(:disabled)",
-  '[role="button"]:not([aria-disabled="true"])',
+  "button",
+  '[role="button"]',
+  '[role="link"]',
   '[role="tab"]',
+  '[role="menuitem"]',
   '[role="switch"]',
-  "select:not(:disabled)",
   "summary",
-  "label",
-  'input[type="checkbox"]:not(:disabled)',
-  'input[type="radio"]:not(:disabled)',
-  '[data-cursor="clickable"]',
-].join(", ");
+  "select",
+  'input[type="checkbox"]',
+  'input[type="radio"]',
+  'input[type="submit"]',
+  'input[type="button"]',
+  'input[type="reset"]',
+  'input[type="file"]',
+  'input[type="range"]',
+  "label[for]",
+].join(",");
+
+const TEXT_INPUT_SELECTOR = [
+  'input[type="text"]',
+  'input[type="email"]',
+  'input[type="password"]',
+  'input[type="search"]',
+  'input[type="number"]',
+  'input[type="url"]',
+  'input[type="tel"]',
+  "textarea",
+  '[contenteditable="true"]',
+].join(",");
 
 export type CustomCursorSurface = "paper" | "accent";
 
 export interface CustomCursorProps {
-  /** Override clickable CSS selector if custom interactive elements are added. */
+  /** Selector matching interactive elements that morph the ring into a precision dot. */
   clickableSelector?: string;
-  /** Surface contrast theme ('paper' default; 'accent' for #DE473C red canvases). */
+  /** Visual surface polarity; defaults to `"paper"`. */
   surface?: CustomCursorSurface;
 }
 
 /**
- * Precision custom pointer for fine-pointer devices: renders a larger transparent-center ring
- * that shrinks into a small filled vermilion dot over clickable elements.
+ * Viewport-fixed custom ring cursor that morphs into a compositor-scaled dot on interactive
+ * controls while preserving native I-beam and not-allowed cursors on inputs and disabled controls.
+ * Automatically disabled on coarse-pointer (touch) and forced-colors devices.
  */
 export function CustomCursor({
   clickableSelector = CLICKABLE_SELECTOR,
@@ -37,148 +56,137 @@ export function CustomCursor({
     const el = cursorRef.current;
     if (!el || typeof window === "undefined") return;
 
-    const pointerQuery = window.matchMedia("(pointer: fine)");
-    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const coarseQuery = window.matchMedia("(pointer: coarse)");
+    const forcedColorsQuery = window.matchMedia("(forced-colors: active)");
+    if (coarseQuery.matches || forcedColorsQuery.matches) return;
 
-    let isEnabled = pointerQuery.matches;
-    let rafId: number | null = null;
-    let targetX = -100;
-    let targetY = -100;
-    let currentX = -100;
-    let currentY = -100;
+    const root = document.documentElement;
     let isVisible = false;
     let isClickable = false;
     let isPressed = false;
+    let lastState = "default";
+    let lastVisible = "false";
+    let lastSurface: CustomCursorSurface = surface;
+    let lastX = -100;
+    let lastY = -100;
+    let rafId: number | null = null;
 
-    const syncCursorClass = () => {
-      document.documentElement.classList.toggle(
-        "ds-custom-cursor-active",
-        isEnabled
-      );
-      if (!isEnabled) {
-        el.dataset.visible = "false";
+    const commitState = () => {
+      const nextState = isPressed ? "pressed" : isClickable ? "clickable" : "default";
+      if (nextState !== lastState) {
+        lastState = nextState;
+        el.dataset.state = nextState;
+      }
+      const nextVisible = isVisible ? "true" : "false";
+      if (nextVisible !== lastVisible) {
+        lastVisible = nextVisible;
+        el.dataset.visible = nextVisible;
       }
     };
 
-    const syncState = () => {
-      el.dataset.state = isPressed
-        ? "pressed"
-        : isClickable
-          ? "clickable"
-          : "default";
+    const resolveSurface = (target: EventTarget | null): CustomCursorSurface => {
+      if (target instanceof Element && target.closest('[data-cursor-surface="paper"]')) {
+        return "paper";
+      }
+      return surface;
     };
 
-    const renderFrame = () => {
+    const commitSurface = (target: EventTarget | null) => {
+      const nextSurface = resolveSurface(target);
+      if (nextSurface !== lastSurface) {
+        lastSurface = nextSurface;
+        el.dataset.surface = nextSurface;
+      }
+    };
+
+    const flushPosition = () => {
       rafId = null;
-      if (!isEnabled) return;
-
-      if (motionQuery.matches || !isVisible) {
-        currentX = targetX;
-        currentY = targetY;
-      } else {
-        currentX += (targetX - currentX) * 0.34;
-        currentY += (targetY - currentY) * 0.34;
-      }
-
-      el.style.transform = `translate3d(${currentX}px, ${currentY}px, 0)`;
-
-      const dx = Math.abs(targetX - currentX);
-      const dy = Math.abs(targetY - currentY);
-      if (dx > 0.1 || dy > 0.1) {
-        rafId = window.requestAnimationFrame(renderFrame);
-      } else {
-        currentX = targetX;
-        currentY = targetY;
-        el.style.transform = `translate3d(${currentX}px, ${currentY}px, 0)`;
-      }
+      el.style.transform = `translate3d(${lastX}px, ${lastY}px, 0)`;
     };
 
-    const scheduleFrame = () => {
-      if (rafId === null) {
-        rafId = window.requestAnimationFrame(renderFrame);
-      }
+    const schedulePosition = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(flushPosition);
     };
 
-    const updateClickableFromTarget = (target: EventTarget | null) => {
-      if (!(target instanceof Element)) {
-        isClickable = false;
-      } else {
-        isClickable = Boolean(target.closest(clickableSelector));
-      }
-      syncState();
+    const isInteractiveTarget = (target: EventTarget | null): boolean => {
+      if (!(target instanceof Element)) return false;
+      if (target.closest(TEXT_INPUT_SELECTOR)) return false;
+      const match = target.closest(clickableSelector);
+      if (!match) return false;
+      if (match.matches(":disabled, [aria-disabled='true']")) return false;
+      return true;
     };
 
-    const onPointerMove = (e: PointerEvent) => {
-      if (!isEnabled || e.pointerType === "touch") return;
-
-      targetX = e.clientX;
-      targetY = e.clientY;
-
-      if (!isVisible) {
-        isVisible = true;
-        currentX = targetX;
-        currentY = targetY;
-        el.dataset.visible = "true";
-      }
-
-      updateClickableFromTarget(e.target);
-      scheduleFrame();
+    const handlePointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      isVisible = true;
+      isClickable = isInteractiveTarget(event.target);
+      commitSurface(event.target);
+      commitState();
+      schedulePosition();
     };
 
-    const onPointerDown = (e: PointerEvent) => {
-      if (!isEnabled || e.pointerType === "touch") return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      isVisible = true;
+      isClickable = isInteractiveTarget(event.target);
       isPressed = true;
-      updateClickableFromTarget(e.target);
+      commitSurface(event.target);
+      commitState();
+      schedulePosition();
     };
 
-    const onPointerUp = (e: PointerEvent) => {
-      if (!isEnabled || e.pointerType === "touch") return;
+    const handlePointerUp = () => {
+      if (!isPressed) return;
       isPressed = false;
-      updateClickableFromTarget(e.target);
+      commitState();
     };
 
-    const hideCursor = () => {
+    const handleLeave = () => {
       isVisible = false;
+      isClickable = false;
       isPressed = false;
-      el.dataset.visible = "false";
-      syncState();
+      commitState();
     };
 
-    const onPointerTypeChange = (e: MediaQueryListEvent) => {
-      isEnabled = e.matches;
-      syncCursorClass();
-    };
+    root.classList.add("ds-custom-cursor-active");
+    el.dataset.surface = surface;
+    commitState();
 
-    syncCursorClass();
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    window.addEventListener("pointerdown", onPointerDown, { passive: true });
-    window.addEventListener("pointerup", onPointerUp, { passive: true });
-    document.addEventListener("mouseleave", hideCursor);
-    window.addEventListener("blur", hideCursor);
-    pointerQuery.addEventListener("change", onPointerTypeChange);
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("pointerdown", handlePointerDown, { passive: true });
+    window.addEventListener("pointerup", handlePointerUp, { passive: true });
+    window.addEventListener("pointercancel", handlePointerUp, { passive: true });
+    document.addEventListener("pointerleave", handleLeave);
+    window.addEventListener("blur", handleLeave);
 
     return () => {
+      root.classList.remove("ds-custom-cursor-active");
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
       }
-      document.documentElement.classList.remove("ds-custom-cursor-active");
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("pointerup", onPointerUp);
-      document.removeEventListener("mouseleave", hideCursor);
-      window.removeEventListener("blur", hideCursor);
-      pointerQuery.removeEventListener("change", onPointerTypeChange);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
+      document.removeEventListener("pointerleave", handleLeave);
+      window.removeEventListener("blur", handleLeave);
     };
-  }, [clickableSelector]);
+  }, [clickableSelector, surface]);
 
   return (
     <div
       ref={cursorRef}
       aria-hidden="true"
       className="ds-cursor"
-      data-visible="false"
-      data-state="default"
       data-surface={surface}
+      data-state="default"
+      data-visible="false"
     >
       <div className="ds-cursor-dot" />
     </div>

@@ -5,17 +5,24 @@ export type ActionLinkVariant = "inline" | "cta" | "nav";
 export type ActionLinkSurface = "paper" | "accent";
 
 export interface ActionLinkProps {
+  /** Visible link or button label. */
   children: ReactNode;
+  /** Visual style preset. Defaults to `"inline"`. */
   variant?: ActionLinkVariant;
+  /** Background polarity for contrast calibration. Defaults to `"paper"`. */
   surface?: ActionLinkSurface;
+  /** Destination URL; omit to render a semantic `<button>`. */
   href?: string;
+  /** Opens in a new tab with `noopener noreferrer`. */
   external?: boolean;
+  /** Highlights active route state (`aria-current="page"` on links). */
   active?: boolean;
+  /** Optional accessible name override. */
+  ariaLabel?: string;
   onClick?: (event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => void;
   onPointerEnter?: () => void;
   onFocus?: () => void;
   className?: string;
-  ariaLabel?: string;
 }
 
 /**
@@ -28,44 +35,40 @@ export function ActionLink({
   href,
   external = false,
   active = false,
+  ariaLabel,
   onClick,
   onPointerEnter,
   onFocus,
   className = "",
-  ariaLabel,
 }: ActionLinkProps) {
   const accentFocusClass =
-    surface === "accent" ? "focus-visible:outline-(--ds-raw-bg-surface-light)" : "";
+    surface === "accent" ? "focus-visible:outline-(--ds-on-accent-ink)" : "";
 
-  const variantClasses: Record<ActionLinkVariant, string> =
+  const baseVariantClasses: Record<ActionLinkVariant, string> = {
+    inline: "inline items-baseline underline decoration-1 underline-offset-4 transition-colors duration-150",
+    cta: "group inline-flex items-center gap-1.5 min-h-8 text-sm font-medium transition-colors duration-150",
+    nav: "inline-flex items-center min-h-8 px-1 py-1 text-sm font-medium tracking-wide border-b-2 transition-colors duration-150 no-underline",
+  };
+
+  const toneClasses: Record<ActionLinkVariant, string> =
     surface === "accent"
       ? {
-          inline:
-            "inline items-baseline text-(--ds-raw-bg-surface-light)/90 hover:text-(--ds-raw-bg-surface-light) underline decoration-1 underline-offset-4 transition-colors duration-150",
-          cta: `group inline-flex items-center gap-1.5 min-h-8 text-sm font-medium transition-colors duration-150 ${
-            active
-              ? "text-(--ds-raw-bg-surface-light) underline underline-offset-4 decoration-1"
-              : "text-(--ds-raw-bg-surface-light)/90 hover:text-(--ds-raw-bg-surface-light) no-underline"
-          }`,
-          nav: `inline-flex items-center min-h-8 px-1 py-1 text-sm font-medium tracking-wide border-b-2 transition-colors duration-150 no-underline ${
-            active
-              ? "text-(--ds-raw-bg-surface-light) border-(--ds-raw-bg-surface-light)"
-              : "text-(--ds-raw-bg-surface-light)/80 border-transparent hover:text-(--ds-raw-bg-surface-light) hover:border-(--ds-raw-bg-surface-light)/60"
-          }`,
+          inline: "text-(--ds-on-accent-muted) hover:text-(--ds-on-accent-ink)",
+          cta: active
+            ? "text-(--ds-on-accent-ink) underline underline-offset-4 decoration-1"
+            : "text-(--ds-on-accent-muted) hover:text-(--ds-on-accent-ink) no-underline",
+          nav: active
+            ? "text-(--ds-on-accent-ink) border-(--ds-on-accent-ink)"
+            : "text-(--ds-on-accent-muted) border-transparent hover:text-(--ds-on-accent-ink) hover:border-(--ds-on-accent-border)",
         }
       : {
-          inline:
-            "inline items-baseline text-(--ds-accent-text) hover:text-(--ds-accent-text-hover) underline decoration-1 underline-offset-4 transition-colors duration-150",
-          cta: `group inline-flex items-center gap-1.5 min-h-8 text-sm font-medium transition-colors duration-150 ${
-            active
-              ? "text-(--ds-accent-text) underline underline-offset-4 decoration-1"
-              : "text-(--ds-ink-primary) hover:text-(--ds-accent-text) no-underline"
-          }`,
-          nav: `inline-flex items-center min-h-8 px-1 py-1 text-sm font-medium tracking-wide border-b-2 transition-colors duration-150 no-underline ${
-            active
-              ? "text-(--ds-ink-primary) border-(--ds-accent-solid)"
-              : "text-(--ds-ink-muted) border-transparent hover:text-(--ds-ink-primary) hover:border-(--ds-border-strong)"
-          }`,
+          inline: "text-(--ds-accent-text) hover:text-(--ds-accent-text-hover)",
+          cta: active
+            ? "text-(--ds-accent-text) underline underline-offset-4 decoration-1"
+            : "text-(--ds-ink-primary) hover:text-(--ds-accent-text) no-underline",
+          nav: active
+            ? "text-(--ds-ink-primary) border-(--ds-accent-solid)"
+            : "text-(--ds-ink-muted) border-transparent hover:text-(--ds-ink-primary) hover:border-(--ds-border-strong)",
         };
 
   const icon =
@@ -85,6 +88,8 @@ export function ActionLink({
       )
     ) : null;
 
+  const sharedClasses = `cursor-pointer ${baseVariantClasses[variant]} ${toneClasses[variant]} ${accentFocusClass} ${className}`;
+
   if (href) {
     return (
       <a
@@ -96,7 +101,7 @@ export function ActionLink({
         onClick={onClick}
         onPointerEnter={onPointerEnter}
         onFocus={onFocus}
-        className={`cursor-pointer ${variantClasses[variant]} ${accentFocusClass} ${className}`}
+        className={sharedClasses}
       >
         <span>{children}</span>
         {icon}
@@ -108,11 +113,10 @@ export function ActionLink({
     <button
       type="button"
       aria-label={ariaLabel}
-      aria-current={active ? "page" : undefined}
       onClick={onClick}
       onPointerEnter={onPointerEnter}
       onFocus={onFocus}
-      className={`cursor-pointer bg-transparent p-0 text-left ${variantClasses[variant]} ${accentFocusClass} ${className}`}
+      className={`border-0 bg-transparent p-0 text-left ${sharedClasses}`}
     >
       <span>{children}</span>
       {icon}

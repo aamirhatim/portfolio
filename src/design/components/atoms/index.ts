@@ -28,8 +28,8 @@ export type { CheckboxProps } from "./Checkbox";
 export { Switch } from "./Switch";
 export type { SwitchProps } from "./Switch";
 
-export { CodeBlock, InlineCode } from "./CodeBlock";
-export type { CodeBlockProps, InlineCodeProps } from "./CodeBlock";
+export { InlineCode } from "./InlineCode";
+export type { InlineCodeProps } from "./InlineCode";
 
 export { Skeleton } from "./Skeleton";
 export type { SkeletonProps, SkeletonSurface, SkeletonVariant } from "./Skeleton";

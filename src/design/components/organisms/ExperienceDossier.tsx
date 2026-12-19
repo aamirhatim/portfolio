@@ -74,7 +74,7 @@ export function ExperienceDossier({
               ) : (
                 jobs.map((job, idx) => (
                   <CareerTimelineItem
-                    key={`${job.company}-${job.start}`}
+                    key={`${job.company}-${job.title}-${job.start}-${idx}`}
                     job={job}
                     isLast={idx === jobs.length - 1}
                   />

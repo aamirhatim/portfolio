@@ -20,7 +20,7 @@ export function PatentRecordCard({ patent, className = "" }: PatentRecordCardPro
 
   return (
     <article
-      className={`rounded-[var(--ds-radius-sm)] border border-(--ds-border-subtle) bg-(--ds-bg-subtle)/35 p-4 sm:p-5 transition-colors ${className}`}
+      className={`rounded-[var(--ds-radius-sm)] border border-(--ds-border-subtle) bg-(--ds-bg-subtle)/35 p-4 sm:p-5 ${className}`}
     >
       {/* Top registry metadata strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-current/12">
@@ -51,11 +51,11 @@ export function PatentRecordCard({ patent, className = "" }: PatentRecordCardPro
         </span>
       </div>
 
-      <h4 className="ds-font-serif text-[1.075rem] sm:text-[1.15rem] font-semibold leading-snug tracking-tight text-(--ds-ink-primary)">
+      <h3 className="ds-font-serif text-[1.075rem] sm:text-[1.15rem] font-semibold leading-snug tracking-tight text-(--ds-ink-primary)">
         {patent.title}
-      </h4>
+      </h3>
 
-      <p className="mt-1.5 ds-font-sans text-sm leading-relaxed max-w-[65ch] text-(--ds-ink-secondary)">
+      <p className="mt-1.5 ds-font-sans text-sm leading-relaxed ds-prose-width text-(--ds-ink-secondary)">
         {patent.description}
       </p>
 

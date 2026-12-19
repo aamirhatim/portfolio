@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { ActionLink } from "../../components/atoms/ActionLink";
 import { Badge } from "../../components/atoms/Badge";
+import { InlineCode } from "../../components/atoms/InlineCode";
 import {
   CareerTimelineItem,
   CareerTimelineItemSkeleton,
@@ -44,7 +45,9 @@ export function ExperienceSpecimen({ themeMode }: ExperienceSpecimenProps) {
               Experience Molecules & Skeletons
             </h3>
             <p className="ds-font-sans text-sm text-(--ds-ink-secondary)">
-              Archival patterns for work history (`CareerTimelineItem`), intellectual property (`PatentRecordCard`), and degrees (`EducationCredentialRow`).
+              Archival patterns for work history (<InlineCode>CareerTimelineItem</InlineCode>),
+              intellectual property (<InlineCode>PatentRecordCard</InlineCode>), and degrees (
+              <InlineCode>EducationCredentialRow</InlineCode>).
             </p>
           </div>
 
@@ -168,18 +171,18 @@ export function ExperienceSpecimen({ themeMode }: ExperienceSpecimenProps) {
 
         {/* Simulated Live Portfolio Split Viewport */}
         <div
-          className={`relative rounded-[var(--ds-radius-md)] border border-(--ds-border-strong) overflow-hidden ${canvasThemeClass} ds-home-canvas text-(--ds-raw-bg-surface-light)`}
+          className={`relative rounded-[var(--ds-radius-md)] border border-(--ds-border-strong) overflow-hidden ${canvasThemeClass} ds-home-canvas text-(--ds-on-accent-ink)`}
         >
-          <div aria-hidden="true" className="ds-home-grain" />
+          <div aria-hidden="true" className="ds-home-grain absolute!" />
 
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[20rem_minmax(0,1fr)] lg:h-[720px]">
-            <aside className="px-6 py-8 sm:px-8 lg:py-12 border-b lg:border-b-0 lg:border-r border-(--ds-raw-bg-surface-light)/15 flex flex-col justify-between gap-6">
+            <aside className="px-6 py-8 sm:px-8 lg:py-12 border-b lg:border-b-0 lg:border-r border-(--ds-on-accent-rule) flex flex-col justify-between gap-6">
               <div>
-                <div className="ds-font-serif text-[2.75rem] font-semibold leading-[0.82] tracking-tight text-(--ds-raw-bg-surface-light)">
+                <div className="ds-font-serif text-[2.75rem] font-semibold leading-[0.82] tracking-tight text-(--ds-on-accent-ink)">
                   <div>Aamir</div>
                   <div>Husain</div>
                 </div>
-                <p className="mt-3 ds-font-mono text-[11px] uppercase tracking-[0.14em] text-(--ds-raw-bg-surface-light)/70">
+                <p className="mt-3 ds-font-mono text-[11px] uppercase tracking-[0.14em] text-(--ds-on-accent-muted)">
                   Robotics · 5G · Full-Stack
                 </p>
 

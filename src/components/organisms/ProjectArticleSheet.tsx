@@ -5,6 +5,7 @@ import {
   Badge,
   Callout,
   Divider,
+  InlineCode,
   PaperSheet,
   Skeleton,
 } from "../../design/components";
@@ -23,8 +24,10 @@ export interface ProjectArticleSheetProps {
   grain?: GrainLevel;
   titleId?: string;
   emptyBlocksCallout?: { title: string; body: string };
-  /** Editor-only local preview URL overrides (e.g. staged blob: URLs) keyed by block.url. */
+  /** Editor-only local preview URL overrides (e.g. staged `blob:` URLs) keyed by `block.url`. */
   imagePreviewUrls?: Record<string, string>;
+  /** Optional editor preview banner indicating whether the article is visible to the public. */
+  previewStatus?: "published" | "unpublished";
   className?: string;
 }
 
@@ -43,11 +46,12 @@ export function ProjectArticleSheet({
   titleId = "project-article-title",
   emptyBlocksCallout,
   imagePreviewUrls,
+  previewStatus,
   className = "",
 }: ProjectArticleSheetProps) {
   const sortedBlocks = useMemo(() => {
-    if (!article?.blocks) return [];
-    return [...article.blocks].sort((a, b) => a.order - b.order);
+    if (!Array.isArray(article?.blocks)) return [];
+    return [...article.blocks].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   }, [article]);
 
   const safeCodeUrl = getSafeExternalUrl(project?.code);
@@ -74,18 +78,25 @@ export function ProjectArticleSheet({
       padding="editorial"
       className={className}
     >
-      <div className="mx-auto w-full max-w-[65ch] flex flex-col gap-6">
-        {isLoadingProject && !project ? (
+      <div className="mx-auto w-full ds-prose-width flex flex-col gap-6">
+        {previewStatus === "unpublished" && (
+          <Callout variant="warning" title="Draft preview — hidden from public">
+            This article is currently unpublished. Visitors on <InlineCode>/projects</InlineCode>{" "}
+            cannot see it until you publish it from the Articles table.
+          </Callout>
+        )}
+
+        {(isLoadingProject || isLoadingArticle) && !project ? (
           <header aria-busy="true" className="flex flex-col gap-4">
             <div className="py-2 border-t-2 border-b border-(--ds-border-ink) flex items-center justify-between gap-2">
-              <Skeleton variant="text" className="!w-32 !h-3" />
-              <Skeleton variant="text" className="!w-36 !h-3" />
+              <Skeleton variant="text" className="w-32! h-3!" />
+              <Skeleton variant="text" className="w-36! h-3!" />
             </div>
             <div className="flex flex-col gap-2 pt-1 max-w-[16ch] w-full">
-              <Skeleton variant="text" className="!h-10 !w-full" />
-              <Skeleton variant="text" className="!h-10 !w-3/4" />
+              <Skeleton variant="text" className="h-10! w-full!" />
+              <Skeleton variant="text" className="h-10! w-3/4!" />
             </div>
-            <Skeleton variant="text" className="!h-4 !w-11/12" />
+            <Skeleton variant="text" className="h-4! w-11/12!" />
           </header>
         ) : !project && !isLoadingArticle && !article ? (
           <Callout variant="warning" title="Project not found">
@@ -147,7 +158,7 @@ export function ProjectArticleSheet({
           <div className="flex flex-col gap-5">
             {sortedBlocks.map((block, idx) => (
               <ArticleBlockRenderer
-                key={`${block.order}-${idx}`}
+                key={`${block.order ?? idx}-${idx}`}
                 block={block}
                 imagePreviewUrls={imagePreviewUrls}
               />
@@ -167,13 +178,13 @@ export function ProjectArticleSheet({
           <footer className="pt-2 flex flex-col gap-4">
             <Divider variant="hairline" label="Keywords" />
             <div className="flex flex-wrap gap-2">
-              {project.skills.map((skill) => (
-                <Badge key={skill} variant="neutral" size="sm">
+              {project.skills.map((skill, idx) => (
+                <Badge key={`${skill}-${idx}`} variant="neutral" size="sm">
                   {skill}
                 </Badge>
               ))}
             </div>
-            <div className="pt-3 border-t border-(--ds-border-subtle) flex flex-wrap items-center justify-between gap-2 ds-font-mono text-[11px] uppercase tracking-[0.12em] text-(--ds-ink-muted)">
+            <div className="pt-3 border-t border-(--ds-border-subtle) flex flex-wrap items-center gap-2 ds-font-mono text-[11px] uppercase tracking-[0.12em] text-(--ds-ink-muted)">
               <span>{project.title}</span>
             </div>
           </footer>

@@ -15,69 +15,69 @@
   --ds-raw-ink-primary-dark: #ece7dd;
   --ds-raw-ink-secondary-light: #3e3a35;
   --ds-raw-ink-secondary-dark: #cfc8bc;
-  --ds-raw-ink-muted-light: #615b53;
-  --ds-raw-ink-muted-dark: #9c9488;
+  --ds-raw-ink-muted-light: #5c564e;
+  --ds-raw-ink-muted-dark: #a89f92;
 
   --ds-raw-border-subtle-light: #cbc3b4;
   --ds-raw-border-subtle-dark: #3a3732;
-  --ds-raw-border-strong-light: #8c8476;
-  --ds-raw-border-strong-dark: #7a7368;
-  --ds-raw-border-ink-light: #23211e;
-  --ds-raw-border-ink-dark: #ece7dd;
+  --ds-raw-border-strong-light: #736b5e;
+  --ds-raw-border-strong-dark: #888074;
+  --ds-raw-border-ink-light: var(--ds-raw-ink-primary-light);
+  --ds-raw-border-ink-dark: var(--ds-raw-ink-primary-dark);
 
-  --ds-raw-accent-solid-light: #de473c;
-  --ds-raw-accent-solid-dark: #de473c;
-  --ds-raw-accent-solid-hover-light: #c7382e;
-  --ds-raw-accent-solid-hover-dark: #eb5d52;
-  --ds-raw-accent-text-light: #c8352b;
-  --ds-raw-accent-text-dark: #f56b60;
-  --ds-raw-accent-text-hover-light: #a82820;
-  --ds-raw-accent-text-hover-dark: #ff8a80;
+  /* AA-calibrated crimson/vermilion accent ramp (>= 4.5:1 text & >= 4.8:1 paper on solid) */
+  --ds-raw-accent-solid-light: #c7382e;
+  --ds-raw-accent-solid-dark: #c93a30;
+  --ds-raw-accent-solid-hover-light: #b12b22;
+  --ds-raw-accent-solid-hover-dark: #b52f26;
+  --ds-raw-accent-text-light: #ae271e;
+  --ds-raw-accent-text-dark: #f77e74;
+  --ds-raw-accent-text-hover-light: #8f1d15;
+  --ds-raw-accent-text-hover-dark: #ffa199;
   --ds-raw-accent-soft-light: #fde7e5;
   --ds-raw-accent-soft-dark: #3d201e;
-  --ds-raw-on-accent-light: #ffffff;
-  --ds-raw-on-accent-dark: #ffffff;
+  --ds-raw-on-accent: #ffffff;
 
   --ds-raw-status-success-light: #22c55e;
   --ds-raw-status-success-dark: #4ade80;
   --ds-raw-status-success-text-light: #15803d;
-  --ds-raw-status-success-text-dark: #4ade80;
+  --ds-raw-status-success-text-dark: var(--ds-raw-status-success-dark);
   --ds-raw-status-success-soft-light: #dcfce7;
   --ds-raw-status-success-soft-dark: #153322;
 
   --ds-raw-status-warning-light: #f59e0b;
   --ds-raw-status-warning-dark: #fbbf24;
-  --ds-raw-status-warning-text-light: #b45309;
-  --ds-raw-status-warning-text-dark: #fbbf24;
+  --ds-raw-status-warning-text-light: #9a4406;
+  --ds-raw-status-warning-text-dark: var(--ds-raw-status-warning-dark);
   --ds-raw-status-warning-soft-light: #fef3c7;
   --ds-raw-status-warning-soft-dark: #362811;
 
-  --ds-raw-status-error-light: #de473c;
-  --ds-raw-status-error-dark: #ff6b61;
-  --ds-raw-status-error-text-light: #c8352b;
-  --ds-raw-status-error-text-dark: #ff6b61;
+  --ds-raw-status-error-light: var(--ds-raw-accent-solid-light);
+  --ds-raw-status-error-dark: #ff7b72;
+  --ds-raw-status-error-text-light: var(--ds-raw-accent-text-light);
+  --ds-raw-status-error-text-dark: var(--ds-raw-status-error-dark);
   --ds-raw-status-error-soft-light: #fee4e2;
   --ds-raw-status-error-soft-dark: #3d1f1d;
 
   --ds-raw-status-info-light: #0ea5e9;
   --ds-raw-status-info-dark: #38bdf8;
   --ds-raw-status-info-text-light: #0369a1;
-  --ds-raw-status-info-text-dark: #38bdf8;
+  --ds-raw-status-info-text-dark: var(--ds-raw-status-info-dark);
   --ds-raw-status-info-soft-light: #e0f2fe;
   --ds-raw-status-info-soft-dark: #152c3b;
 
-  --ds-raw-syntax-keyword-light: #c8352b;
-  --ds-raw-syntax-keyword-dark: #f56b60;
-  --ds-raw-syntax-string-light: #15803d;
-  --ds-raw-syntax-string-dark: #4ade80;
-  --ds-raw-syntax-component-light: #0369a1;
-  --ds-raw-syntax-component-dark: #38bdf8;
-  --ds-raw-syntax-attr-light: #b45309;
-  --ds-raw-syntax-attr-dark: #fbbf24;
-  --ds-raw-syntax-comment-light: #615b53;
-  --ds-raw-syntax-comment-dark: #8c857a;
-  --ds-raw-syntax-punctuation-light: #615b53;
-  --ds-raw-syntax-punctuation-dark: #9c9488;
+  --ds-raw-syntax-keyword-light: var(--ds-raw-accent-text-light);
+  --ds-raw-syntax-keyword-dark: var(--ds-raw-accent-text-dark);
+  --ds-raw-syntax-string-light: var(--ds-raw-status-success-text-light);
+  --ds-raw-syntax-string-dark: var(--ds-raw-status-success-dark);
+  --ds-raw-syntax-component-light: var(--ds-raw-status-info-text-light);
+  --ds-raw-syntax-component-dark: var(--ds-raw-status-info-dark);
+  --ds-raw-syntax-attr-light: var(--ds-raw-status-warning-text-light);
+  --ds-raw-syntax-attr-dark: var(--ds-raw-status-warning-dark);
+  --ds-raw-syntax-comment-light: var(--ds-raw-ink-muted-light);
+  --ds-raw-syntax-comment-dark: #9c9488;
+  --ds-raw-syntax-punctuation-light: var(--ds-raw-ink-muted-light);
+  --ds-raw-syntax-punctuation-dark: var(--ds-raw-ink-muted-dark);
 
   --ds-raw-shadow-light: rgb(35 33 30 / 0.08);
   --ds-raw-shadow-dark: rgb(0 0 0 / 0.35);
@@ -115,7 +115,14 @@
   --ds-accent-text: light-dark(var(--ds-raw-accent-text-light), var(--ds-raw-accent-text-dark));
   --ds-accent-text-hover: light-dark(var(--ds-raw-accent-text-hover-light), var(--ds-raw-accent-text-hover-dark));
   --ds-accent-soft: light-dark(var(--ds-raw-accent-soft-light), var(--ds-raw-accent-soft-dark));
-  --ds-on-accent: light-dark(var(--ds-raw-on-accent-light), var(--ds-raw-on-accent-dark));
+  --ds-on-accent: var(--ds-raw-on-accent);
+
+  /* Semantic foreground/rule tokens for elements sitting on the vermilion/dark home canvas */
+  --ds-on-accent-ink: var(--ds-raw-bg-surface-light);
+  --ds-on-accent-muted: rgb(250 247 240 / 0.94);
+  --ds-on-accent-border: rgb(250 247 240 / 0.38);
+  --ds-on-accent-rule: rgb(250 247 240 / 0.28);
+  --ds-on-accent-active-ink: light-dark(var(--ds-raw-bg-canvas-dark), var(--ds-raw-accent-text-dark));
 
   --ds-status-success: light-dark(var(--ds-raw-status-success-light), var(--ds-raw-status-success-dark));
   --ds-status-success-text: light-dark(var(--ds-raw-status-success-text-light), var(--ds-raw-status-success-text-dark));
@@ -155,10 +162,8 @@
   --ds-text-h4: 1.125rem;
   --ds-text-lead: clamp(1.0625rem, 1rem + 0.35vw, 1.3125rem);
   --ds-text-body: 1rem;
-  --ds-text-sm: 0.875rem;
   --ds-text-xs: 0.75rem;
 
-  --ds-radius-none: 0px;
   --ds-radius-xs: 2px;
   --ds-radius-sm: 4px;
   --ds-radius-md: 6px;
@@ -186,6 +191,9 @@
   --ds-grain-coarse: var(--ds-grain-coarse-ink);
   --ds-grain-fine: var(--ds-grain-fine-ink);
   --ds-grain-blend: normal;
+  --ds-home-canvas-bg: light-dark(var(--ds-raw-accent-solid-light), var(--ds-raw-bg-canvas-dark));
+  --ds-home-grain-coarse: light-dark(var(--ds-grain-coarse-paper), var(--ds-grain-coarse-red));
+  --ds-home-grain-fine: light-dark(var(--ds-grain-fine-paper), var(--ds-grain-fine-red));
 }
 
 [data-grain="off"] { --ds-grain-opacity: 0; }

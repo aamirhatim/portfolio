@@ -6,17 +6,19 @@ export type IconButtonSize = "sm" | "md";
 
 export interface IconButtonProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
+  /** Icon rendered inside the square action button. */
   icon: ReactNode;
-  /** Accessible name applied to both aria-label and baseline title tooltip. */
+  /** Accessible name applied to both `aria-label` and baseline `title` tooltip. */
   label: string;
-  /** Visual style variant matching Button. Defaults to 'ghost'. */
+  /** Visual style variant matching `Button`. Defaults to `"ghost"`. */
   variant?: ButtonVariant;
-  /** Touch-safe minimum square dimensions. Defaults to 'sm'. */
+  /** Touch-safe minimum square dimensions. Defaults to `"sm"`. */
   size?: IconButtonSize;
-  /** Optional toggle state exposed via aria-pressed only when provided. */
+  /** Optional toggle state exposed via `aria-pressed` only when provided. */
   pressed?: boolean;
-  /** Shows a spinner and keeps the button focusable via aria-disabled. */
+  /** Shows a spinner and keeps the button focusable via `aria-disabled`. */
   isLoading?: boolean;
+  /** Optional forwarded button ref (React 19). */
   ref?: Ref<HTMLButtonElement>;
 }
 
@@ -52,17 +54,17 @@ export function IconButton({
 
   return (
     <button
+      {...rest}
       ref={ref}
       type={type}
       disabled={disabled}
       aria-label={label}
       title={label}
       aria-pressed={pressed}
-      aria-disabled={isLoading ? "true" : undefined}
+      aria-disabled={isLoading || disabled ? "true" : undefined}
       aria-busy={isLoading ? "true" : undefined}
       onClick={handleClick}
-      className={`inline-flex shrink-0 items-center justify-center rounded-[var(--ds-radius-sm)] transition-colors duration-150 select-none cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed active:translate-y-px ${BUTTON_VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
-      {...rest}
+      className={`inline-flex shrink-0 items-center justify-center rounded-[var(--ds-radius-sm)] transition-colors duration-150 select-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:opacity-65 aria-disabled:cursor-progress active:translate-y-px motion-reduce:active:translate-y-0 ${BUTTON_VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
     >
       {isLoading ? (
         <Loader2

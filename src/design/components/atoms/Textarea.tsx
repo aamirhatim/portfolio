@@ -1,17 +1,28 @@
-import { TextareaHTMLAttributes, useId } from "react";
+import { Ref, TextareaHTMLAttributes, useId } from "react";
+import { FormField } from "./FormField";
+import { getFormControlClasses } from "./formControlClasses";
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  /** Field label text (visible unless `hideLabel` is true). */
   label: string;
+  /** Visually hides the label while keeping it accessible to screen readers. */
+  hideLabel?: boolean;
+  /** Optional monospace helper text shown beneath the field. */
   hint?: string;
+  /** Optional validation error message (announced via `role="alert"`). */
   error?: string;
+  /** Optional classes applied to the outer field container. */
   containerClassName?: string;
+  /** Optional forwarded textarea ref (React 19). */
+  ref?: Ref<HTMLTextAreaElement>;
 }
 
 /**
- * Accessible multi-line editorial textarea matching Input styling and ARIA bindings.
+ * Accessible multi-line editorial textarea matching `Input` styling and ARIA bindings.
  */
 export function Textarea({
   label,
+  hideLabel = false,
   hint,
   error,
   id,
@@ -20,53 +31,37 @@ export function Textarea({
   rows = 3,
   containerClassName = "",
   className = "",
+  ref,
   ...rest
 }: TextareaProps) {
   const generatedId = useId();
   const textareaId = id ?? generatedId;
-  const hintId = hint ? `${textareaId}-hint` : undefined;
-  const errorId = error ? `${textareaId}-error` : undefined;
-  const describedBy = [errorId, hintId].filter(Boolean).join(" ") || undefined;
+  const describedBy =
+    [error ? `${textareaId}-error` : undefined, hint ? `${textareaId}-hint` : undefined]
+      .filter(Boolean)
+      .join(" ") || undefined;
 
   return (
-    <div className={`flex flex-col gap-1.5 ${containerClassName}`}>
-      <label
-        htmlFor={textareaId}
-        className="text-sm font-medium text-(--ds-ink-primary) flex items-center gap-1"
-      >
-        <span>{label}</span>
-        {required && (
-          <span className="text-(--ds-accent-text)" aria-hidden="true">
-            *
-          </span>
-        )}
-      </label>
-
+    <FormField
+      controlId={textareaId}
+      label={label}
+      hideLabel={hideLabel}
+      required={required}
+      hint={hint}
+      error={error}
+      containerClassName={containerClassName}
+    >
       <textarea
+        {...rest}
+        ref={ref}
         id={textareaId}
         rows={rows}
         required={required}
         disabled={disabled}
         aria-invalid={error ? "true" : undefined}
         aria-describedby={describedBy}
-        className={`w-full rounded-[var(--ds-radius-sm)] border bg-(--ds-bg-surface) px-3 py-2 text-sm text-(--ds-ink-primary) placeholder:text-(--ds-ink-muted) transition-colors duration-150 disabled:opacity-55 disabled:cursor-not-allowed ${
-          error
-            ? "border-(--ds-status-error)"
-            : "border-(--ds-border-strong) hover:border-(--ds-ink-primary)"
-        } ${className}`}
-        {...rest}
+        className={`${getFormControlClasses(Boolean(error))} px-3 py-2 ${className}`}
       />
-
-      {error && (
-        <p id={errorId} className="text-xs text-(--ds-status-error) m-0">
-          {error}
-        </p>
-      )}
-      {hint && (
-        <p id={hintId} className="ds-font-mono text-xs text-(--ds-ink-muted) m-0">
-          {hint}
-        </p>
-      )}
-    </div>
+    </FormField>
   );
 }

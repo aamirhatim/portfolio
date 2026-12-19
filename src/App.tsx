@@ -5,6 +5,7 @@ import { PaperSheet, Skeleton } from "./design/components";
 import { getFirebaseApp } from "./lib/firebaseApp";
 import { RootLayout } from "./components/templates/RootLayout";
 import { HomeSplitLayout } from "./components/templates/HomeSplitLayout";
+import { AdminLayout } from "./components/templates/AdminLayout";
 import { HomePage } from "./components/pages/HomePage";
 import { AboutPage } from "./components/pages/AboutPage";
 import { ExperiencePage } from "./components/pages/ExperiencePage";
@@ -36,14 +37,14 @@ export function App() {
               element={
                 <Suspense
                   fallback={
-                    <div className="py-12 w-full">
+                    <AdminLayout>
                       <PaperSheet aria-busy={true} padding="editorial">
                         <div className="flex flex-col gap-4">
-                          <Skeleton className="!w-48 !h-8" />
-                          <Skeleton variant="block" className="!h-64" />
+                          <Skeleton className="w-48! h-8!" />
+                          <Skeleton variant="block" className="h-64!" />
                         </div>
                       </PaperSheet>
-                    </div>
+                    </AdminLayout>
                   }
                 >
                   <AdminPage />

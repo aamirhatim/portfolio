@@ -14,9 +14,10 @@ export interface TitleEditorProps {
 
 /**
  * Heading block editor mapping UI levels (H2/H3/H4) to stored schema levels (0/1/2).
+ * Unknown stored levels display as H4 to match `ArticleBlockRenderer`'s fallback.
  */
 export function TitleEditor({ block, onChange }: TitleEditorProps) {
-  const levelVal = block.level === 1 ? "3" : block.level === 2 ? "4" : "2";
+  const levelVal = block.level === 0 ? "2" : block.level === 1 ? "3" : "4";
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -27,7 +28,7 @@ export function TitleEditor({ block, onChange }: TitleEditorProps) {
         containerClassName="sm:col-span-1"
         onChange={(event) => {
           const val = Number(event.target.value);
-          const mappedLevel = val === 3 ? 1 : val === 4 ? 2 : 0;
+          const mappedLevel: TitleBlockType["level"] = val === 3 ? 1 : val === 4 ? 2 : 0;
           onChange({ ...block, level: mappedLevel });
         }}
       />

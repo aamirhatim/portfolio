@@ -1,21 +1,29 @@
 import { ReactNode, useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { getSurfaceGrainProps, GrainLevel } from "../../tokens/grain";
+import { IconButton } from "../atoms/IconButton";
 
 export interface DialogProps {
+  /** Controls modal visibility via native `showModal()` / `close()`. */
   open: boolean;
+  /** Invoked once when dismissed by the user (Escape, light dismiss, or close button). */
   onClose: () => void;
+  /** Modal heading rendered as semantic `<h2>` to avoid duplicate page `<h1>` landmarks. */
   title: string;
+  /** Optional uppercase monospace eyebrow displayed above the title. */
   eyebrow?: string;
-  /** Optional surface grain intensity. Defaults to 'off'. */
+  /** Optional surface grain intensity. Defaults to `"off"`. */
   grain?: GrainLevel;
+  /** Prevents Escape, backdrop click, and close button dismissal (e.g. while saving). */
+  disableDismiss?: boolean;
+  /** Optional action bar rendered at the bottom of the dialog. */
   footer?: ReactNode;
   children: ReactNode;
 }
 
 /**
- * Accessible native <dialog> modal using showModal(), top-layer backdrop,
- * overscroll containment, and progressive closedby="any" light dismiss.
+ * Accessible native `<dialog>` modal using `showModal()`, top-layer backdrop,
+ * overscroll containment, and progressive `closedby="any"` light dismiss.
  */
 export function Dialog({
   open,
@@ -23,20 +31,29 @@ export function Dialog({
   title,
   eyebrow,
   grain = "off",
+  disableDismiss = false,
   footer,
   children,
 }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const closingProgrammaticallyRef = useRef(false);
+  const disableDismissRef = useRef(disableDismiss);
   const titleId = useId();
   const { className: grainClass, ...grainAttrs } = getSurfaceGrainProps(grain, "surface");
+
+  useEffect(() => {
+    disableDismissRef.current = disableDismiss;
+  }, [disableDismiss]);
 
   useEffect(() => {
     const el = dialogRef.current;
     if (!el) return;
 
     if (open && !el.open) {
+      closingProgrammaticallyRef.current = false;
       el.showModal();
     } else if (!open && el.open) {
+      closingProgrammaticallyRef.current = true;
       el.close();
     }
   }, [open]);
@@ -61,7 +78,7 @@ export function Dialog({
       pressedOutside = isOutside(e);
     };
     const onUp = (e: PointerEvent) => {
-      if (pressedOutside && isOutside(e)) {
+      if (!disableDismissRef.current && pressedOutside && isOutside(e)) {
         el.close();
       }
       pressedOutside = false;
@@ -80,17 +97,27 @@ export function Dialog({
     if (el) {
       el.returnValue = "";
     }
+    if (closingProgrammaticallyRef.current) {
+      closingProgrammaticallyRef.current = false;
+      return;
+    }
     onClose();
   };
 
   return (
     <dialog
       ref={dialogRef}
+      data-cursor-surface="paper"
       aria-labelledby={titleId}
+      onCancel={(event) => {
+        if (disableDismiss) {
+          event.preventDefault();
+        }
+      }}
       onClose={handleClose}
       {...grainAttrs}
       className={`ds-dialog ${grainClass}`}
-      {...({ closedby: "any" } as Record<string, string>)}
+      {...({ closedby: disableDismiss ? "none" : "any" } as Record<string, string>)}
     >
       <header className="px-5 py-4 border-b border-(--ds-border-subtle) flex items-start justify-between gap-4">
         <div className="flex flex-col gap-0.5">
@@ -99,21 +126,19 @@ export function Dialog({
               {eyebrow}
             </span>
           )}
-          <h1
+          <h2
             id={titleId}
             className="ds-font-serif text-xl font-semibold text-(--ds-ink-primary) m-0"
           >
             {title}
-          </h1>
+          </h2>
         </div>
-        <button
-          type="button"
+        <IconButton
+          icon={<X size={18} />}
+          label="Close dialog"
+          disabled={disableDismiss}
           onClick={() => dialogRef.current?.close()}
-          aria-label="Close dialog"
-          className="inline-flex items-center justify-center h-8 w-8 rounded-[var(--ds-radius-sm)] text-(--ds-ink-muted) hover:text-(--ds-ink-primary) hover:bg-(--ds-bg-hover) transition-colors cursor-pointer shrink-0"
-        >
-          <X size={18} aria-hidden="true" />
-        </button>
+        />
       </header>
 
       <div className="p-5 text-sm text-(--ds-ink-secondary) leading-relaxed overflow-y-auto max-h-[65dvh]">

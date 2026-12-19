@@ -1,13 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BookCheck,
   BookDashed,
   Pencil,
   Plus,
   RefreshCw,
-  Search,
   Trash2,
-  X,
 } from "lucide-react";
 import { useFirebaseAppContext } from "../../context/firebaseAppContext";
 import { ArticleType, ProjectType } from "../../data/datatypes";
@@ -15,7 +13,6 @@ import {
   Callout,
   ConfirmDialog,
   IconButton,
-  Input,
   Skeleton,
   Table,
 } from "../../design/components";
@@ -26,38 +23,69 @@ import {
 } from "../../lib/adminLib";
 import { getDocumentsFromCollection } from "../../lib/firestoreLib";
 import { invalidateQuery } from "../../lib/hooks/useCachedQuery";
+import { SearchInput } from "../molecules/SearchInput";
 import {
   ArticleStatus,
   ArticleStatusBadge,
 } from "../molecules/article-manager/ArticleStatusBadge";
 import { ArticleEditor } from "./ArticleEditor";
 
+export interface ArticleManagerProps {
+  /** Reports whether the open `ArticleEditor` has unsaved changes to parent tab guards. */
+  onDirtyChange?: (dirty: boolean) => void;
+}
+
 /**
  * Lists all portfolio projects alongside their Firestore article status,
- * hosting publish/unpublish lifecycle controls directly in the table actions.
+ * hosting publish/unpublish lifecycle controls directly in the table actions
+ * with row-level loading states (no full-table flicker).
  */
-export function ArticleManager() {
+export function ArticleManager({ onDirtyChange }: ArticleManagerProps) {
   const firebaseApp = useFirebaseAppContext();
   const [projects, setProjects] = useState<ProjectType[]>([]);
   const [articlesMap, setArticlesMap] = useState<Record<string, ArticleType>>({});
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<{ title: string; message: string } | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const noticeTimerRef = useRef<number | undefined>(undefined);
 
   const [activeEditor, setActiveEditor] = useState<{
     projectId: string;
+    initialProject?: ProjectType;
     action: "create-new" | "edit";
   } | null>(null);
 
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const triggerRefresh = () => {
+  useEffect(() => {
+    return () => {
+      onDirtyChange?.(false);
+      if (noticeTimerRef.current !== undefined) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
+    };
+  }, [onDirtyChange]);
+
+  const showNotice = useCallback((message: string) => {
+    setStatusNotice(message);
+    if (noticeTimerRef.current !== undefined) {
+      window.clearTimeout(noticeTimerRef.current);
+    }
+    noticeTimerRef.current = window.setTimeout(() => {
+      noticeTimerRef.current = undefined;
+      setStatusNotice(null);
+    }, 3000);
+  }, []);
+
+  const triggerRefresh = useCallback(() => {
     setLoading(true);
-    setError(null);
+    setActionError(null);
     setRefreshTrigger((prev) => prev + 1);
-  };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -71,22 +99,21 @@ export function ArticleManager() {
 
         if (!active) return;
 
-        if (projectDocs) {
-          const parsedProjects = projectDocs.map((doc) => ({
-            id: doc.id,
-            ...doc.data,
-          })) as ProjectType[];
-          parsedProjects.sort((a, b) =>
-            (b.publishDate ?? "").localeCompare(a.publishDate ?? "")
+        const parsedProjects = projectDocs
+          .map((doc) => ({ id: doc.id, ...doc.data }) as ProjectType)
+          .sort((a, b) =>
+            String(b.publishDate ?? "").localeCompare(String(a.publishDate ?? ""))
           );
-          setProjects(parsedProjects);
-        }
-
+        setProjects(parsedProjects);
         setArticlesMap(nextArticles);
+        setActionError(null);
       } catch (err) {
         console.error("Error fetching article management data:", err);
         if (active) {
-          setError("Failed to load articles. Please check your connection or permissions.");
+          setActionError({
+            title: "Could not load articles",
+            message: "Failed to load articles. Please check your connection or permissions.",
+          });
         }
       } finally {
         if (active) {
@@ -104,62 +131,181 @@ export function ArticleManager() {
   const filteredProjects = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return projects;
-    return projects.filter(
-      (proj) =>
-        proj.title.toLowerCase().includes(query) || proj.id.toLowerCase().includes(query)
-    );
+    return projects.filter((proj) => {
+      const title = typeof proj.title === "string" ? proj.title.toLowerCase() : "";
+      return title.includes(query) || proj.id.toLowerCase().includes(query);
+    });
   }, [projects, searchQuery]);
 
-  const getArticleStatus = (projectId: string): ArticleStatus => {
-    const art = articlesMap[projectId];
-    if (!art) return "none";
-    return art.public ? "published" : "unpublished";
-  };
+  const handlePublishToggle = useCallback(
+    async (projectId: string, projectTitle: string) => {
+      const art = articlesMap[projectId];
+      if (!art || togglingId) return;
 
-  const handlePublishToggle = async (projectId: string) => {
-    const art = articlesMap[projectId];
-    if (!art) return;
-
-    setLoading(true);
-    setError(null);
-    try {
-      await toggleArticlePublish(firebaseApp, projectId, art);
-      invalidateQuery(`article:${projectId}`);
-      triggerRefresh();
-    } catch (err) {
-      console.error("Error toggling publish status:", err);
-      setError("Failed to update publish status. Check network or Firestore rules.");
-      setLoading(false);
-    }
-  };
+      setTogglingId(projectId);
+      setActionError(null);
+      try {
+        const updated = await toggleArticlePublish(firebaseApp, projectId, art);
+        invalidateQuery(`article:${projectId}`);
+        setArticlesMap((prev) => ({ ...prev, [projectId]: updated }));
+        showNotice(
+          updated.public
+            ? `Published "${projectTitle}".`
+            : `Unpublished "${projectTitle}".`
+        );
+      } catch (err) {
+        console.error("Error toggling publish status:", err);
+        setActionError({
+          title: "Could not update publish status",
+          message: "Failed to update publish status. Check your network or Firestore rules.",
+        });
+      } finally {
+        setTogglingId(null);
+      }
+    },
+    [articlesMap, firebaseApp, showNotice, togglingId]
+  );
 
   const handleConfirmDelete = async () => {
-    if (!pendingDeleteId) return;
+    if (!pendingDelete) return;
     setIsDeleting(true);
-    setError(null);
+    setActionError(null);
     try {
-      await deleteArticle(firebaseApp, pendingDeleteId);
-      invalidateQuery(`article:${pendingDeleteId}`);
-      setPendingDeleteId(null);
-      triggerRefresh();
+      await deleteArticle(firebaseApp, pendingDelete.id);
+      invalidateQuery(`article:${pendingDelete.id}`);
+      const deletedId = pendingDelete.id;
+      const deletedTitle = pendingDelete.title;
+      setArticlesMap((prev) => {
+        const next = { ...prev };
+        delete next[deletedId];
+        return next;
+      });
+      setPendingDelete(null);
+      showNotice(`Deleted article for "${deletedTitle}".`);
     } catch (err) {
       console.error("Error deleting article:", err);
-      setError("Failed to delete article. Check database security rules.");
-      setPendingDeleteId(null);
+      setActionError({
+        title: "Could not delete article",
+        message: "Failed to delete article. Check database security rules.",
+      });
+      setPendingDelete(null);
     } finally {
       setIsDeleting(false);
     }
   };
 
+  const rows = useMemo(
+    () =>
+      filteredProjects.map((proj) => {
+        const title = typeof proj.title === "string" && proj.title.trim() ? proj.title : proj.id;
+        const art = articlesMap[proj.id];
+        const status: ArticleStatus = !art ? "none" : art.public ? "published" : "unpublished";
+        const hasArticle = status === "published" || status === "unpublished";
+        const isRowBusy = togglingId === proj.id;
+
+        return {
+          project: (
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="ds-font-serif text-sm font-semibold text-(--ds-ink-primary)">
+                {title}
+              </span>
+              <span className="ds-font-mono text-[11px] text-(--ds-ink-muted)">
+                {proj.id}
+              </span>
+            </div>
+          ),
+          status: <ArticleStatusBadge status={status} />,
+          publishDate: art?.publishDate || "—",
+          lastUpdated: art?.lastUpdated || "—",
+          actions: (
+            <div className="flex items-center justify-end gap-1">
+              {hasArticle ? (
+                <>
+                  <IconButton
+                    icon={art?.public ? <BookDashed size={15} /> : <BookCheck size={15} />}
+                    label={
+                      art?.public
+                        ? `Unpublish article for ${title}`
+                        : `Publish article for ${title}`
+                    }
+                    variant="ghost"
+                    isLoading={isRowBusy}
+                    disabled={Boolean(togglingId && !isRowBusy)}
+                    className={
+                      art?.public
+                        ? "text-(--ds-status-success-text) hover:bg-(--ds-status-success-soft)!"
+                        : "text-(--ds-status-warning-text) hover:bg-(--ds-status-warning-soft)!"
+                    }
+                    onClick={() => handlePublishToggle(proj.id, title)}
+                  />
+                  <IconButton
+                    icon={<Pencil size={15} />}
+                    label={`Edit article for ${title}`}
+                    disabled={isRowBusy}
+                    onClick={() =>
+                      setActiveEditor({
+                        projectId: proj.id,
+                        initialProject: proj,
+                        action: "edit",
+                      })
+                    }
+                  />
+                  <IconButton
+                    icon={<Trash2 size={15} />}
+                    label={`Delete article for ${title}`}
+                    disabled={isRowBusy}
+                    className="text-(--ds-ink-muted) hover:bg-(--ds-status-error-soft)! hover:text-(--ds-status-error-text)!"
+                    onClick={() => setPendingDelete({ id: proj.id, title })}
+                  />
+                </>
+              ) : (
+                <IconButton
+                  icon={<Plus size={15} />}
+                  label={`Create article for ${title}`}
+                  onClick={() =>
+                    setActiveEditor({
+                      projectId: proj.id,
+                      initialProject: proj,
+                      action: "create-new",
+                    })
+                  }
+                />
+              )}
+            </div>
+          ),
+        };
+      }),
+    [articlesMap, filteredProjects, handlePublishToggle, togglingId]
+  );
+
   if (activeEditor) {
     return (
       <ArticleEditor
         projectId={activeEditor.projectId}
+        initialProject={activeEditor.initialProject}
         action={activeEditor.action}
-        onCancel={() => setActiveEditor(null)}
-        onSave={() => {
+        onDirtyChange={onDirtyChange}
+        onCancel={() => {
+          onDirtyChange?.(false);
           setActiveEditor(null);
-          triggerRefresh();
+        }}
+        onSave={(savedArticle) => {
+          onDirtyChange?.(false);
+          if (savedArticle === null) {
+            setArticlesMap((prev) => {
+              const next = { ...prev };
+              delete next[activeEditor.projectId];
+              return next;
+            });
+            showNotice("Article deleted.");
+          } else {
+            setArticlesMap((prev) => ({
+              ...prev,
+              [activeEditor.projectId]: savedArticle,
+            }));
+            showNotice("Article saved.");
+          }
+          setActiveEditor(null);
         }}
       />
     );
@@ -167,111 +313,46 @@ export function ArticleManager() {
 
   if (loading) {
     return (
-      <div aria-busy="true" className="flex flex-col gap-3">
-        <Skeleton variant="block" className="!h-10 !w-48" />
-        <Skeleton variant="block" className="!h-48" />
+      <div role="status" aria-label="Loading articles" aria-busy="true" className="flex flex-col gap-3">
+        <Skeleton variant="block" className="h-10! w-48!" />
+        <Skeleton variant="block" className="h-48!" />
       </div>
     );
   }
 
-  const rows = filteredProjects.map((proj) => {
-    const status = getArticleStatus(proj.id);
-    const art = articlesMap[proj.id];
-    const hasArticle = status === "published" || status === "unpublished";
-
-    return {
-      project: (
-        <div className="flex flex-col gap-0.5 min-w-0">
-          <span className="ds-font-serif text-sm font-semibold text-(--ds-ink-primary)">
-            {proj.title}
-          </span>
-          <span className="ds-font-mono text-[11px] text-(--ds-ink-muted)">
-            {proj.id}
-          </span>
-        </div>
-      ),
-      status: <ArticleStatusBadge status={status} />,
-      publishDate: art?.publishDate || "—",
-      lastUpdated: art?.lastUpdated || "—",
-      actions: (
-        <div className="flex items-center justify-end gap-1">
-          {hasArticle ? (
-            <>
-              <IconButton
-                icon={art?.public ? <BookDashed size={15} /> : <BookCheck size={15} />}
-                label={
-                  art?.public
-                    ? `Unpublish article for ${proj.title}`
-                    : `Publish article for ${proj.title}`
-                }
-                variant="ghost"
-                className={
-                  art?.public
-                    ? "text-(--ds-status-success-text) hover:!bg-(--ds-status-success-soft)"
-                    : "text-(--ds-status-warning-text) hover:!bg-(--ds-status-warning-soft)"
-                }
-                onClick={() => handlePublishToggle(proj.id)}
-              />
-              <IconButton
-                icon={<Pencil size={15} />}
-                label={`Edit article for ${proj.title}`}
-                onClick={() => setActiveEditor({ projectId: proj.id, action: "edit" })}
-              />
-              <IconButton
-                icon={<Trash2 size={15} />}
-                label={`Delete article for ${proj.title}`}
-                className="hover:!bg-(--ds-status-error-soft) hover:!text-(--ds-status-error-text)"
-                onClick={() => setPendingDeleteId(proj.id)}
-              />
-            </>
-          ) : (
-            <IconButton
-              icon={<Plus size={15} />}
-              label={`Create article for ${proj.title}`}
-              onClick={() =>
-                setActiveEditor({ projectId: proj.id, action: "create-new" })
-              }
-            />
-          )}
-        </div>
-      ),
-    };
-  });
-
   return (
     <div className="flex flex-col gap-4">
-      {error && (
-        <Callout variant="error" title="Article load error">
-          {error}
+      {actionError && (
+        <Callout variant="error" title={actionError.title}>
+          {actionError.message}
         </Callout>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <IconButton
-          icon={<RefreshCw size={15} />}
-          label="Refresh articles"
-          variant="secondary"
-          onClick={triggerRefresh}
-        />
+      {statusNotice && (
+        <p role="status" className="ds-font-mono text-xs text-(--ds-status-success-text) m-0">
+          {statusNotice}
+        </p>
+      )}
 
-        <Input
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <IconButton
+            icon={<RefreshCw size={15} />}
+            label="Refresh articles"
+            variant="secondary"
+            onClick={triggerRefresh}
+          />
+          <span className="ds-font-mono text-[11px] uppercase tracking-[0.1em] text-(--ds-ink-muted) ml-1 hidden sm:inline">
+            {filteredProjects.length} {filteredProjects.length === 1 ? "project" : "projects"}
+          </span>
+        </div>
+
+        <SearchInput
           label="Filter projects"
-          hideLabel
-          type="search"
-          placeholder="Filter by project title or ID..."
           value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          leadingIcon={<Search size={15} />}
-          containerClassName="flex-1 min-w-[14rem] max-w-sm"
-          trailingSlot={
-            searchQuery ? (
-              <IconButton
-                icon={<X size={14} />}
-                label="Clear filter"
-                onClick={() => setSearchQuery("")}
-              />
-            ) : undefined
-          }
+          onChange={setSearchQuery}
+          placeholder="Filter by project title or ID..."
+          clearLabel="Clear filter"
         />
       </div>
 
@@ -297,21 +378,20 @@ export function ArticleManager() {
       )}
 
       <ConfirmDialog
-        open={Boolean(pendingDeleteId)}
+        open={Boolean(pendingDelete)}
         title="Delete article?"
         eyebrow="Articles"
         description={
           <>
             Permanently delete the Firestore article for{" "}
-            <strong className="ds-font-mono">{pendingDeleteId}</strong>? This action cannot be
-            undone.
+            <strong>{pendingDelete?.title}</strong>? This action cannot be undone.
           </>
         }
         confirmLabel="Delete Article"
         destructive
         isLoading={isDeleting}
         onConfirm={handleConfirmDelete}
-        onCancel={() => setPendingDeleteId(null)}
+        onCancel={() => setPendingDelete(null)}
       />
     </div>
   );

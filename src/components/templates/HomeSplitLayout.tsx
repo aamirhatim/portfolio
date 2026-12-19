@@ -4,8 +4,12 @@ import {
   getHomeSplitTransition,
   navigateWithViewTransition,
 } from "../../lib/viewTransitions";
-import { LogoCircleMark } from "../atoms/LogoCircleMark";
+import { BrandWordmark } from "../atoms/BrandWordmark";
 import { SiteMasthead } from "../organisms/SiteMasthead";
+
+export interface HomeSplitOutletContext {
+  isClosingArticle: boolean;
+}
 
 const ROUTE_TITLES: Record<string, string> = {
   "/about": "Aamir Husain | About",
@@ -13,10 +17,14 @@ const ROUTE_TITLES: Record<string, string> = {
   "/projects": "Aamir Husain | Projects",
 };
 
+function isModifiedClick(event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>): boolean {
+  return event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+}
+
 /**
  * Shared split-screen layout for `/`, `/about`, `/experience`, `/projects`, and `/projects/:projectId`.
- * Keeps masthead/nav transitions smooth and reveals the top-left AH circle nav button
- * when viewing a project article.
+ * Keeps masthead/nav mounted across routes, marks the faded desktop masthead `inert` when reading
+ * an article, and cancels pending exit timers on rapid navigation.
  */
 export function HomeSplitLayout() {
   const location = useLocation();
@@ -26,31 +34,33 @@ export function HomeSplitLayout() {
 
   const [isClosingArticle, setIsClosingArticle] = useState(false);
 
-  useEffect(() => {
-    return () => {
-      if (closeTimerRef.current !== undefined) {
-        window.clearTimeout(closeTimerRef.current);
-      }
-    };
-  }, []);
+  const clearPendingCloseTimer = () => {
+    if (closeTimerRef.current !== undefined) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = undefined;
+    }
+  };
+
+  useEffect(() => clearPendingCloseTimer, []);
+
+  const normalizedPath =
+    location.pathname.length > 1 ? location.pathname.replace(/\/+$/, "") : location.pathname;
 
   const isProjectsArea =
-    location.pathname === "/projects" || location.pathname.startsWith("/projects/");
-  const isSheetRoute =
-    location.pathname === "/about" || location.pathname === "/experience";
-  const isProjectArticle =
-    location.pathname.startsWith("/projects/") && location.pathname !== "/projects";
+    normalizedPath === "/projects" || normalizedPath.startsWith("/projects/");
+  const isSheetRoute = normalizedPath === "/about" || normalizedPath === "/experience";
+  const isProjectArticle = normalizedPath.startsWith("/projects/");
 
   useEffect(() => {
     if (isProjectArticle) return;
-    document.title = ROUTE_TITLES[location.pathname] ?? "Aamir Husain";
-  }, [isProjectArticle, location.pathname]);
+    document.title = ROUTE_TITLES[normalizedPath] ?? "Aamir Husain";
+  }, [isProjectArticle, normalizedPath]);
 
   useEffect(() => {
     if (isSheetRoute) {
       stageRef.current?.scrollTo({ top: 0, behavior: "instant" });
     }
-  }, [isSheetRoute, location.pathname]);
+  }, [isSheetRoute, normalizedPath]);
 
   const focusStageAfterTransition = (targetPath: string) => {
     if (targetPath === "/about" || targetPath === "/experience") {
@@ -67,10 +77,14 @@ export function HomeSplitLayout() {
     event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>,
     href: string
   ) => {
+    if (isModifiedClick(event)) return;
     event.preventDefault();
-    if (location.pathname === href) return;
+    clearPendingCloseTimer();
+    setIsClosingArticle(false);
 
-    const transition = getHomeSplitTransition(location.pathname, href);
+    if (normalizedPath === href) return;
+
+    const transition = getHomeSplitTransition(normalizedPath, href);
     if (transition) {
       navigateWithViewTransition(navigate, href, transition, () =>
         focusStageAfterTransition(href)
@@ -109,15 +123,6 @@ export function HomeSplitLayout() {
     }, 220);
   };
 
-  const masthead = (
-    <SiteMasthead
-      currentPath={location.pathname}
-      isProjectsArea={isProjectsArea}
-      isProjectArticle={isProjectArticle}
-      onNavigate={handleNavigate}
-    />
-  );
-
   const showLogoButton = isProjectArticle && !isClosingArticle;
 
   return (
@@ -131,25 +136,18 @@ export function HomeSplitLayout() {
       <div className="lg:absolute lg:inset-0 w-full lg:pointer-events-none z-30">
         {isProjectArticle && (
           <div className="flex lg:hidden items-center mb-6">
-            <button
-              type="button"
+            <BrandWordmark
+              ariaLabel="Back to projects and navigation"
+              logoSizeClassName="h-11 w-11"
+              textSizeClassName="text-[2rem]"
               onClick={handleBackToProjects}
-              aria-label="Back to all projects and navigation"
-              className="group/navlogo inline-flex items-center gap-3 rounded-[var(--ds-radius-xs)] p-0 m-0 bg-transparent border-0 shadow-none appearance-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ds-raw-bg-surface-light)"
-            >
-              <LogoCircleMark
-                sizeClassName="h-11 w-11"
-                groupHoverClassName="group-hover/navlogo:rotate-0"
-              />
-              <span className="ds-font-serif text-[2rem] font-semibold leading-none tracking-tight text-(--ds-raw-bg-surface-light) translate-y-[0.08em]">
-                Aamir Husain
-              </span>
-            </button>
+            />
           </div>
         )}
 
         <div
           aria-hidden={isProjectArticle}
+          inert={isProjectArticle || undefined}
           className={`${
             isProjectArticle ? "hidden lg:grid" : "grid mb-20 sm:mb-24 lg:mb-0"
           } grid-cols-1 lg:grid-cols-12 items-center lg:gap-10 xl:gap-14 lg:h-full`}
@@ -157,35 +155,33 @@ export function HomeSplitLayout() {
           <div
             className={`lg:col-span-5 lg:self-center ${
               isProjectArticle
-                ? "lg:opacity-0 lg:-translate-x-10 lg:pointer-events-none lg:transition-[opacity,translate] lg:duration-300 lg:delay-0 lg:ease-[var(--ds-ease-out)] motion-reduce:transition-none motion-reduce:delay-0"
-                : "lg:opacity-100 lg:translate-x-0 lg:pointer-events-auto lg:transition-[opacity,translate] lg:duration-300 lg:delay-[120ms] lg:ease-[var(--ds-ease-out)] motion-reduce:transition-none motion-reduce:delay-0"
+                ? "lg:opacity-0 lg:-translate-x-10 lg:pointer-events-none lg:transition-[opacity,translate] lg:duration-300 lg:ease-[var(--ds-ease-out)] motion-reduce:transition-none"
+                : "lg:opacity-100 lg:translate-x-0 lg:pointer-events-auto lg:transition-[opacity,translate] lg:duration-300 lg:delay-[120ms] lg:ease-[var(--ds-ease-out)] motion-reduce:transition-none"
             }`}
           >
-            {masthead}
+            <SiteMasthead
+              currentPath={normalizedPath}
+              isProjectsArea={isProjectsArea}
+              isProjectArticle={isProjectArticle}
+              onNavigate={handleNavigate}
+            />
           </div>
         </div>
 
-        <button
-          type="button"
-          data-testid="projects-logo-back-btn"
-          aria-label="Back to projects and navigation"
-          aria-hidden={!showLogoButton}
+        <BrandWordmark
+          testId="projects-logo-back-btn"
+          ariaLabel="Back to projects and navigation"
+          ariaHidden={!showLogoButton}
           tabIndex={showLogoButton ? 0 : -1}
+          logoSizeClassName="h-12 w-12"
+          textSizeClassName="text-[2.5rem]"
           onClick={handleBackToProjects}
-          className={`group/navlogo hidden lg:inline-flex absolute top-6 left-0 z-30 items-center gap-3 rounded-[var(--ds-radius-xs)] p-0 m-0 bg-transparent border-0 shadow-none appearance-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ds-raw-bg-surface-light) ${
+          className={`hidden lg:inline-flex absolute top-6 left-0 z-30 ${
             showLogoButton
-              ? "opacity-100 scale-100 pointer-events-auto transition-[opacity,scale] duration-250 delay-[180ms] ease-[var(--ds-ease-out)] motion-reduce:transition-none motion-reduce:delay-0"
-              : "opacity-0 scale-90 pointer-events-none transition-[opacity,scale] duration-200 delay-0 ease-[var(--ds-ease-out)] motion-reduce:transition-none motion-reduce:delay-0"
+              ? "opacity-100 scale-100 pointer-events-auto transition-[opacity,scale] duration-250 delay-[180ms] ease-[var(--ds-ease-out)] motion-reduce:transition-none"
+              : "opacity-0 scale-90 pointer-events-none transition-[opacity,scale] duration-200 ease-[var(--ds-ease-out)] motion-reduce:transition-none"
           }`}
-        >
-          <LogoCircleMark
-            sizeClassName="h-12 w-12"
-            groupHoverClassName="group-hover/navlogo:rotate-0"
-          />
-          <span className="ds-font-serif text-[2.5rem] font-semibold leading-none tracking-tight text-(--ds-raw-bg-surface-light) translate-y-[0.08em]">
-            Aamir Husain
-          </span>
-        </button>
+        />
       </div>
 
       {/* Right-hand route stage */}
@@ -207,7 +203,7 @@ export function HomeSplitLayout() {
           tabIndex={-1}
           className="w-full flex-1 flex flex-col lg:block lg:h-full focus:outline-none"
         >
-          <Outlet context={{ isClosingArticle }} />
+          <Outlet context={{ isClosingArticle } satisfies HomeSplitOutletContext} />
         </div>
       )}
     </section>

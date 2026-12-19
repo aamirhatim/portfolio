@@ -1,11 +1,13 @@
 import { FirebaseApp } from "firebase/app";
-import { orderBy, where } from "firebase/firestore";
+import { orderBy } from "firebase/firestore";
 import { EducationType, JobType, PatentType, ProjectType } from "../data/datatypes";
 import { getDocumentsFromCollection } from "./firestoreLib";
 import { prefetchQuery } from "./hooks/useCachedQuery";
 
+/** Maximum number of spotlight projects displayed on the Home rail. */
 export const MAX_SPOTLIGHT_PROJECTS = 6;
 
+/** Shared cache keys for public Firestore queries. */
 export const QUERY_KEYS = {
   spotlight: "projects:spotlight",
   allProjects: "projects:all",
@@ -15,53 +17,75 @@ export const QUERY_KEYS = {
   education: "experience:education",
 } as const;
 
-export async function fetchSpotlightProjects(app: FirebaseApp): Promise<ProjectType[]> {
-  const docs = await getDocumentsFromCollection(app, "projects", [
-    where("spotlight", "==", true),
-    orderBy("publishDate", "desc"),
-  ]);
-  return (docs || [])
-    .slice(0, MAX_SPOTLIGHT_PROJECTS)
-    .map((d) => ({ id: d.id, ...d.data }) as ProjectType);
-}
-
+/**
+ * Fetches all projects ordered by publish date descending.
+ * Throws on Firestore errors so `useCachedQuery` never caches transient failures as empty lists.
+ */
 export async function fetchAllProjects(app: FirebaseApp): Promise<ProjectType[]> {
   const docs = await getDocumentsFromCollection(app, "projects", [
     orderBy("publishDate", "desc"),
   ]);
-  return (docs || []).map((d) => ({ id: d.id, ...d.data }) as ProjectType);
+  return docs.map((d) => ({ id: d.id, ...d.data }) as ProjectType);
 }
 
+/**
+ * Returns spotlight projects derived from the shared `projects:all` fetch so the Home rail
+ * and `/projects` share one network read and require no composite Firestore index.
+ */
+export function selectSpotlightProjects(projects: ProjectType[]): ProjectType[] {
+  return projects.filter((p) => Boolean(p.spotlight)).slice(0, MAX_SPOTLIGHT_PROJECTS);
+}
+
+/**
+ * Fetches ordered biography paragraphs displayed on `/about`.
+ */
 export async function fetchAboutParagraphs(app: FirebaseApp): Promise<string[]> {
   const docs = await getDocumentsFromCollection(app, "aboutme", [orderBy("order")]);
-  return (docs || [])
+  return docs
     .map((doc) => doc.data.text)
     .filter((text): text is string => typeof text === "string" && text.trim().length > 0);
 }
 
+/**
+ * Fetches work history entries ordered by `order` descending for `/experience`.
+ */
 export async function fetchJobs(app: FirebaseApp): Promise<JobType[]> {
   const docs = await getDocumentsFromCollection(app, "jobs", [orderBy("order", "desc")]);
-  return (docs || []).map((d) => d.data as JobType);
+  return docs.map((d) => d.data as JobType);
 }
 
+/**
+ * Fetches patent records ordered by status ascending, then year descending for deterministic sorting.
+ */
 export async function fetchPatents(app: FirebaseApp): Promise<PatentType[]> {
   const docs = await getDocumentsFromCollection(app, "patents", [orderBy("status")]);
-  return (docs || []).map((d) => ({ id: d.id, ...d.data }) as PatentType);
+  return docs
+    .map((d) => ({ id: d.id, ...d.data }) as PatentType)
+    .sort((a, b) => {
+      const statusCmp = (a.status ?? "").localeCompare(b.status ?? "");
+      if (statusCmp !== 0) return statusCmp;
+      return (b.year ?? 0) - (a.year ?? 0);
+    });
 }
 
+/**
+ * Fetches academic credentials ordered by graduation year descending for `/experience`.
+ */
 export async function fetchEducation(app: FirebaseApp): Promise<EducationType[]> {
   const docs = await getDocumentsFromCollection(app, "education", [orderBy("end", "desc")]);
-  return (docs || []).map((d) => ({ id: d.id, ...d.data }) as EducationType);
+  return docs.map((d) => ({ id: d.id, ...d.data }) as EducationType);
 }
 
+/**
+ * Pre-warms the in-memory query cache for a given route path (handles trailing slashes).
+ */
 export function prefetchRouteData(app: FirebaseApp, href: string): void {
-  if (href === "/") {
-    prefetchQuery(QUERY_KEYS.spotlight, () => fetchSpotlightProjects(app));
-  } else if (href === "/projects") {
+  const normalized = href.length > 1 ? href.replace(/\/+$/, "") : href;
+  if (normalized === "/" || normalized === "/projects") {
     prefetchQuery(QUERY_KEYS.allProjects, () => fetchAllProjects(app));
-  } else if (href === "/about") {
+  } else if (normalized === "/about") {
     prefetchQuery(QUERY_KEYS.about, () => fetchAboutParagraphs(app));
-  } else if (href === "/experience") {
+  } else if (normalized === "/experience") {
     prefetchQuery(QUERY_KEYS.jobs, () => fetchJobs(app));
     prefetchQuery(QUERY_KEYS.patents, () => fetchPatents(app));
     prefetchQuery(QUERY_KEYS.education, () => fetchEducation(app));

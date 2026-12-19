@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { ChevronDown, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import { FirestoreDocType } from "../../../data/datatypes";
 import { Badge, IconButton, Table } from "../../../design/components";
@@ -12,16 +13,23 @@ export interface CollectionListItemProps {
   onDelete: () => void;
 }
 
+/** Formats Firestore field values for display inside the expanded key/value table. */
 function formatDetailValue(val: unknown): string {
   if (val === null || val === undefined) return "—";
   if (Array.isArray(val)) return val.length > 0 ? val.join(", ") : "—";
-  if (typeof val === "object") return JSON.stringify(val, null, 2);
+  if (typeof val === "object") {
+    if ("toDate" in val && typeof (val as { toDate?: unknown }).toDate === "function") {
+      return (val as { toDate: () => Date }).toDate().toISOString().split("T")[0];
+    }
+    return JSON.stringify(val, null, 2);
+  }
   if (typeof val === "boolean") return val ? "Yes" : "No";
   return String(val);
 }
 
 /**
  * Editorial ruled list row representing a single Firestore document inside `CollectionManager`.
+ * Defers detail table formatting until the row is expanded.
  */
 export function CollectionListItem({
   doc,
@@ -37,14 +45,17 @@ export function CollectionListItem({
   const isCurrent = Boolean(doc.data.isCurrent);
   const hasOrder = typeof doc.data.order === "number";
 
-  const detailRows = Object.entries(doc.data).map(([key, val]) => ({
-    field: key,
-    value: (
-      <span className="break-words whitespace-pre-wrap ds-font-sans text-sm text-(--ds-ink-secondary)">
-        {formatDetailValue(val)}
-      </span>
-    ),
-  }));
+  const detailRows = useMemo(() => {
+    if (!showDetails || !isExpanded) return [];
+    return Object.entries(doc.data).map(([key, val]) => ({
+      field: key,
+      value: (
+        <span className="break-words whitespace-pre-wrap ds-font-sans text-sm text-(--ds-ink-secondary)">
+          {formatDetailValue(val)}
+        </span>
+      ),
+    }));
+  }, [doc.data, isExpanded, showDetails]);
 
   return (
     <div className="rounded-[var(--ds-radius-sm)] border border-(--ds-border-subtle) bg-(--ds-bg-surface) transition-colors hover:border-(--ds-border-strong)">
@@ -98,7 +109,7 @@ export function CollectionListItem({
             icon={<Trash2 size={15} />}
             label={`Delete ${summaryText}`}
             variant="ghost"
-            className="hover:!bg-(--ds-status-error-soft) hover:!text-(--ds-status-error-text)"
+            className="text-(--ds-ink-muted) hover:bg-(--ds-status-error-soft)! hover:text-(--ds-status-error-text)!"
             onClick={onDelete}
           />
         </div>

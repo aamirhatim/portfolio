@@ -1,4 +1,4 @@
-import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
+import { CSSProperties, useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { PrismLight as SyntaxHighlighter } from "react-syntax-highlighter";
 import bash from "react-syntax-highlighter/dist/esm/languages/prism/bash";
@@ -15,6 +15,10 @@ import tsx from "react-syntax-highlighter/dist/esm/languages/prism/tsx";
 import typescript from "react-syntax-highlighter/dist/esm/languages/prism/typescript";
 import yaml from "react-syntax-highlighter/dist/esm/languages/prism/yaml";
 import { getSurfaceGrainProps, GrainLevel } from "../../tokens/grain";
+import { IconButton } from "./IconButton";
+
+export { InlineCode } from "./InlineCode";
+export type { InlineCodeProps } from "./InlineCode";
 
 SyntaxHighlighter.registerLanguage("bash", bash);
 SyntaxHighlighter.registerLanguage("sh", bash);
@@ -36,24 +40,6 @@ SyntaxHighlighter.registerLanguage("ts", typescript);
 SyntaxHighlighter.registerLanguage("yaml", yaml);
 SyntaxHighlighter.registerLanguage("yml", yaml);
 
-export interface InlineCodeProps {
-  children: ReactNode;
-  className?: string;
-}
-
-/**
- * Inline monospace code span with syntax-accented text calibrated to paper and e-ink surfaces.
- */
-export function InlineCode({ children, className = "" }: InlineCodeProps) {
-  return (
-    <code
-      className={`ds-font-mono text-[0.875em] px-1.5 py-0.5 rounded-[var(--ds-radius-xs)] bg-(--ds-bg-subtle) text-(--ds-syntax-keyword) border border-(--ds-border-subtle) ${className}`}
-    >
-      {children}
-    </code>
-  );
-}
-
 const DS_SYNTAX_THEME: Record<string, CSSProperties> = {
   'code[class*="language-"]': {
     color: "var(--ds-ink-primary)",
@@ -66,14 +52,6 @@ const DS_SYNTAX_THEME: Record<string, CSSProperties> = {
     wordWrap: "normal",
     lineHeight: 1.65,
     tabSize: 2,
-  },
-  'pre[class*="language-"]': {
-    color: "var(--ds-ink-primary)",
-    background: "transparent",
-    fontFamily: "var(--ds-font-mono)",
-    margin: 0,
-    padding: "1rem",
-    overflow: "auto",
   },
   comment: { color: "var(--ds-syntax-comment)", fontStyle: "italic" },
   prolog: { color: "var(--ds-syntax-comment)" },
@@ -103,27 +81,33 @@ const DS_SYNTAX_THEME: Record<string, CSSProperties> = {
 };
 
 export interface CodeBlockProps {
+  /** Source text displayed and syntax-highlighted. */
   code: string;
+  /** Prism language identifier; defaults to `"text"`. */
   language?: string;
+  /** Optional filename shown in the header bar. */
   filename?: string;
-  /** 'ink' forces a Carbon E-Ink dark block even on Light paper; 'paper' follows the active theme. */
+  /** `"ink"` forces a Carbon E-Ink dark block; `"paper"` follows the active theme. */
   surface?: "ink" | "paper";
-  /** Optional surface grain intensity. Defaults to 'off'. */
+  /** Optional surface grain intensity. Defaults to `"off"`. */
   grain?: GrainLevel;
   className?: string;
 }
 
 /**
- * Editorial code block with v10 PrismLight syntax highlighting, optional forced dark-ink theme, and copy control.
+ * Editorial code block with PrismLight syntax highlighting, semantic `<pre>` container,
+ * and accessible copy control with live status feedback.
+ * Intentionally excluded from the eager barrel export so Prism grammars stay code-split.
  */
 export function CodeBlock({
   code,
-  language = "tsx",
+  language = "text",
   filename,
   surface = "ink",
   grain = "off",
   className = "",
 }: CodeBlockProps) {
+  const [statusMessage, setStatusMessage] = useState("");
   const [copied, setCopied] = useState(false);
   const resetTimerRef = useRef<number | undefined>(undefined);
 
@@ -139,16 +123,18 @@ export function CodeBlock({
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
-      if (resetTimerRef.current !== undefined) {
-        window.clearTimeout(resetTimerRef.current);
-      }
-      resetTimerRef.current = window.setTimeout(() => {
-        resetTimerRef.current = undefined;
-        setCopied(false);
-      }, 1600);
+      setStatusMessage("Code copied to clipboard");
     } catch {
-      // Ignore clipboard failures in non-secure contexts
+      setStatusMessage("Failed to copy code");
     }
+    if (resetTimerRef.current !== undefined) {
+      window.clearTimeout(resetTimerRef.current);
+    }
+    resetTimerRef.current = window.setTimeout(() => {
+      resetTimerRef.current = undefined;
+      setCopied(false);
+      setStatusMessage("");
+    }, 1600);
   };
 
   const scopedTheme = surface === "ink" ? "ds-theme-dark" : "";
@@ -159,38 +145,35 @@ export function CodeBlock({
       {...grainAttrs}
       className={`${scopedTheme} ${grainClass} rounded-[var(--ds-radius-md)] border border-(--ds-border-subtle) bg-(--ds-bg-surface) text-(--ds-ink-primary) overflow-hidden ${className}`}
     >
-      {(filename || language) && (
-        <div className="flex items-center justify-between gap-3 px-4 py-2 border-b border-(--ds-border-subtle) bg-(--ds-bg-subtle)">
-          <div className="flex items-center gap-2 ds-font-mono text-xs text-(--ds-ink-muted)">
-            {filename && <span className="text-(--ds-ink-primary)">{filename}</span>}
-            {filename && language && <span aria-hidden="true">/</span>}
-            {language && <span className="uppercase">{language}</span>}
-          </div>
-          <button
-            type="button"
-            onClick={handleCopy}
-            aria-label={copied ? "Copied code to clipboard" : "Copy code to clipboard"}
-            className="inline-flex items-center gap-1.5 px-2 py-1 text-xs ds-font-mono rounded-[var(--ds-radius-xs)] text-(--ds-ink-muted) hover:text-(--ds-ink-primary) hover:bg-(--ds-bg-hover) transition-colors cursor-pointer"
-          >
-            {copied ? (
-              <>
-                <Check size={13} aria-hidden="true" className="text-(--ds-status-success)" />
-                <span>Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy size={13} aria-hidden="true" />
-                <span>Copy</span>
-              </>
-            )}
-          </button>
+      <div className="flex items-center justify-between gap-3 px-4 py-1.5 border-b border-(--ds-border-subtle) bg-(--ds-bg-subtle)">
+        <div className="flex items-center gap-2 ds-font-mono text-xs text-(--ds-ink-muted) min-w-0 truncate">
+          {filename && <span className="text-(--ds-ink-primary)">{filename}</span>}
+          {filename && language && <span aria-hidden="true">/</span>}
+          {language && <span className="uppercase">{language}</span>}
         </div>
-      )}
+        <div className="flex items-center gap-2 shrink-0">
+          <span role="status" aria-live="polite" className="visually-hidden">
+            {statusMessage}
+          </span>
+          <IconButton
+            icon={
+              copied ? (
+                <Check size={14} className="text-(--ds-status-success-text)" />
+              ) : (
+                <Copy size={14} />
+              )
+            }
+            label={copied ? "Copied code to clipboard" : "Copy code to clipboard"}
+            variant="ghost"
+            onClick={handleCopy}
+          />
+        </div>
+      </div>
       <div className="overflow-x-auto text-[13px]">
         <SyntaxHighlighter
           language={language}
           style={DS_SYNTAX_THEME}
-          PreTag="div"
+          PreTag="pre"
           customStyle={{
             margin: 0,
             padding: "1rem",

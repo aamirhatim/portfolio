@@ -18,6 +18,12 @@ const SPLIT_ROUTE_KEYS: Record<string, SplitRouteKey> = {
   "/projects": "projects",
 };
 
+let activeTransitionSeq = 0;
+
+function normalizePath(path: string): string {
+  return path.length > 1 ? path.replace(/\/+$/, "") : path;
+}
+
 /**
  * Resolves directional View Transition metadata between `/`, `/about`, `/experience`, and `/projects`.
  */
@@ -25,8 +31,8 @@ export function getHomeSplitTransition(
   fromPath: string,
   toPath: string
 ): HomeSplitTransition | null {
-  const from = SPLIT_ROUTE_KEYS[fromPath];
-  const to = SPLIT_ROUTE_KEYS[toPath];
+  const from = SPLIT_ROUTE_KEYS[normalizePath(fromPath)];
+  const to = SPLIT_ROUTE_KEYS[normalizePath(toPath)];
   if (!from || !to || from === to) {
     return null;
   }
@@ -39,6 +45,7 @@ export function getHomeSplitTransition(
 
 interface ViewTransitionHandle {
   finished: Promise<void>;
+  updateCallbackDone?: Promise<void>;
 }
 
 type StartViewTransitionFn = (
@@ -46,7 +53,7 @@ type StartViewTransitionFn = (
 ) => ViewTransitionHandle;
 
 /**
- * Navigates between HomeSplitLayout routes using a directional View Transition,
+ * Navigates between `HomeSplitLayout` routes using a directional View Transition,
  * with automatic fallback when reduced-motion is requested or View Transitions are unsupported.
  */
 export function navigateWithViewTransition(
@@ -55,6 +62,8 @@ export function navigateWithViewTransition(
   transition: HomeSplitTransition,
   onFinished?: () => void
 ): void {
+  const seq = ++activeTransitionSeq;
+
   if (typeof document === "undefined" || typeof window === "undefined") {
     navigate(to);
     onFinished?.();
@@ -71,14 +80,18 @@ export function navigateWithViewTransition(
 
   if (!startViewTransition || prefersReducedMotion) {
     navigate(to);
-    onFinished?.();
+    // Defer focus callback until after React commits the new route
+    window.requestAnimationFrame(() => {
+      if (seq === activeTransitionSeq) {
+        onFinished?.();
+      }
+    });
     return;
   }
 
   const rootEl = document.documentElement;
   rootEl.dataset.vtFrom = transition.from;
   rootEl.dataset.vtTo = transition.to;
-  rootEl.dataset.vtType = transition.type;
 
   const updateDOM = () => {
     flushSync(() => {
@@ -88,24 +101,23 @@ export function navigateWithViewTransition(
 
   let handle: ViewTransitionHandle;
   try {
-    handle = startViewTransition({
-      update: updateDOM,
-      types: [transition.type],
-    });
+    handle = startViewTransition({ update: updateDOM });
   } catch {
     handle = startViewTransition(updateDOM);
   }
+
+  handle.updateCallbackDone?.catch(() => {
+    // Prevent unhandled rejections if a rapid navigation aborts the callback
+  });
 
   handle.finished
     .catch(() => {
       // Ignore skipped/aborted view transitions during rapid navigation
     })
     .finally(() => {
-      if (rootEl.dataset.vtType === transition.type) {
-        delete rootEl.dataset.vtFrom;
-        delete rootEl.dataset.vtTo;
-        delete rootEl.dataset.vtType;
-      }
+      if (seq !== activeTransitionSeq) return;
+      delete rootEl.dataset.vtFrom;
+      delete rootEl.dataset.vtTo;
       onFinished?.();
     });
 }

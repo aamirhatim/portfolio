@@ -1,4 +1,5 @@
-import { useId, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
+import { useSearchParams } from "react-router";
 import {
   Award,
   BadgeInfo,
@@ -10,31 +11,46 @@ import {
   PocketKnife,
 } from "lucide-react";
 import { FirestoreDocType } from "../../data/datatypes";
-import { PaperSheet, TabItem, Tabs } from "../../design/components";
+import { ConfirmDialog, PaperSheet, TabItem, Tabs } from "../../design/components";
 import { ArticleManager } from "./ArticleManager";
 import { CollectionManager, FieldConfig } from "./CollectionManager";
 
 export interface CollectionConfig {
+  /** Firestore collection name. */
   name: string;
+  /** Schema-driven form and summary field configs. */
   fields: FieldConfig[];
+  /** Hides the Add New button (e.g. singleton legacy collections). */
   disableAdd?: boolean;
+  /** Enables client-side value search input. */
   enableSearch?: boolean;
+  /** Optional comparator ordering documents to match public site order. */
   sortDocs?: (a: FirestoreDocType, b: FirestoreDocType) => number;
 }
 
 export interface AdminTabConfig {
+  /** Stable tab ID mirrored into the `?tab=` URL query parameter. */
   id: string;
+  /** Visible uppercase tab label. */
   title: string;
+  /** Contextual description displayed beneath the portal heading. */
   description: string;
+  /** Optional leading icon. */
   icon: TabItem["icon"];
+  /** Collection configuration (omitted for the custom `articles` studio). */
   collection?: CollectionConfig;
 }
 
+const toFiniteNumber = (val: unknown): number => {
+  const n = Number(val);
+  return Number.isFinite(n) ? n : 0;
+};
+
 const byNumberFieldDesc = (field: string) => (a: FirestoreDocType, b: FirestoreDocType) =>
-  Number(b.data[field] ?? 0) - Number(a.data[field] ?? 0);
+  toFiniteNumber(b.data[field]) - toFiniteNumber(a.data[field]);
 
 const byNumberFieldAsc = (field: string) => (a: FirestoreDocType, b: FirestoreDocType) =>
-  Number(a.data[field] ?? 0) - Number(b.data[field] ?? 0);
+  toFiniteNumber(a.data[field]) - toFiniteNumber(b.data[field]);
 
 const byStringFieldDesc = (field: string) => (a: FirestoreDocType, b: FirestoreDocType) =>
   String(b.data[field] ?? "").localeCompare(String(a.data[field] ?? ""));
@@ -49,7 +65,7 @@ const ADMIN_TABS: AdminTabConfig[] = [
   {
     id: "intro",
     title: "Intro",
-    description: "Legacy intro copy stored in Firestore.",
+    description: "Legacy intro copy retained in Firestore for future versions.",
     icon: <BadgeInfo size={15} />,
     collection: {
       name: "intro",
@@ -67,14 +83,20 @@ const ADMIN_TABS: AdminTabConfig[] = [
       sortDocs: byNumberFieldAsc("order"),
       fields: [
         { name: "text", label: "Paragraph", type: "textarea" },
-        { name: "order", label: "Order", type: "number", hint: "Lower numbers appear first on /about" },
+        {
+          name: "order",
+          label: "Order",
+          type: "number",
+          required: true,
+          hint: "Lower numbers appear first on /about",
+        },
       ],
     },
   },
   {
     id: "skills",
     title: "Skills",
-    description: "Legacy skills catalog stored in Firestore.",
+    description: "Legacy skills catalog retained in Firestore for future versions.",
     icon: <PocketKnife size={15} />,
     collection: {
       name: "skills",
@@ -88,7 +110,7 @@ const ADMIN_TABS: AdminTabConfig[] = [
           type: "select",
           options: ["tools", "code", "concepts"],
         },
-        { name: "level", label: "Level (1-5)", type: "number" },
+        { name: "level", label: "Level (1-5)", type: "number", required: true },
       ],
     },
   },
@@ -130,9 +152,9 @@ const ADMIN_TABS: AdminTabConfig[] = [
       fields: [
         { name: "title", label: "Title", type: "string" },
         { name: "status", label: "Status", type: "string" },
-        { name: "year", label: "Year", type: "number" },
+        { name: "year", label: "Year", type: "number", required: true },
         { name: "number", label: "Patent Number", type: "string", required: false },
-        { name: "url", label: "URL", type: "string", required: false },
+        { name: "url", label: "URL", type: "url", required: false },
         { name: "description", label: "Description", type: "textarea", required: false },
       ],
     },
@@ -150,8 +172,8 @@ const ADMIN_TABS: AdminTabConfig[] = [
         { name: "degree.short", label: "Degree (Short)", type: "string" },
         { name: "degree.long", label: "Degree (Long)", type: "string" },
         { name: "field", label: "Field of Study", type: "string" },
-        { name: "start", label: "Start Year", type: "number" },
-        { name: "end", label: "End Year", type: "number" },
+        { name: "start", label: "Start Year", type: "number", required: true },
+        { name: "end", label: "End Year", type: "number", required: true },
       ],
     },
   },
@@ -169,8 +191,8 @@ const ADMIN_TABS: AdminTabConfig[] = [
         { name: "subtitle", label: "Subtitle", type: "string" },
         { name: "publishDate", label: "Publish Date (YYYY-MM-DD)", type: "string" },
         { name: "img", label: "Image Path", type: "string", required: false },
-        { name: "code", label: "Code URL", type: "string", required: false },
-        { name: "video", label: "Video URL", type: "string", required: false },
+        { name: "code", label: "Code URL", type: "url", required: false },
+        { name: "video", label: "Video URL", type: "url", required: false },
         {
           name: "spotlight",
           label: "Spotlight",
@@ -198,18 +220,60 @@ const ADMIN_TABS: AdminTabConfig[] = [
   },
 ];
 
+const ADMIN_TAB_ITEMS: TabItem[] = ADMIN_TABS.map((tab) => ({
+  id: tab.id,
+  label: tab.title,
+  icon: tab.icon,
+}));
+
+const VALID_TAB_IDS = new Set(ADMIN_TABS.map((tab) => tab.id));
+
 /**
- * Full-width editorial Admin Portal workspace rendered inside a bottom-flush PaperSheet.
+ * Full-width editorial Admin Portal workspace rendered inside a bottom-flush `PaperSheet`.
+ * Persists the active tab in `?tab=` and guards tab switches & browser unloads when dirty.
  */
 export function AdminDashboard() {
-  const [activeTabId, setActiveTabId] = useState<string>("projects");
+  const [searchParams, setSearchParams] = useSearchParams();
   const tabsIdPrefix = useId();
 
-  const tabItems: TabItem[] = ADMIN_TABS.map((tab) => ({
-    id: tab.id,
-    label: tab.title,
-    icon: tab.icon,
-  }));
+  const paramTab = searchParams.get("tab");
+  const activeTabId = paramTab && VALID_TAB_IDS.has(paramTab) ? paramTab : "projects";
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [pendingTabId, setPendingTabId] = useState<string | null>(null);
+
+  const handleDirtyChange = useCallback((dirty: boolean) => {
+    setHasUnsavedChanges(dirty);
+  }, []);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedChanges]);
+
+  const applyTabChange = (nextTabId: string) => {
+    setHasUnsavedChanges(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("tab", nextTabId);
+        return next;
+      },
+      { replace: true }
+    );
+  };
+
+  const handleTabChange = (nextTabId: string) => {
+    if (nextTabId === activeTabId) return;
+    if (hasUnsavedChanges) {
+      setPendingTabId(nextTabId);
+      return;
+    }
+    applyTabChange(nextTabId);
+  };
 
   const activeTab = ADMIN_TABS.find((tab) => tab.id === activeTabId) ?? ADMIN_TABS[0];
 
@@ -229,26 +293,29 @@ export function AdminDashboard() {
             </p>
           </div>
           <span className="ds-font-mono text-[11px] uppercase tracking-[0.12em] text-(--ds-ink-muted)">
-            {activeTab.collection ? `collection // ${activeTab.collection.name}` : "studio // articles"}
+            {activeTab.collection
+              ? `collection // ${activeTab.collection.name}`
+              : "studio // articles"}
           </span>
         </header>
 
         <Tabs
-          items={tabItems}
+          items={ADMIN_TAB_ITEMS}
           activeId={activeTab.id}
-          onChange={setActiveTabId}
+          onChange={handleTabChange}
           ariaLabel="Admin collections and article studio"
           selectionMode="manual"
           idPrefix={tabsIdPrefix}
         />
 
         <div
+          id={`${tabsIdPrefix}-panel`}
           role="tabpanel"
           aria-labelledby={`${tabsIdPrefix}-tab-${activeTab.id}`}
           className="flex flex-col gap-4"
         >
           {activeTab.id === "articles" ? (
-            <ArticleManager />
+            <ArticleManager onDirtyChange={handleDirtyChange} />
           ) : activeTab.collection ? (
             <CollectionManager
               key={activeTab.collection.name}
@@ -257,10 +324,26 @@ export function AdminDashboard() {
               disableAdd={activeTab.collection.disableAdd}
               enableSearch={activeTab.collection.enableSearch}
               sortDocs={activeTab.collection.sortDocs}
+              onDirtyChange={handleDirtyChange}
             />
           ) : null}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(pendingTabId)}
+        title="Switch tabs and discard changes?"
+        eyebrow="Unsaved Changes"
+        description="You have unsaved edits or staged images in the current tab. Switching tabs now will discard them."
+        confirmLabel="Discard & Switch"
+        destructive
+        onConfirm={() => {
+          const target = pendingTabId;
+          setPendingTabId(null);
+          if (target) applyTabChange(target);
+        }}
+        onCancel={() => setPendingTabId(null)}
+      />
     </PaperSheet>
   );
 }

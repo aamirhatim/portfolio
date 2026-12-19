@@ -35,6 +35,7 @@ export function AdminLoginForm({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy) return;
     onEmailLogin(email, password);
   };
 
@@ -44,7 +45,7 @@ export function AdminLoginForm({
         as="section"
         aria-labelledby="admin-login-heading"
         padding="editorial"
-        className="max-w-md w-full sm:!flex-none sm:!rounded-b-[var(--ds-radius-md)] sm:!border-b"
+        className="max-w-md w-full sm:flex-none! sm:rounded-b-[var(--ds-radius-md)]! sm:border-b!"
       >
         <div className="flex flex-col gap-6">
           <header className="flex flex-col gap-2">

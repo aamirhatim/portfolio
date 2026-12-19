@@ -2,9 +2,11 @@ export type DividerVariant = "hairline" | "double" | "heavy";
 export type DividerTone = "default" | "on-accent";
 
 export interface DividerProps {
+  /** Rule stroke style. Defaults to `"hairline"`. */
   variant?: DividerVariant;
+  /** Surface polarity for rule/label colors. Defaults to `"default"`. */
   tone?: DividerTone;
-  /** Optional uppercase monospace editorial label centered or left-aligned on the rule. */
+  /** Optional uppercase monospace editorial label aligned on the rule. */
   label?: string;
   className?: string;
 }
@@ -21,10 +23,10 @@ export function Divider({
   const ruleClass =
     tone === "on-accent"
       ? variant === "heavy"
-        ? "border-t-2 border-(--ds-raw-bg-surface-light)/85"
+        ? "border-t-2 border-(--ds-on-accent-ink)"
         : variant === "double"
-          ? "border-t border-b border-(--ds-raw-bg-surface-light)/85 h-1"
-          : "border-t border-(--ds-raw-bg-surface-light)/25"
+          ? "border-t border-b border-(--ds-on-accent-ink) h-1"
+          : "border-t border-(--ds-on-accent-rule)"
       : variant === "heavy"
         ? "border-t-2 border-(--ds-border-ink)"
         : variant === "double"
@@ -32,21 +34,17 @@ export function Divider({
           : "border-t border-(--ds-border-subtle)";
 
   const labelColorClass =
-    tone === "on-accent"
-      ? "text-(--ds-raw-bg-surface-light)/80"
-      : "text-(--ds-ink-muted)";
+    tone === "on-accent" ? "text-(--ds-on-accent-muted)" : "text-(--ds-ink-muted)";
 
   if (label) {
     return (
-      <div
-        role="separator"
-        aria-label={label}
-        className={`flex items-center gap-3 ${className}`}
-      >
-        <span className={`ds-font-mono text-[11px] uppercase tracking-[0.14em] ${labelColorClass} shrink-0`}>
+      <div className={`flex items-center gap-3 ${className}`}>
+        <span
+          className={`ds-font-mono text-[11px] uppercase tracking-[0.14em] ${labelColorClass} shrink-0`}
+        >
           {label}
         </span>
-        <div aria-hidden="true" className={`flex-1 ${ruleClass}`} />
+        <div role="separator" aria-hidden="true" className={`flex-1 ${ruleClass}`} />
       </div>
     );
   }

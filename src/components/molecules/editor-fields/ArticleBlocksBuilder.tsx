@@ -28,6 +28,15 @@ export interface ArticleBlocksBuilderProps {
   onClearStagedImage: (filename: string) => void;
 }
 
+function getSafePreviewUrl(
+  map: Record<string, string>,
+  rawUrl: string
+): string | undefined {
+  const key = rawUrl.trim();
+  if (!key || !Object.hasOwn(map, key)) return undefined;
+  return map[key];
+}
+
 /**
  * Stacked block builder managing keyed article blocks and the bottom insertion toolbar.
  */
@@ -43,6 +52,68 @@ export function ArticleBlocksBuilder({
   onStageImage,
   onClearStagedImage,
 }: ArticleBlocksBuilderProps) {
+  const renderBlockEditor = (block: ArticleBlockType, idx: number) => {
+    switch (block.type) {
+      case "paragraph":
+        return (
+          <ParagraphEditor
+            block={block}
+            onChange={(updated) => onUpdateBlock(idx, updated)}
+          />
+        );
+      case "title":
+        return (
+          <TitleEditor
+            block={block}
+            onChange={(updated) => onUpdateBlock(idx, updated)}
+          />
+        );
+      case "image":
+        return (
+          <ImageEditor
+            block={block}
+            existingImages={existingImages}
+            stagedPreviewUrl={getSafePreviewUrl(imagePreviewUrls, block.url)}
+            onChange={(updated) => onUpdateBlock(idx, updated)}
+            onStageImage={onStageImage}
+            onClearStagedImage={onClearStagedImage}
+          />
+        );
+      case "code":
+        return (
+          <CodeEditor
+            block={block}
+            onChange={(updated) => onUpdateBlock(idx, updated)}
+          />
+        );
+      case "list":
+        return (
+          <ListEditor
+            block={block}
+            onChange={(updated) => onUpdateBlock(idx, updated)}
+          />
+        );
+      case "formula":
+        return (
+          <FormulaEditor
+            block={block}
+            onChange={(updated) => onUpdateBlock(idx, updated)}
+          />
+        );
+      case "table":
+        return (
+          <TableEditor
+            block={block}
+            onChange={(updated) => onUpdateBlock(idx, updated)}
+          />
+        );
+      default: {
+        const _exhaustive: never = block;
+        return _exhaustive;
+      }
+    }
+  };
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-4">
@@ -63,54 +134,7 @@ export function ArticleBlocksBuilder({
               onDelete={() => onDeleteBlock(idx)}
             />
 
-            <div>
-              {block.type === "paragraph" && (
-                <ParagraphEditor
-                  block={block}
-                  onChange={(updated) => onUpdateBlock(idx, updated)}
-                />
-              )}
-              {block.type === "title" && (
-                <TitleEditor
-                  block={block}
-                  onChange={(updated) => onUpdateBlock(idx, updated)}
-                />
-              )}
-              {block.type === "image" && (
-                <ImageEditor
-                  block={block}
-                  existingImages={existingImages}
-                  stagedPreviewUrl={imagePreviewUrls[block.url]}
-                  onChange={(updated) => onUpdateBlock(idx, updated)}
-                  onStageImage={onStageImage}
-                  onClearStagedImage={onClearStagedImage}
-                />
-              )}
-              {block.type === "code" && (
-                <CodeEditor
-                  block={block}
-                  onChange={(updated) => onUpdateBlock(idx, updated)}
-                />
-              )}
-              {block.type === "list" && (
-                <ListEditor
-                  block={block}
-                  onChange={(updated) => onUpdateBlock(idx, updated)}
-                />
-              )}
-              {block.type === "formula" && (
-                <FormulaEditor
-                  block={block}
-                  onChange={(updated) => onUpdateBlock(idx, updated)}
-                />
-              )}
-              {block.type === "table" && (
-                <TableEditor
-                  block={block}
-                  onChange={(updated) => onUpdateBlock(idx, updated)}
-                />
-              )}
-            </div>
+            <div>{renderBlockEditor(block, idx)}</div>
           </div>
         ))}
 

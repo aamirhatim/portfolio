@@ -12,6 +12,8 @@ export interface ArrayInputFieldProps {
   disabled?: boolean;
 }
 
+const EMPTY_ARRAY: string[] = [];
+
 function parseArray(str: string): string[] {
   return str
     .split(",")
@@ -26,7 +28,7 @@ function parseArray(str: string): string[] {
 export function ArrayInputField({
   label,
   name,
-  value = [],
+  value = EMPTY_ARRAY,
   onChange,
   placeholder = "React, TypeScript, Tailwind CSS",
   hint = "Comma-separated values",

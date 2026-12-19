@@ -1,13 +1,24 @@
-import { InputHTMLAttributes, ReactNode, useId } from "react";
+import { InputHTMLAttributes, ReactNode, Ref, useId } from "react";
+import { FormField } from "./FormField";
+import { getFormControlClasses } from "./formControlClasses";
 
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
+  /** Field label text (visible unless `hideLabel` is true). */
   label: string;
+  /** Visually hides the label while keeping it accessible to screen readers. */
   hideLabel?: boolean;
+  /** Optional monospace helper text shown beneath the field. */
   hint?: string;
+  /** Optional validation error message (announced via `role="alert"`). */
   error?: string;
+  /** Optional decorative icon inside the left edge. */
   leadingIcon?: ReactNode;
+  /** Optional interactive slot (e.g. password toggle, clear button) inside the right edge. */
   trailingSlot?: ReactNode;
+  /** Optional classes applied to the outer field container. */
   containerClassName?: string;
+  /** Optional forwarded input ref (React 19). */
+  ref?: Ref<HTMLInputElement>;
 }
 
 /**
@@ -25,32 +36,26 @@ export function Input({
   disabled,
   containerClassName = "",
   className = "",
+  ref,
   ...rest
 }: InputProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
-  const hintId = hint ? `${inputId}-hint` : undefined;
-  const errorId = error ? `${inputId}-error` : undefined;
-  const describedBy = [errorId, hintId].filter(Boolean).join(" ") || undefined;
+  const describedBy =
+    [error ? `${inputId}-error` : undefined, hint ? `${inputId}-hint` : undefined]
+      .filter(Boolean)
+      .join(" ") || undefined;
 
   return (
-    <div className={`flex flex-col gap-1.5 ${containerClassName}`}>
-      <label
-        htmlFor={inputId}
-        className={
-          hideLabel
-            ? "visually-hidden"
-            : "text-sm font-medium text-(--ds-ink-primary) flex items-center gap-1"
-        }
-      >
-        <span>{label}</span>
-        {required && (
-          <span className="text-(--ds-accent-text)" aria-hidden="true">
-            *
-          </span>
-        )}
-      </label>
-
+    <FormField
+      controlId={inputId}
+      label={label}
+      hideLabel={hideLabel}
+      required={required}
+      hint={hint}
+      error={error}
+      containerClassName={containerClassName}
+    >
       <div className="relative flex items-center">
         {leadingIcon && (
           <span
@@ -61,19 +66,16 @@ export function Input({
           </span>
         )}
         <input
+          {...rest}
+          ref={ref}
           id={inputId}
           required={required}
           disabled={disabled}
           aria-invalid={error ? "true" : undefined}
           aria-describedby={describedBy}
-          className={`w-full min-h-10 rounded-[var(--ds-radius-sm)] border bg-(--ds-bg-surface) text-sm text-(--ds-ink-primary) placeholder:text-(--ds-ink-muted) transition-colors duration-150 disabled:opacity-55 disabled:cursor-not-allowed ${
+          className={`${getFormControlClasses(Boolean(error))} min-h-10 py-2 ${
             leadingIcon ? "pl-9" : "pl-3"
-          } ${trailingSlot ? "pr-10" : "pr-3"} py-2 ${
-            error
-              ? "border-(--ds-status-error)"
-              : "border-(--ds-border-strong) hover:border-(--ds-ink-primary)"
-          } ${className}`}
-          {...rest}
+          } ${trailingSlot ? "pr-12" : "pr-3"} ${className}`}
         />
         {trailingSlot && (
           <span className="absolute right-1.5 inline-flex items-center">
@@ -81,17 +83,6 @@ export function Input({
           </span>
         )}
       </div>
-
-      {error && (
-        <p id={errorId} className="text-xs text-(--ds-status-error) m-0">
-          {error}
-        </p>
-      )}
-      {hint && (
-        <p id={hintId} className="ds-font-mono text-xs text-(--ds-ink-muted) m-0">
-          {hint}
-        </p>
-      )}
-    </div>
+    </FormField>
   );
 }

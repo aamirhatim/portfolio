@@ -1,4 +1,5 @@
-import { ReactNode, useContext, useEffect, useRef, useState } from "react";
+import "katex/dist/katex.min.css";
+import { lazy, memo, ReactNode, Suspense, useContext, useEffect, useRef, useState } from "react";
 import katex from "katex";
 import ReactMarkdown, { Components } from "react-markdown";
 import rehypeKatex from "rehype-katex";
@@ -16,31 +17,60 @@ import {
   TitleBlockType,
 } from "../../data/datatypes";
 import {
-  CodeBlock,
   Divider,
   ImageSkeleton,
   InlineCode,
+  Skeleton,
   Table,
   TableColumn,
 } from "../../design/components";
 import { loadImgIntoCache } from "../../lib/firestoreLib";
-import { getSafeExternalUrl } from "../../lib/urlUtils";
+import { getSafeLinkHref, isSafeStorageFilename } from "../../lib/urlUtils";
+
+const LazyCodeBlock = lazy(() =>
+  import("../../design/components/atoms/CodeBlock").then((m) => ({
+    default: m.CodeBlock,
+  }))
+);
+
+// Lifted outside components so ReactMarkdown doesn't rebuild plugin pipelines on every render
+const REMARK_PLUGINS = [remarkGfm, remarkMath];
+const REHYPE_PLUGINS = [rehypeKatex];
 
 function isDirectImageUrl(url: string): boolean {
-  return url.startsWith("/") || url.startsWith("http://") || url.startsWith("https://");
+  if (!url || url.startsWith("//")) return false;
+  if (url.startsWith("/")) return true;
+  return url.startsWith("https://");
+}
+
+function getPreviewOverride(
+  previewUrls: Record<string, string> | undefined,
+  key: string
+): string | null {
+  if (!previewUrls || !key || !Object.hasOwn(previewUrls, key)) return null;
+  const candidate = previewUrls[key];
+  if (typeof candidate !== "string") return null;
+  if (
+    candidate.startsWith("blob:") ||
+    candidate.startsWith("https://") ||
+    (candidate.startsWith("/") && !candidate.startsWith("//"))
+  ) {
+    return candidate;
+  }
+  return null;
 }
 
 const MARKDOWN_PARAGRAPH_COMPONENTS: Components = {
   a: ({ href, children }) => {
-    const safeHref = getSafeExternalUrl(href);
-    if (!safeHref) {
+    const safe = getSafeLinkHref(href);
+    if (!safe) {
       return <span>{children}</span>;
     }
     return (
       <a
-        href={safeHref}
-        target="_blank"
-        rel="noopener noreferrer"
+        href={safe.href}
+        target={safe.external ? "_blank" : undefined}
+        rel={safe.external ? "noopener noreferrer" : undefined}
         className="text-(--ds-accent-text) hover:text-(--ds-accent-text-hover) underline decoration-1 underline-offset-4 transition-colors duration-150"
       >
         {children}
@@ -62,6 +92,17 @@ const MARKDOWN_PARAGRAPH_COMPONENTS: Components = {
       {children}
     </p>
   ),
+  ul: ({ children }) => (
+    <ul className="list-disc pl-5 m-0 flex flex-col gap-1.5 ds-font-sans text-[15px] sm:text-base text-(--ds-ink-secondary)">
+      {children}
+    </ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="list-decimal pl-5 m-0 flex flex-col gap-1.5 ds-font-sans text-[15px] sm:text-base text-(--ds-ink-secondary)">
+      {children}
+    </ol>
+  ),
+  li: ({ children }) => <li className="leading-[1.68]">{children}</li>,
   strong: ({ children }) => (
     <strong className="font-semibold text-(--ds-ink-primary)">{children}</strong>
   ),
@@ -69,6 +110,26 @@ const MARKDOWN_PARAGRAPH_COMPONENTS: Components = {
     <blockquote className="my-2 pl-4 border-l-3 border-(--ds-accent-solid) ds-font-serif italic text-[length:var(--ds-text-lead)] text-(--ds-ink-primary) leading-relaxed">
       {children}
     </blockquote>
+  ),
+  pre: ({ children }) => (
+    <pre className="m-0 overflow-x-auto rounded-[var(--ds-radius-sm)] border border-(--ds-border-subtle) bg-(--ds-bg-subtle)/55 p-3 ds-font-mono text-xs sm:text-sm text-(--ds-ink-primary)">
+      {children}
+    </pre>
+  ),
+  table: ({ children }) => (
+    <div className="overflow-x-auto rounded-[var(--ds-radius-sm)] border border-(--ds-border-subtle)">
+      <table className="w-full border-collapse text-left text-sm">{children}</table>
+    </div>
+  ),
+  th: ({ children }) => (
+    <th className="px-3 py-2 border-b-2 border-(--ds-border-ink) bg-(--ds-bg-subtle)/60 ds-font-mono text-xs uppercase tracking-wider text-(--ds-ink-muted)">
+      {children}
+    </th>
+  ),
+  td: ({ children }) => (
+    <td className="px-3 py-2 border-t border-(--ds-border-subtle) text-(--ds-ink-secondary)">
+      {children}
+    </td>
   ),
   hr: () => <Divider variant="hairline" className="my-2" />,
   code: ({ className, children }) => {
@@ -108,7 +169,7 @@ function BlockBorderFrame({
   );
 }
 
-function ArticleTitleBlock({ block }: { block: TitleBlockType }) {
+const ArticleTitleBlock = memo(function ArticleTitleBlock({ block }: { block: TitleBlockType }) {
   const renderHeading = () => {
     switch (block.level) {
       case 0:
@@ -123,12 +184,6 @@ function ArticleTitleBlock({ block }: { block: TitleBlockType }) {
             {block.content}
           </h3>
         );
-      case 2:
-        return (
-          <h4 className="ds-font-serif text-[length:var(--ds-text-h4)] font-semibold text-(--ds-ink-primary) leading-snug mt-1 mb-0">
-            {block.content}
-          </h4>
-        );
       default:
         return (
           <h4 className="ds-font-serif text-[length:var(--ds-text-h4)] font-semibold text-(--ds-ink-primary) leading-snug mt-1 mb-0">
@@ -139,33 +194,38 @@ function ArticleTitleBlock({ block }: { block: TitleBlockType }) {
   };
 
   return <BlockBorderFrame border={block.border}>{renderHeading()}</BlockBorderFrame>;
-}
+});
 
-function ArticleParagraphBlock({ block }: { block: ParagraphBlockType }) {
+const ArticleParagraphBlock = memo(function ArticleParagraphBlock({
+  block,
+}: {
+  block: ParagraphBlockType;
+}) {
   return (
     <BlockBorderFrame border={block.border}>
       <div className="flex flex-col gap-3">
         <ReactMarkdown
-          remarkPlugins={[remarkGfm, remarkMath]}
-          rehypePlugins={[rehypeKatex]}
+          remarkPlugins={REMARK_PLUGINS}
+          rehypePlugins={REHYPE_PLUGINS}
           components={MARKDOWN_PARAGRAPH_COMPONENTS}
         >
-          {block.content}
+          {typeof block.content === "string" ? block.content : ""}
         </ReactMarkdown>
       </div>
     </BlockBorderFrame>
   );
-}
+});
 
-function ArticleListBlock({ block }: { block: ListBlockType }) {
-  const listItems = block.items.map((item, idx) => (
+const ArticleListBlock = memo(function ArticleListBlock({ block }: { block: ListBlockType }) {
+  const safeItems = Array.isArray(block.items) ? block.items : [];
+  const listItems = safeItems.map((item, idx) => (
     <li key={idx} className="leading-[1.68]">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath]}
-        rehypePlugins={[rehypeKatex]}
+        remarkPlugins={REMARK_PLUGINS}
+        rehypePlugins={REHYPE_PLUGINS}
         components={MARKDOWN_LIST_ITEM_COMPONENTS}
       >
-        {item}
+        {typeof item === "string" ? item : ""}
       </ReactMarkdown>
     </li>
   ));
@@ -190,29 +250,41 @@ function ArticleListBlock({ block }: { block: ListBlockType }) {
       </div>
     </BlockBorderFrame>
   );
-}
+});
 
-function ArticleCodeBlock({ block }: { block: CodeBlockType }) {
+const ArticleCodeBlock = memo(function ArticleCodeBlock({ block }: { block: CodeBlockType }) {
   return (
     <BlockBorderFrame border={block.border}>
-      <CodeBlock
-        language={block.language}
-        code={block.content}
-        surface="paper"
-      />
+      <Suspense fallback={<Skeleton variant="block" className="h-28!" />}>
+        <LazyCodeBlock
+          language={block.language || "text"}
+          code={typeof block.content === "string" ? block.content : ""}
+          surface="paper"
+        />
+      </Suspense>
     </BlockBorderFrame>
   );
-}
+});
 
-function ArticleFormulaBlock({ block }: { block: FormulaBlockType }) {
+const ArticleFormulaBlock = memo(function ArticleFormulaBlock({
+  block,
+}: {
+  block: FormulaBlockType;
+}) {
   const mathRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (mathRef.current) {
-      katex.render(block.content, mathRef.current, {
+    const el = mathRef.current;
+    if (!el) return;
+    try {
+      katex.render(typeof block.content === "string" ? block.content : "", el, {
         displayMode: true,
         throwOnError: false,
+        maxSize: 10,
+        maxExpand: 1000,
       });
+    } catch {
+      el.textContent = block.content;
     }
   }, [block.content]);
 
@@ -223,7 +295,7 @@ function ArticleFormulaBlock({ block }: { block: FormulaBlockType }) {
       </div>
     </BlockBorderFrame>
   );
-}
+});
 
 const IMAGE_SIZE_CLASSES: Record<NonNullable<ImageBlockType["size"]>, string> = {
   sm: "max-w-[140px]",
@@ -232,7 +304,7 @@ const IMAGE_SIZE_CLASSES: Record<NonNullable<ImageBlockType["size"]>, string> = 
   xl: "max-w-[560px]",
 };
 
-function ArticleImageBlock({
+const ArticleImageBlock = memo(function ArticleImageBlock({
   block,
   imagePreviewUrls,
 }: {
@@ -240,10 +312,12 @@ function ArticleImageBlock({
   imagePreviewUrls?: Record<string, string>;
 }) {
   const firebaseAppContext = useContext(FirebaseAppContext);
-  const trimmedUrl = block.url.trim();
-  const previewOverrideUrl = trimmedUrl ? (imagePreviewUrls?.[trimmedUrl] ?? null) : null;
+  const trimmedUrl = typeof block.url === "string" ? block.url.trim() : "";
+  const previewOverrideUrl = getPreviewOverride(imagePreviewUrls, trimmedUrl);
   const directUrl = previewOverrideUrl ?? (isDirectImageUrl(trimmedUrl) ? trimmedUrl : null);
-  const imgPath = directUrl ?? (trimmedUrl ? `/proj_img/${block.projectId}/article/${trimmedUrl}` : "");
+  const validStorageFile = Boolean(trimmedUrl && isSafeStorageFilename(trimmedUrl));
+  const imgPath =
+    directUrl ?? (validStorageFile ? `proj_img/${block.projectId}/article/${trimmedUrl}` : "");
 
   const [loadedState, setLoadedState] = useState<{
     path: string;
@@ -286,7 +360,7 @@ function ArticleImageBlock({
     imgStatus?.url === resolvedUrl &&
     imgStatus.status === "error";
   const isLoading = isResolvingUrl || isImageDownloading;
-  const widthClass = block.size ? IMAGE_SIZE_CLASSES[block.size] : "w-full";
+  const widthClass = block.size ? `w-full ${IMAGE_SIZE_CLASSES[block.size]}` : "w-full";
 
   return (
     <BlockBorderFrame border={block.border}>
@@ -302,14 +376,15 @@ function ArticleImageBlock({
         {resolvedUrl && !hasImageError ? (
           <img
             src={resolvedUrl}
-            alt={block.caption || block.url}
+            alt={block.caption || "Article figure"}
             loading="lazy"
+            decoding="async"
             onLoad={() => setImgStatus({ url: resolvedUrl, status: "loaded" })}
             onError={() => setImgStatus({ url: resolvedUrl, status: "error" })}
             className={
               isImageDownloading
                 ? "absolute inset-0 w-full h-full object-contain opacity-0 pointer-events-none"
-                : `w-full ${widthClass} h-auto rounded-[var(--ds-radius-xs)] border border-(--ds-border-subtle) object-contain block`
+                : `${widthClass} h-auto rounded-[var(--ds-radius-xs)] border border-(--ds-border-subtle) object-contain block`
             }
           />
         ) : !isLoading ? (
@@ -326,18 +401,22 @@ function ArticleImageBlock({
       </figure>
     </BlockBorderFrame>
   );
-}
+});
 
-function ArticleTableBlock({ block }: { block: TableBlockType }) {
-  const columns: TableColumn[] = block.headers.map((header, idx) => ({
+const ArticleTableBlock = memo(function ArticleTableBlock({ block }: { block: TableBlockType }) {
+  const safeHeaders = Array.isArray(block.headers) ? block.headers : [];
+  const safeContent = Array.isArray(block.content) ? block.content : [];
+
+  const columns: TableColumn[] = safeHeaders.map((header, idx) => ({
     key: `col_${idx}`,
     header,
   }));
 
-  const rows = block.content.map((row) => {
+  const rows = safeContent.map((row) => {
+    const cells = Array.isArray(row?.cells) ? row.cells : [];
     const record: Record<string, string> = {};
-    block.headers.forEach((_, idx) => {
-      record[`col_${idx}`] = row.cells[idx] ?? "";
+    safeHeaders.forEach((_, idx) => {
+      record[`col_${idx}`] = cells[idx] ?? "";
     });
     return record;
   });
@@ -352,18 +431,20 @@ function ArticleTableBlock({ block }: { block: TableBlockType }) {
       />
     </BlockBorderFrame>
   );
-}
+});
 
 export interface ArticleBlockRendererProps {
+  /** Structured Firestore article block payload. */
   block: ArticleBlockType;
-  /** Editor-only local preview URL overrides (e.g. staged blob: URLs) keyed by block.url. */
+  /** Editor-only local preview URL overrides (e.g. staged `blob:` URLs) keyed by `block.url`. */
   imagePreviewUrls?: Record<string, string>;
 }
 
 /**
  * Renders an editorial Firestore project article block using v10 archival newsprint typography.
+ * Defensively guards malformed block shapes and lazy-loads `CodeBlock` to keep Prism out of the main chunk.
  */
-export function ArticleBlockRenderer({
+export const ArticleBlockRenderer = memo(function ArticleBlockRenderer({
   block,
   imagePreviewUrls,
 }: ArticleBlockRendererProps) {
@@ -385,4 +466,4 @@ export function ArticleBlockRenderer({
     default:
       return null;
   }
-}
+});

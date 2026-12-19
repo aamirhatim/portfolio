@@ -1,25 +1,26 @@
-import { ButtonHTMLAttributes, ReactNode } from "react";
+import { ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
 import { Loader2 } from "lucide-react";
 import { getSurfaceGrainProps, GrainLevel } from "../../tokens/grain";
-
 import { BUTTON_VARIANT_CLASSES, ButtonVariant } from "./buttonVariants";
 
 export type { ButtonVariant };
 export type ButtonSize = "sm" | "md" | "lg";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** Visual style variant. Defaults to 'primary'. */
+  /** Visual style variant. Defaults to `"primary"`. */
   variant?: ButtonVariant;
-  /** Size scale using min-height so zoomed text never clips. Defaults to 'md'. */
+  /** Size scale using min-height so zoomed text never clips. Defaults to `"md"`. */
   size?: ButtonSize;
-  /** Optional surface grain intensity. Defaults to 'off'. */
+  /** Optional surface grain intensity. Defaults to `"off"`. */
   grain?: GrainLevel;
   /** Optional icon rendered before button text. */
   leadingIcon?: ReactNode;
   /** Optional icon rendered after button text. */
   trailingIcon?: ReactNode;
-  /** Shows a spinner and disables activation while preserving focusability via aria-disabled. */
+  /** Shows a spinner and blocks activation while preserving focusability via `aria-disabled`. */
   isLoading?: boolean;
+  /** Optional forwarded button ref (React 19). */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -43,6 +44,7 @@ export function Button({
   className = "",
   onClick,
   children,
+  ref,
   ...rest
 }: ButtonProps) {
   const { className: grainClass, ...grainAttrs } = getSurfaceGrainProps(
@@ -50,24 +52,25 @@ export function Button({
     variant === "primary" ? "accent" : "surface"
   );
 
-  const handleClick: React.MouseEventHandler<HTMLButtonElement> = (e) => {
+  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     if (isLoading) {
-      e.preventDefault();
+      event.preventDefault();
       return;
     }
-    onClick?.(e);
+    onClick?.(event);
   };
 
   return (
     <button
+      {...rest}
+      {...grainAttrs}
+      ref={ref}
       type={type}
       disabled={disabled}
-      aria-disabled={isLoading ? "true" : undefined}
+      aria-disabled={isLoading || disabled ? "true" : undefined}
       aria-busy={isLoading ? "true" : undefined}
       onClick={handleClick}
-      {...grainAttrs}
-      className={`inline-flex items-center justify-center font-medium tracking-tight rounded-[var(--ds-radius-sm)] transition-colors duration-150 select-none cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed active:translate-y-px ${BUTTON_VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${grainClass} ${className}`}
-      {...rest}
+      className={`inline-flex items-center justify-center font-medium tracking-tight rounded-[var(--ds-radius-sm)] transition-colors duration-150 select-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:opacity-65 aria-disabled:cursor-progress active:translate-y-px motion-reduce:active:translate-y-0 ${BUTTON_VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${grainClass} ${className}`}
     >
       {isLoading ? (
         <Loader2 size={15} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />

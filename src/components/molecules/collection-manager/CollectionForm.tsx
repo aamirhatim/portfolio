@@ -1,4 +1,4 @@
-import { FormEvent } from "react";
+import { FormEvent, useEffect, useRef } from "react";
 import {
   Badge,
   Button,
@@ -14,6 +14,7 @@ import { ArrayInputField } from "./ArrayInputField";
 
 /**
  * Dynamic field schema configuration for a Firestore collection document.
+ * Default `required` is `true` for `string`, `textarea`, and `select`, and `false` for `number`, `boolean`, and `array`.
  */
 export interface FieldConfig {
   /** Key name in the Firestore document (supports one level of dot notation). */
@@ -21,7 +22,7 @@ export interface FieldConfig {
   /** Human-readable label shown in the form. */
   label: string;
   /** Input control type rendered for this field. */
-  type: "string" | "number" | "boolean" | "array" | "textarea" | "select";
+  type: "string" | "number" | "boolean" | "array" | "textarea" | "select" | "url";
   /** Whether the field must be provided before submitting. */
   required?: boolean;
   /** Allowed choices for `'select'` fields. */
@@ -43,6 +44,7 @@ export interface CollectionFormProps {
 
 /**
  * Dynamic schema-driven editorial form for creating and editing Firestore documents.
+ * Supports `Cmd/Ctrl+S` quick save and moves focus to the form heading on open.
  */
 export function CollectionForm({
   currentDocId,
@@ -54,10 +56,42 @@ export function CollectionForm({
   onCancel,
   onFieldChange,
 }: CollectionFormProps) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+  }, [currentDocId]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        if (!isSaving) {
+          formRef.current?.requestSubmit();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isSaving]);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (isSaving) {
+      event.preventDefault();
+      return;
+    }
+    onSave(event);
+  };
+
   return (
     <div className="rounded-[var(--ds-radius-md)] border border-(--ds-border-subtle) bg-(--ds-bg-subtle)/30 p-5 sm:p-6 flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="ds-font-serif text-xl sm:text-2xl font-semibold tracking-tight text-(--ds-ink-primary) m-0">
+        <h3
+          ref={headingRef}
+          tabIndex={-1}
+          className="ds-font-serif text-xl sm:text-2xl font-semibold tracking-tight text-(--ds-ink-primary) m-0 focus:outline-none"
+        >
           {currentDocId ? "Edit Document" : "New Document"}
         </h3>
         {currentDocId && (
@@ -75,7 +109,7 @@ export function CollectionForm({
         </Callout>
       )}
 
-      <form onSubmit={onSave} className="flex flex-col gap-4">
+      <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-4">
         {fields.map((field) => {
           const rawValue = getFieldValue(formData, field.name);
 
@@ -127,17 +161,21 @@ export function CollectionForm({
           }
 
           if (field.type === "select") {
-            const selectOptions = (field.options ?? []).map((opt) => ({
-              value: opt,
-              label: opt,
-            }));
+            const currentVal = typeof rawValue === "string" ? rawValue : "";
+            const baseOptions = field.options ?? [];
+            const hasUnknownValue = Boolean(currentVal) && !baseOptions.includes(currentVal);
+            const selectOptions = [
+              ...(hasUnknownValue ? [{ value: currentVal, label: `${currentVal} (current)` }] : []),
+              ...baseOptions.map((opt) => ({ value: opt, label: opt })),
+            ];
+
             return (
               <Select
                 key={field.name}
                 label={field.label}
                 hint={field.hint}
                 options={selectOptions}
-                value={(rawValue as string) || (field.options?.[0] ?? "")}
+                value={currentVal || (baseOptions[0] ?? "")}
                 onChange={(event) => onFieldChange(field.name, event.target.value, field.type)}
                 required={field.required ?? true}
                 disabled={isSaving}
@@ -148,10 +186,14 @@ export function CollectionForm({
           return (
             <Input
               key={field.name}
-              type={field.type === "number" ? "number" : "text"}
+              type={
+                field.type === "number" ? "number" : field.type === "url" ? "url" : "text"
+              }
               label={field.label}
               hint={field.hint}
-              value={(rawValue as string | number | undefined) ?? (field.type === "number" ? 0 : "")}
+              value={
+                (rawValue as string | number | undefined) ?? (field.type === "number" ? "" : "")
+              }
               onChange={(event) => onFieldChange(field.name, event.target.value, field.type)}
               required={field.required ?? field.type !== "number"}
               disabled={isSaving}

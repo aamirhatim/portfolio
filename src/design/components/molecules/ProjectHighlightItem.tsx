@@ -42,17 +42,17 @@ export function ProjectHighlightItem({
   const indexColorClass =
     surface === "accent"
       ? active
-        ? "text-(--ds-raw-bg-surface-light)"
-        : "text-(--ds-raw-bg-surface-light)/75 group-hover:text-(--ds-raw-bg-surface-light) group-focus-visible:text-(--ds-raw-bg-surface-light)"
+        ? "text-(--ds-on-accent-ink)"
+        : "text-(--ds-on-accent-muted) group-hover:text-(--ds-on-accent-ink) group-focus-visible:text-(--ds-on-accent-ink)"
       : active
         ? "text-(--ds-accent-text)"
         : "text-(--ds-ink-muted) group-hover:text-(--ds-accent-text) group-focus-visible:text-(--ds-accent-text)";
 
   const titleColorClass =
-    surface === "accent" ? "text-(--ds-raw-bg-surface-light)" : "text-(--ds-ink-primary)";
+    surface === "accent" ? "text-(--ds-on-accent-ink)" : "text-(--ds-ink-primary)";
 
   const subtitleColorClass =
-    surface === "accent" ? "text-(--ds-raw-bg-surface-light)/90" : "text-(--ds-ink-secondary)";
+    surface === "accent" ? "text-(--ds-on-accent-muted)" : "text-(--ds-ink-secondary)";
 
   const sharedClasses = `ds-project-highlight group flex items-center gap-4 sm:gap-6 w-full text-left no-underline cursor-pointer bg-transparent border-0 p-0 rounded-[var(--ds-radius-xs)] ${PROJECT_HIGHLIGHT_ROW_HEIGHT} ${className}`;
 
@@ -136,10 +136,10 @@ export function ProjectHighlightItemSkeleton({
       className={`flex items-center gap-4 sm:gap-6 w-full ${PROJECT_HIGHLIGHT_ROW_HEIGHT} ${className}`}
     >
       <div className="w-[3.25rem] sm:w-[4rem] shrink-0 flex items-center">
-        <Skeleton surface={surface} variant="block" className="!h-10 sm:!h-12 !w-10 sm:!w-12" />
+        <Skeleton surface={surface} variant="block" className="h-10! sm:h-12! w-10! sm:w-12!" />
       </div>
       <div className="flex-1 min-w-0 flex items-center">
-        <Skeleton surface={surface} variant="text" className="!h-7 sm:!h-8" style={{ width: titleWidth }} />
+        <Skeleton surface={surface} variant="text" className="h-7! sm:h-8!" style={{ width: titleWidth }} />
       </div>
     </div>
   );

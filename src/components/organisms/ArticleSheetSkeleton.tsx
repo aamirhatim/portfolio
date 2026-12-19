@@ -16,7 +16,13 @@ export function ArticleBodySkeleton({
   className = "",
 }: ArticleBodySkeletonProps) {
   return (
-    <div aria-busy="true" aria-hidden="true" className={`flex flex-col gap-5 py-1 ${className}`}>
+    <div
+      role="status"
+      aria-label="Loading article content"
+      aria-busy="true"
+      className={`flex flex-col gap-5 py-1 ${className}`}
+    >
+      <div aria-hidden="true" className="flex flex-col gap-5">
       {/* Intro paragraph lines */}
       <div className="flex flex-col gap-2.5">
         <Skeleton variant="text" className="!w-full" />
@@ -42,6 +48,7 @@ export function ArticleBodySkeleton({
         <Skeleton variant="text" className="!w-1/3 !h-3.5" />
         <Skeleton variant="text" className="!w-full" />
         <Skeleton variant="text" className="!w-5/6" />
+      </div>
       </div>
     </div>
   );
@@ -73,7 +80,12 @@ export function ArticleSheetSkeleton({
       padding="editorial"
       className={className}
     >
-      <div aria-hidden="true" className="mx-auto w-full max-w-[65ch] flex flex-col gap-6">
+      <div
+        role="status"
+        aria-label="Loading project article"
+        className="mx-auto w-full ds-prose-width"
+      >
+        <div aria-hidden="true" className="flex flex-col gap-6">
         {showHeader && (
           <header className="flex flex-col gap-4">
             <div className="py-2 border-t-2 border-b border-(--ds-border-ink) flex items-center justify-between gap-2">
@@ -119,6 +131,7 @@ export function ArticleSheetSkeleton({
             </div>
           </footer>
         )}
+        </div>
       </div>
     </PaperSheet>
   );

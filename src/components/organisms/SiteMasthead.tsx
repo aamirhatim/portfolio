@@ -42,7 +42,7 @@ export function SiteMasthead({
 
   useEffect(() => {
     let active = true;
-    loadImgIntoCache(firebaseAppContext, "/aboutme.jpg")
+    loadImgIntoCache(firebaseAppContext, "aboutme.jpg")
       .then((url) => {
         if (active && url) {
           setPortraitSrc(url);
@@ -57,10 +57,9 @@ export function SiteMasthead({
     };
   }, [firebaseAppContext]);
 
-  // Pre-warm all top-level route caches once idle so first-visit transitions animate real content
+  // Pre-warm shared route caches once idle (one projects fetch serves both `/` and `/projects`)
   useEffect(() => {
     const warmAll = () => {
-      prefetchRouteData(firebaseAppContext, "/");
       for (const link of INTERNAL_LINKS) {
         prefetchRouteData(firebaseAppContext, link.href);
       }
@@ -71,7 +70,10 @@ export function SiteMasthead({
       cancelIdleCallback?: (id: number) => void;
     };
 
-    if (typeof win.requestIdleCallback === "function" && typeof win.cancelIdleCallback === "function") {
+    if (
+      typeof win.requestIdleCallback === "function" &&
+      typeof win.cancelIdleCallback === "function"
+    ) {
       const idleId = win.requestIdleCallback(warmAll, { timeout: 1000 });
       return () => win.cancelIdleCallback?.(idleId);
     }
@@ -83,7 +85,7 @@ export function SiteMasthead({
   return (
     <div className="inline-flex flex-col items-start gap-12 sm:gap-16 max-w-full">
       <div className="flex flex-col items-start gap-3 sm:gap-4 w-full">
-        <p className="ds-font-mono text-[11px] uppercase tracking-[0.14em] leading-none text-(--ds-raw-bg-surface-light) m-0 mb-3 sm:mb-4">
+        <p className="ds-font-mono text-[11px] uppercase tracking-[0.14em] leading-none text-(--ds-on-accent-ink) m-0 mb-3 sm:mb-4">
           R&amp;D Engineer &amp; System Architect
         </p>
 
@@ -95,15 +97,17 @@ export function SiteMasthead({
           onClick={(event) => onNavigate(event, "/")}
           onPointerEnter={() => prefetchRouteData(firebaseAppContext, "/")}
           onFocus={() => prefetchRouteData(firebaseAppContext, "/")}
-          className="group/masthead inline-block no-underline rounded-[var(--ds-radius-xs)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ds-raw-bg-surface-light)"
+          className="group/masthead inline-block no-underline rounded-[var(--ds-radius-xs)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ds-on-accent-ink)"
         >
-          <h1 className="ds-font-serif text-[clamp(3.25rem,2.1rem+4.6vw,6.25rem)] font-semibold text-(--ds-raw-bg-surface-light) m-0 leading-[0.76] tracking-tight flex flex-col items-start">
+          <h1 className="ds-font-serif text-[clamp(3.25rem,2.1rem+4.6vw,6.25rem)] font-semibold text-(--ds-on-accent-ink) m-0 leading-[0.76] tracking-tight flex flex-col items-start">
             <span className="relative z-20">Aamir</span>
             <span className="inline-flex items-baseline gap-[0.12em]">
-              <span className="relative z-10 inline-flex items-center shrink-0 translate-y-[0.04em]">
+              <span
+                aria-hidden="true"
+                className="relative z-10 inline-flex items-center shrink-0 translate-y-[0.04em]"
+              >
                 <LogoCircleMark
                   sizeClassName="h-[0.66em] w-[0.66em]"
-                  label="Aamir Husain logo"
                   className={isAbout ? "z-0" : "z-10"}
                 />
                 <span
@@ -113,9 +117,10 @@ export function SiteMasthead({
                 >
                   <img
                     src={portraitSrc}
-                    alt="Aamir Husain"
+                    alt=""
+                    width={160}
+                    height={160}
                     className="w-full h-full object-cover scale-[3.6] origin-[51%_20%] block"
-                    decoding="async"
                     fetchPriority="high"
                   />
                 </span>
@@ -125,7 +130,7 @@ export function SiteMasthead({
           </h1>
         </a>
 
-        <p className="relative z-20 ds-font-sans text-sm sm:text-[0.9375rem] font-medium tracking-[0.14em] text-(--ds-raw-bg-surface-light) m-0 mt-1.5 sm:mt-2 w-full flex items-center justify-between gap-2">
+        <p className="relative z-20 ds-font-sans text-sm sm:text-[0.9375rem] font-medium tracking-[0.14em] text-(--ds-on-accent-ink) m-0 mt-1.5 sm:mt-2 w-full flex items-center justify-between gap-2">
           <span className="whitespace-nowrap">Robotics</span>
           <span className="whitespace-nowrap">Prototyping</span>
           <span className="whitespace-nowrap">Applied AI</span>

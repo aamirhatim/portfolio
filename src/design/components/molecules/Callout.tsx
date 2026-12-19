@@ -21,41 +21,36 @@ export interface CalloutProps {
 
 const VARIANT_CONFIG: Record<
   CalloutVariant,
-  { container: string; iconColor: string; label: string; Icon: typeof Info }
+  { container: string; iconColor: string; Icon: typeof Info }
 > = {
   editorial: {
     container:
       "bg-(--ds-bg-surface) border-(--ds-border-subtle) border-l-(--ds-accent-solid)",
     iconColor: "text-(--ds-accent-text)",
-    label: "Editor's Note",
     Icon: Bookmark,
   },
   info: {
     container:
       "bg-(--ds-status-info-soft) border-(--ds-status-info)/40 border-l-(--ds-status-info)",
     iconColor: "text-(--ds-status-info-text)",
-    label: "Info",
     Icon: Info,
   },
   success: {
     container:
       "bg-(--ds-status-success-soft) border-(--ds-status-success)/40 border-l-(--ds-status-success)",
     iconColor: "text-(--ds-status-success-text)",
-    label: "Verified",
     Icon: CheckCircle2,
   },
   warning: {
     container:
       "bg-(--ds-status-warning-soft) border-(--ds-status-warning)/40 border-l-(--ds-status-warning)",
     iconColor: "text-(--ds-status-warning-text)",
-    label: "Notice",
     Icon: AlertTriangle,
   },
   error: {
     container:
       "bg-(--ds-status-error-soft) border-(--ds-status-error)/40 border-l-(--ds-status-error)",
     iconColor: "text-(--ds-status-error-text)",
-    label: "Alert",
     Icon: OctagonAlert,
   },
 };

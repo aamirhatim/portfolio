@@ -1,13 +1,17 @@
-import { InputHTMLAttributes, useId } from "react";
+import { InputHTMLAttributes, Ref, useId } from "react";
 
 export interface CheckboxProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
+  /** Visible checkbox label. */
   label: string;
+  /** Optional supporting text linked via `aria-describedby`. */
   description?: string;
+  /** Optional forwarded input ref (React 19). */
+  ref?: Ref<HTMLInputElement>;
 }
 
 /**
- * Native accessible checkbox styled via CSS accent-color with progressive fallback.
+ * Native accessible checkbox styled via CSS `accent-color` with progressive fallback.
  */
 export function Checkbox({
   label,
@@ -15,6 +19,7 @@ export function Checkbox({
   id,
   disabled,
   className = "",
+  ref,
   ...rest
 }: CheckboxProps) {
   const generatedId = useId();
@@ -22,30 +27,31 @@ export function Checkbox({
   const descId = description ? `${checkboxId}-desc` : undefined;
 
   return (
-    <div className="flex items-start gap-2.5">
+    <label
+      htmlFor={checkboxId}
+      className={`flex items-start gap-2.5 select-none ${
+        disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+      }`}
+    >
       <input
+        {...rest}
+        ref={ref}
         id={checkboxId}
         type="checkbox"
         disabled={disabled}
         aria-describedby={descId}
-        className={`ds-checkbox-native mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-(--ds-accent-solid) disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
-        {...rest}
+        className={`ds-checkbox-native mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-(--ds-accent-solid) disabled:cursor-not-allowed ${className}`}
       />
-      <div className="flex flex-col gap-0.5">
-        <label
-          htmlFor={checkboxId}
-          className={`text-sm font-medium text-(--ds-ink-primary) leading-snug ${
-            disabled ? "opacity-55 cursor-not-allowed" : "cursor-pointer"
-          }`}
-        >
+      <span className="flex flex-col gap-0.5">
+        <span className="text-sm font-medium text-(--ds-ink-primary) leading-snug">
           {label}
-        </label>
+        </span>
         {description && (
-          <p id={descId} className="text-xs text-(--ds-ink-muted) m-0">
+          <span id={descId} className="text-xs text-(--ds-ink-muted)">
             {description}
-          </p>
+          </span>
         )}
-      </div>
-    </div>
+      </span>
+    </label>
   );
 }

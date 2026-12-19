@@ -28,9 +28,9 @@ export function EducationCredentialRow({
       </div>
 
       <div className="min-w-0">
-        <h4 className="ds-font-serif text-[1.1rem] sm:text-[1.175rem] font-semibold leading-snug tracking-tight text-(--ds-ink-primary)">
+        <h3 className="ds-font-serif text-[1.1rem] sm:text-[1.175rem] font-semibold leading-snug tracking-tight text-(--ds-ink-primary)">
           {education.degree.long} · {education.field}
-        </h4>
+        </h3>
         <p className="mt-0.5 ds-font-sans text-sm text-(--ds-ink-secondary)">
           {education.school}
         </p>

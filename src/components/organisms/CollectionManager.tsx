@@ -1,10 +1,9 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ListChevronsDownUp,
   ListChevronsUpDown,
   Plus,
-  Search,
-  X,
+  RefreshCw,
 } from "lucide-react";
 import { useFirebaseAppContext } from "../../context/firebaseAppContext";
 import { FirestoreDocType } from "../../data/datatypes";
@@ -13,7 +12,6 @@ import {
   Callout,
   ConfirmDialog,
   IconButton,
-  Input,
   Skeleton,
 } from "../../design/components";
 import { createDocument, deleteDocument, updateDocument } from "../../lib/adminLib";
@@ -21,6 +19,7 @@ import { getFieldValue, setFieldValue } from "../../lib/fieldUtils";
 import { getDocumentsFromCollection } from "../../lib/firestoreLib";
 import { invalidateQueriesByPrefix, invalidateQuery } from "../../lib/hooks/useCachedQuery";
 import { QUERY_KEYS } from "../../lib/portfolioQueries";
+import { SearchInput } from "../molecules/SearchInput";
 import { CollectionForm, FieldConfig } from "../molecules/collection-manager/CollectionForm";
 import { CollectionListItem } from "../molecules/collection-manager/CollectionListItem";
 
@@ -33,6 +32,8 @@ export interface CollectionManagerProps {
   showDetails?: boolean;
   enableSearch?: boolean;
   sortDocs?: (a: FirestoreDocType, b: FirestoreDocType) => number;
+  /** Reports whether an edit form currently has unsaved changes to parent tab guards. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 function invalidateCacheForCollection(collectionName: string, docId?: string | null): void {
@@ -60,9 +61,23 @@ function invalidateCacheForCollection(collectionName: string, docId?: string | n
   }
 }
 
+function extractSearchText(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    return String(value).toLowerCase();
+  }
+  if (Array.isArray(value)) {
+    return value.map(extractSearchText).join(" ");
+  }
+  if (typeof value === "object") {
+    return Object.values(value).map(extractSearchText).join(" ");
+  }
+  return "";
+}
+
 /**
- * Schema-driven Firestore collection manager with search, sorting, accessible delete confirmation,
- * and automatic SPA query-cache invalidation on writes.
+ * Schema-driven Firestore collection manager with value-only search index, local state updates
+ * after writes, dirty-state cancel guard, and automatic SPA cache invalidation.
  */
 export function CollectionManager({
   collectionName,
@@ -71,63 +86,99 @@ export function CollectionManager({
   showDetails = true,
   enableSearch = false,
   sortDocs,
+  onDirtyChange,
 }: CollectionManagerProps) {
   const firebaseApp = useFirebaseAppContext();
   const [documents, setDocuments] = useState<FirestoreDocType[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<{ title: string; message: string } | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [currentDocId, setCurrentDocId] = useState<string | null>(null);
   const [formData, setFormData] = useState<Record<string, unknown>>({});
+  const [isDirty, setIsDirty] = useState(false);
+  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
 
   const [expandedDocs, setExpandedDocs] = useState<Record<string, boolean>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const [pendingDelete, setPendingDelete] = useState<{ id: string; label: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const noticeTimerRef = useRef<number | undefined>(undefined);
 
-  const refreshDocs = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    const docs = await getDocumentsFromCollection(firebaseApp, collectionName);
-    if (docs) {
-      setDocuments(docs);
-    } else {
-      setLoadError(`Failed to load documents from "${collectionName}".`);
+  useEffect(() => {
+    onDirtyChange?.(isEditing && isDirty);
+  }, [isDirty, isEditing, onDirtyChange]);
+
+  useEffect(() => {
+    return () => {
+      onDirtyChange?.(false);
+      if (noticeTimerRef.current !== undefined) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
+    };
+  }, [onDirtyChange]);
+
+  const showNotice = useCallback((message: string) => {
+    setStatusNotice(message);
+    if (noticeTimerRef.current !== undefined) {
+      window.clearTimeout(noticeTimerRef.current);
     }
-    setLoading(false);
-  }, [collectionName, firebaseApp]);
+    noticeTimerRef.current = window.setTimeout(() => {
+      noticeTimerRef.current = undefined;
+      setStatusNotice(null);
+    }, 3000);
+  }, []);
 
   useEffect(() => {
     let active = true;
-    getDocumentsFromCollection(firebaseApp, collectionName).then((docs) => {
-      if (!active) return;
-      if (docs) {
+
+    getDocumentsFromCollection(firebaseApp, collectionName)
+      .then((docs) => {
+        if (!active) return;
         setDocuments(docs);
-      } else {
-        setLoadError(`Failed to load documents from "${collectionName}".`);
-      }
-      setLoading(false);
-    });
+        setActionError(null);
+      })
+      .catch((error) => {
+        console.error(`Error loading "${collectionName}":`, error);
+        if (active) {
+          setActionError({
+            title: "Could not load documents",
+            message: `Failed to load documents from "${collectionName}".`,
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
     return () => {
       active = false;
     };
-  }, [collectionName, firebaseApp]);
+  }, [collectionName, firebaseApp, refreshTrigger]);
 
   const sortedDocuments = useMemo(() => {
     if (!sortDocs) return documents;
     return [...documents].sort(sortDocs);
   }, [documents, sortDocs]);
 
+  // Precompute lowercase value-only search index so keystrokes avoid JSON.stringify
+  const searchIndex = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const doc of sortedDocuments) {
+      map.set(doc.id, `${doc.id.toLowerCase()} ${extractSearchText(doc.data)}`);
+    }
+    return map;
+  }, [sortedDocuments]);
+
   const filteredDocuments = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return sortedDocuments;
-    return sortedDocuments.filter((doc) =>
-      JSON.stringify(doc.data).toLowerCase().includes(query)
-    );
-  }, [sortedDocuments, searchQuery]);
+    return sortedDocuments.filter((doc) => (searchIndex.get(doc.id) ?? "").includes(query));
+  }, [searchIndex, searchQuery, sortedDocuments]);
 
   const summaryField = useMemo(
     () =>
@@ -147,6 +198,12 @@ export function CollectionManager({
     [summaryField]
   );
 
+  const handleRefresh = () => {
+    setLoading(true);
+    setActionError(null);
+    setRefreshTrigger((prev) => prev + 1);
+  };
+
   const handleAddNew = () => {
     let defaultData: Record<string, unknown> = {};
     for (const field of fields) {
@@ -160,6 +217,7 @@ export function CollectionManager({
     setSaveError(null);
     setFormData(defaultData);
     setCurrentDocId(null);
+    setIsDirty(false);
     setIsEditing(true);
   };
 
@@ -167,20 +225,38 @@ export function CollectionManager({
     setSaveError(null);
     setFormData(doc.data);
     setCurrentDocId(doc.id);
+    setIsDirty(false);
     setIsEditing(true);
+  };
+
+  const handleRequestCancel = () => {
+    if (isDirty) {
+      setConfirmDiscardOpen(true);
+      return;
+    }
+    setSaveError(null);
+    setIsDirty(false);
+    setIsEditing(false);
   };
 
   const handleConfirmDelete = async () => {
     if (!pendingDelete) return;
     setIsDeleting(true);
+    setActionError(null);
     try {
       await deleteDocument(firebaseApp, collectionName, pendingDelete.id);
       invalidateCacheForCollection(collectionName, pendingDelete.id);
+      const deletedId = pendingDelete.id;
+      const deletedLabel = pendingDelete.label;
+      setDocuments((prev) => prev.filter((doc) => doc.id !== deletedId));
       setPendingDelete(null);
-      await refreshDocs();
+      showNotice(`Deleted "${deletedLabel}".`);
     } catch (error) {
       console.error("Delete error:", error);
-      setLoadError("Failed to delete document. Please verify your permissions and try again.");
+      setActionError({
+        title: "Could not delete document",
+        message: "Failed to delete document. Please verify your permissions and try again.",
+      });
       setPendingDelete(null);
     } finally {
       setIsDeleting(false);
@@ -192,15 +268,21 @@ export function CollectionManager({
     setIsSaving(true);
     setSaveError(null);
     try {
-      let targetDocId = currentDocId;
       if (currentDocId) {
         await updateDocument(firebaseApp, collectionName, currentDocId, formData);
+        invalidateCacheForCollection(collectionName, currentDocId);
+        setDocuments((prev) =>
+          prev.map((doc) => (doc.id === currentDocId ? { ...doc, data: formData } : doc))
+        );
+        showNotice("Document updated.");
       } else {
-        targetDocId = await createDocument(firebaseApp, collectionName, formData);
+        const createdId = await createDocument(firebaseApp, collectionName, formData);
+        invalidateCacheForCollection(collectionName, createdId);
+        setDocuments((prev) => [{ id: createdId, data: formData }, ...prev]);
+        showNotice("Document created.");
       }
-      invalidateCacheForCollection(collectionName, targetDocId);
+      setIsDirty(false);
       setIsEditing(false);
-      await refreshDocs();
     } catch (error) {
       console.error("Save error:", error);
       setSaveError("Failed to save document. Please check your permissions and field values.");
@@ -216,25 +298,16 @@ export function CollectionManager({
   ) => {
     let parsedValue = value;
     if (type === "number") {
-      parsedValue = value === "" ? 0 : Number(value);
+      const numeric = value === "" ? 0 : Number(value);
+      parsedValue = Number.isFinite(numeric) ? numeric : 0;
     }
-    if (type === "array") {
-      parsedValue = Array.isArray(value)
-        ? value
-        : typeof value === "string"
-          ? value
-              .split(",")
-              .map((s) => s.trim())
-              .filter((s) => s !== "")
-          : [];
-    }
-
+    setIsDirty(true);
     setFormData((prev) => setFieldValue(prev, fieldName, parsedValue));
   };
 
   const handleExpandAll = () => {
     const next: Record<string, boolean> = {};
-    for (const doc of documents) {
+    for (const doc of filteredDocuments) {
       next[doc.id] = true;
     }
     setExpandedDocs(next);
@@ -246,38 +319,59 @@ export function CollectionManager({
 
   if (loading && !isEditing) {
     return (
-      <div aria-busy="true" className="flex flex-col gap-3">
-        <Skeleton variant="block" className="!h-14" />
-        <Skeleton variant="block" className="!h-14" />
-        <Skeleton variant="block" className="!h-14" />
+      <div role="status" aria-label={`Loading ${collectionName}`} aria-busy="true" className="flex flex-col gap-3">
+        <Skeleton variant="block" className="h-14!" />
+        <Skeleton variant="block" className="h-14!" />
+        <Skeleton variant="block" className="h-14!" />
       </div>
     );
   }
 
   if (isEditing) {
     return (
-      <CollectionForm
-        currentDocId={currentDocId}
-        fields={fields}
-        formData={formData}
-        error={saveError}
-        isSaving={isSaving}
-        onSave={handleSave}
-        onCancel={() => {
-          setSaveError(null);
-          setIsEditing(false);
-        }}
-        onFieldChange={handleFieldChange}
-      />
+      <>
+        <CollectionForm
+          currentDocId={currentDocId}
+          fields={fields}
+          formData={formData}
+          error={saveError}
+          isSaving={isSaving}
+          onSave={handleSave}
+          onCancel={handleRequestCancel}
+          onFieldChange={handleFieldChange}
+        />
+
+        <ConfirmDialog
+          open={confirmDiscardOpen}
+          title="Discard unsaved changes?"
+          eyebrow={collectionName}
+          description="You have unsaved edits in this document. Leaving now will discard them."
+          confirmLabel="Discard"
+          destructive
+          onConfirm={() => {
+            setConfirmDiscardOpen(false);
+            setSaveError(null);
+            setIsDirty(false);
+            setIsEditing(false);
+          }}
+          onCancel={() => setConfirmDiscardOpen(false)}
+        />
+      </>
     );
   }
 
   return (
     <div className="flex flex-col gap-4">
-      {loadError && (
-        <Callout variant="error" title="Load error">
-          {loadError}
+      {actionError && (
+        <Callout variant="error" title={actionError.title}>
+          {actionError.message}
         </Callout>
+      )}
+
+      {statusNotice && (
+        <p role="status" className="ds-font-mono text-xs text-(--ds-status-success-text) m-0">
+          {statusNotice}
+        </p>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -293,7 +387,14 @@ export function CollectionManager({
             </Button>
           )}
 
-          {showDetails && documents.length > 0 && (
+          <IconButton
+            icon={<RefreshCw size={15} />}
+            label={`Refresh ${collectionName}`}
+            variant="secondary"
+            onClick={handleRefresh}
+          />
+
+          {showDetails && filteredDocuments.length > 0 && (
             <>
               <IconButton
                 icon={<ListChevronsUpDown size={16} />}
@@ -309,27 +410,18 @@ export function CollectionManager({
               />
             </>
           )}
+
+          <span className="ds-font-mono text-[11px] uppercase tracking-[0.1em] text-(--ds-ink-muted) ml-1 hidden sm:inline">
+            {filteredDocuments.length} {filteredDocuments.length === 1 ? "item" : "items"}
+          </span>
         </div>
 
         {enableSearch && (
-          <Input
+          <SearchInput
             label="Search documents"
-            hideLabel
-            type="search"
-            placeholder={`Search ${collectionName}...`}
             value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            leadingIcon={<Search size={15} />}
-            containerClassName="flex-1 min-w-[14rem] max-w-sm"
-            trailingSlot={
-              searchQuery ? (
-                <IconButton
-                  icon={<X size={14} />}
-                  label="Clear search"
-                  onClick={() => setSearchQuery("")}
-                />
-              ) : undefined
-            }
+            onChange={setSearchQuery}
+            placeholder={`Search ${collectionName}...`}
           />
         )}
       </div>

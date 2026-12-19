@@ -257,9 +257,10 @@ export function StorybookApp() {
                 Workspace Boundary
               </span>
               <p className="text-xs text-(--ds-ink-secondary) m-0 leading-relaxed">
-                Isolated inside <code className="ds-font-mono">src/design/</code> and{" "}
-                <code className="ds-font-mono">storybook.html</code>. Excluded from
-                production <code className="ds-font-mono">dist/</code> builds.
+                Workbenches live inside <code className="ds-font-mono">src/design/storybook/</code>{" "}
+                and <code className="ds-font-mono">storybook.html</code>; shared tokens and
+                primitives in <code className="ds-font-mono">src/design/components/</code> and{" "}
+                <code className="ds-font-mono">src/design/styles/</code> power production builds.
               </p>
             </div>
           </div>
@@ -281,7 +282,7 @@ export function StorybookApp() {
           id="surfaces"
           index="02"
           title="Surfaces & Paper Texture"
-          subtitle="Layered elevation tones paired with an inline SVG fractal noise overlay that adapts blend mode between light paper and dark e-ink."
+          subtitle="Layered elevation tones paired with an inline SVG fractal noise overlay that swaps grain ink polarity between light paper and dark e-ink."
           agentNote="Canvas (#F3EFE6 / #1C1B19) -> Surface (#FAF7F0 / #242320) -> Subtle (#E9E3D7 / #2D2B27)."
         >
           <DualThemeFrame mode={themeMode}>
@@ -319,7 +320,7 @@ export function StorybookApp() {
           id="experience"
           index="08"
           title="Experience & Credentials Visualization"
-          subtitle="Unified ExperienceDossier organism combining Work Timeline, Patent IP Ledger, and Education Credentials with telemetry summary cards and section filter tabs."
+          subtitle="Unified ExperienceDossier organism combining Work Timeline, Patent IP Ledger, and Education Credentials inside a bottom-flush PaperSheet."
           agentNote="Inspect Paper Sheet layout, role details toggle, track tabs, and geometric skeletons."
         >
           <ExperienceSpecimen themeMode={themeMode} />
@@ -327,7 +328,7 @@ export function StorybookApp() {
 
         <footer className="pt-6 pb-10 border-t border-(--ds-border-subtle) flex flex-wrap items-center justify-between gap-3 ds-font-mono text-xs text-(--ds-ink-muted)">
           <span>PORTFOLIO V10 DESIGN SYSTEM // WORKBENCH</span>
-          <span>LIGHT #F3EFE6 · DARK #1C1B19 · RED #DE473C</span>
+          <span>LIGHT #F3EFE6 · DARK #1C1B19 · RED #C7382E</span>
         </footer>
       </main>
     </div>

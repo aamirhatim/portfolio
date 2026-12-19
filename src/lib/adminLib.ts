@@ -16,27 +16,58 @@ import {
   setDoc,
   updateDoc,
 } from "firebase/firestore";
-import { getStorage, listAll, ref, uploadBytes } from "firebase/storage";
+import { deleteObject, getStorage, listAll, ref, uploadBytes } from "firebase/storage";
 import { ArticleType } from "../data/datatypes";
 import { getDocumentsFromCollection } from "./firestoreLib";
+import { isSafeStorageFilename } from "./urlUtils";
+
+/**
+ * Formats the current local calendar date as `YYYY-MM-DD` (avoids UTC evening day-rollover).
+ */
+export function getLocalDateStamp(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function getFirebaseErrorCode(error: unknown): string | undefined {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = (error as { code?: unknown }).code;
+    return typeof code === "string" ? code : undefined;
+  }
+  return undefined;
+}
+
+export interface AuthActionResult {
+  ok: boolean;
+  error?: string;
+}
 
 // --- Authentication ---
 
 /**
  * Authenticates an admin user using email and password.
+ * Returns a safe, user-facing error message without leaking account enumeration details.
  */
 export async function loginAdmin(
   firebaseApp: FirebaseApp,
   email: string,
   pass: string
-): Promise<boolean> {
+): Promise<AuthActionResult> {
   const auth = getAuth(firebaseApp);
   try {
     await signInWithEmailAndPassword(auth, email, pass);
-    return true;
+    return { ok: true };
   } catch (error) {
-    console.error("Login failed", error);
-    return false;
+    const code = getFirebaseErrorCode(error);
+    if (code === "auth/too-many-requests") {
+      return { ok: false, error: "Too many failed attempts. Please wait and try again." };
+    }
+    if (code === "auth/network-request-failed") {
+      return { ok: false, error: "Network error. Check your connection and try again." };
+    }
+    return { ok: false, error: "Invalid credentials. Please try again." };
   }
 }
 
@@ -51,36 +82,57 @@ export async function logoutAdmin(firebaseApp: FirebaseApp): Promise<void> {
 /**
  * Authenticates an admin user using a Google Sign-In popup.
  */
-export async function loginWithGoogleAdmin(firebaseApp: FirebaseApp): Promise<boolean> {
+export async function loginWithGoogleAdmin(firebaseApp: FirebaseApp): Promise<AuthActionResult> {
   const auth = getAuth(firebaseApp);
   const provider = new GoogleAuthProvider();
   try {
     await signInWithPopup(auth, provider);
-    return true;
+    return { ok: true };
   } catch (error) {
-    console.error("Google login failed", error);
-    return false;
+    const code = getFirebaseErrorCode(error);
+    if (code === "auth/popup-closed-by-user") {
+      return { ok: false, error: "Sign-in popup was closed before completing." };
+    }
+    if (code === "auth/popup-blocked") {
+      return { ok: false, error: "Popup was blocked by your browser. Allow popups and try again." };
+    }
+    if (code === "auth/network-request-failed") {
+      return { ok: false, error: "Network error. Check your connection and try again." };
+    }
+    return { ok: false, error: "Google login failed. Please try again." };
   }
 }
 
+export type AdminCheckResult = "admin" | "denied" | "error";
+
 /**
  * Checks whether a user UID exists in the `admins` allowlist collection.
+ * Distinguishes transient network/service errors from missing allowlist entries so
+ * legitimate admins are never falsely signed out.
  */
-export async function checkIsAdmin(firebaseApp: FirebaseApp, uid: string): Promise<boolean> {
+export async function checkIsAdmin(
+  firebaseApp: FirebaseApp,
+  uid: string
+): Promise<AdminCheckResult> {
   const db = getFirestore(firebaseApp);
   try {
     const adminDoc = await getDoc(doc(db, "admins", uid));
-    return adminDoc.exists();
+    return adminDoc.exists() ? "admin" : "denied";
   } catch (error) {
-    console.error("Error checking admin status:", error);
-    return false;
+    const code = getFirebaseErrorCode(error);
+    if (code === "permission-denied") {
+      return "denied";
+    }
+    console.error("Error verifying admin status:", error);
+    return "error";
   }
 }
 
 // --- Generic Collection CRUD Operations ---
 
 /**
- * Creates a new document in the specified Firestore collection.
+ * Creates a new document in the specified Firestore collection and returns its ID.
+ * Rejects on Firestore/permission errors; callers handle logging and UI messaging.
  */
 export async function createDocument(
   firebaseApp: FirebaseApp,
@@ -88,50 +140,35 @@ export async function createDocument(
   data: object
 ): Promise<string> {
   const db = getFirestore(firebaseApp);
-  try {
-    const docRef = await addDoc(collection(db, collectionName), data);
-    return docRef.id;
-  } catch (error) {
-    console.error("Error creating document:", error);
-    throw error;
-  }
+  const docRef = await addDoc(collection(db, collectionName), data);
+  return docRef.id;
 }
 
 /**
  * Updates an existing document in the specified Firestore collection.
+ * Rejects on Firestore/permission errors; callers handle logging and UI messaging.
  */
 export async function updateDocument(
   firebaseApp: FirebaseApp,
   collectionName: string,
   docId: string,
   data: object
-): Promise<boolean> {
+): Promise<void> {
   const db = getFirestore(firebaseApp);
-  try {
-    await updateDoc(doc(db, collectionName, docId), data);
-    return true;
-  } catch (error) {
-    console.error("Error updating document:", error);
-    throw error;
-  }
+  await updateDoc(doc(db, collectionName, docId), data);
 }
 
 /**
  * Deletes a document from the specified Firestore collection.
+ * Rejects on Firestore/permission errors; callers handle logging and UI messaging.
  */
 export async function deleteDocument(
   firebaseApp: FirebaseApp,
   collectionName: string,
   docId: string
-): Promise<boolean> {
+): Promise<void> {
   const db = getFirestore(firebaseApp);
-  try {
-    await deleteDoc(doc(db, collectionName, docId));
-    return true;
-  } catch (error) {
-    console.error("Error deleting document:", error);
-    throw error;
-  }
+  await deleteDoc(doc(db, collectionName, docId));
 }
 
 // --- Article CRUD Operations ---
@@ -144,10 +181,6 @@ export async function fetchAllArticles(
   firebaseApp: FirebaseApp
 ): Promise<Record<string, ArticleType>> {
   const docs = await getDocumentsFromCollection(firebaseApp, "articles");
-  if (!docs) {
-    throw new Error("Failed to load articles from Firestore.");
-  }
-
   const map: Record<string, ArticleType> = {};
   for (const item of docs) {
     map[item.id] = item.data as ArticleType;
@@ -157,52 +190,59 @@ export async function fetchAllArticles(
 
 /**
  * Fetches a single article document (including unpublished drafts) by project ID.
+ * Returns `null` if no article exists yet.
  */
 export async function fetchArticleForEdit(
   firebaseApp: FirebaseApp,
   projectId: string
 ): Promise<ArticleType | null> {
-  const db = getFirestore(firebaseApp);
-  const snapshot = await getDoc(doc(db, "articles", projectId));
-  if (!snapshot.exists()) {
-    return null;
-  }
-  return snapshot.data() as ArticleType;
+  return getDoc(doc(getFirestore(firebaseApp), "articles", projectId)).then((snapshot) =>
+    snapshot.exists() ? (snapshot.data() as ArticleType) : null
+  );
 }
 
 /**
- * Writes an article payload conforming to `isValidArticle()` in firestore.rules.
+ * Writes a full article payload conforming to `isValidArticle()` in firestore.rules.
+ * When `failIfExists` is true, refuses to overwrite an article created concurrently.
  */
 export async function saveArticle(
   firebaseApp: FirebaseApp,
   projectId: string,
-  payload: ArticleType
+  payload: ArticleType,
+  options?: { failIfExists?: boolean }
 ): Promise<void> {
   const db = getFirestore(firebaseApp);
-  await setDoc(doc(db, "articles", projectId), payload);
+  const docRef = doc(db, "articles", projectId);
+  if (options?.failIfExists) {
+    const existing = await getDoc(docRef);
+    if (existing.exists()) {
+      throw new Error("An article for this project already exists. Reopen it to edit.");
+    }
+  }
+  await setDoc(docRef, payload);
 }
 
 /**
- * Toggles an article's `public` visibility flag, stamping publishDate/lastUpdated.
+ * Toggles an article's `public` visibility flag, preserving its original `publishDate`
+ * when already published before and stamping `lastUpdated` with today's local date.
  */
 export async function toggleArticlePublish(
   firebaseApp: FirebaseApp,
   projectId: string,
   article: ArticleType
 ): Promise<ArticleType> {
-  const today = new Date().toISOString().split("T")[0];
+  const today = getLocalDateStamp();
   const nextPublic = !article.public;
   const updatedArticle: ArticleType = {
+    ...article,
     blocks: article.blocks,
     createdAt: article.createdAt || today,
     public: nextPublic,
     lastUpdated: today,
   };
 
-  if (nextPublic) {
+  if (nextPublic && !article.publishDate) {
     updatedArticle.publishDate = today;
-  } else if (article.publishDate) {
-    updatedArticle.publishDate = article.publishDate;
   }
 
   await saveArticle(firebaseApp, projectId, updatedArticle);
@@ -211,10 +251,10 @@ export async function toggleArticlePublish(
 
 /**
  * Deletes an article document from Firestore by project ID.
+ * Leaves uploaded Storage images under `proj_img/{projectId}/article/` intact for reuse.
  */
 export async function deleteArticle(firebaseApp: FirebaseApp, projectId: string): Promise<void> {
-  const db = getFirestore(firebaseApp);
-  await deleteDoc(doc(db, "articles", projectId));
+  await deleteDocument(firebaseApp, "articles", projectId);
 }
 
 // --- Article Image Storage Helpers ---
@@ -228,18 +268,24 @@ export const ALLOWED_IMAGE_TYPES = new Set([
   "image/tiff",
 ]);
 
-export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+/** Derived `accept` attribute matching `ALLOWED_IMAGE_TYPES`. */
+export const ALLOWED_IMAGE_ACCEPT = Array.from(ALLOWED_IMAGE_TYPES).join(",");
 
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_BASE_FILENAME_LENGTH = 120;
 const SAFE_PROJECT_ID_RE = /^[a-zA-Z0-9_-]+$/;
-const SAFE_FILENAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
 
 /**
  * Validates an image file against storage.rules raster MIME and size constraints.
- * Returns an error message string if invalid, or null when valid.
+ * Rejects 0-byte files and unsupported types (such as SVG).
+ * Returns an error message string if invalid, or `null` when valid.
  */
 export function validateImageFile(file: File): string | null {
   if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
     return `Unsupported image type "${file.type || "unknown"}". Allowed types: JPEG, PNG, WebP, GIF, AVIF, TIFF.`;
+  }
+  if (file.size === 0) {
+    return `"${file.name}" is empty (0 bytes) and cannot be uploaded.`;
   }
   if (file.size > MAX_IMAGE_BYTES) {
     return `"${file.name}" exceeds the 10 MB upload limit.`;
@@ -247,17 +293,26 @@ export function validateImageFile(file: File): string | null {
   return null;
 }
 
+let uploadCounter = 0;
+
 /**
- * Sanitizes an uploaded filename and prefixes a timestamp to prevent overwrites.
+ * Sanitizes an uploaded filename (collapsing `..` segments and capping length) and prefixes
+ * a timestamp + monotonic counter to guarantee collision-free Storage paths.
  */
 export function buildArticleImageFilename(originalName: string): string {
-  const cleaned = originalName.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/^[._-]+/, "");
+  uploadCounter += 1;
+  const cleaned = originalName
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .replace(/\.{2,}/g, "_")
+    .replace(/^[._-]+/, "")
+    .slice(0, MAX_BASE_FILENAME_LENGTH);
   const safeBase = cleaned || "article_image.png";
-  return `${Date.now()}_${safeBase}`;
+  return `${Date.now()}_${uploadCounter}_${safeBase}`;
 }
 
 /**
  * Lists uploaded image filenames stored under `proj_img/{projectId}/article/`.
+ * Throws on Storage errors so callers can surface partial-load warnings if desired.
  */
 export async function listArticleImages(
   firebaseApp: FirebaseApp,
@@ -266,13 +321,8 @@ export async function listArticleImages(
   if (!SAFE_PROJECT_ID_RE.test(projectId)) return [];
   const storage = getStorage(firebaseApp);
   const folderRef = ref(storage, `proj_img/${projectId}/article`);
-  try {
-    const res = await listAll(folderRef);
-    return res.items.map((item) => item.name).sort((a, b) => a.localeCompare(b));
-  } catch (error) {
-    console.error("Error listing article images:", error);
-    return [];
-  }
+  const res = await listAll(folderRef);
+  return res.items.map((item) => item.name).sort((a, b) => a.localeCompare(b));
 }
 
 /**
@@ -287,7 +337,7 @@ export async function uploadArticleImage(
   if (!SAFE_PROJECT_ID_RE.test(projectId)) {
     throw new Error("Invalid project ID for storage upload.");
   }
-  if (!SAFE_FILENAME_RE.test(storageFilename) || storageFilename.includes("..")) {
+  if (!isSafeStorageFilename(storageFilename)) {
     throw new Error("Invalid filename for storage upload.");
   }
   const validationError = validateImageFile(file);
@@ -299,4 +349,15 @@ export async function uploadArticleImage(
   const storagePath = `proj_img/${projectId}/article/${storageFilename}`;
   await uploadBytes(ref(storage, storagePath), file, { contentType: file.type });
   return storagePath;
+}
+
+/**
+ * Removes an uploaded article image from Firebase Storage (used for rollback on failed saves).
+ */
+export async function deleteArticleImage(
+  firebaseApp: FirebaseApp,
+  storagePath: string
+): Promise<void> {
+  const storage = getStorage(firebaseApp);
+  await deleteObject(ref(storage, storagePath));
 }

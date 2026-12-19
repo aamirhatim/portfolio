@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback } from "react";
 import { useFirebaseAppContext } from "../../context/firebaseAppContext";
 import { ExperienceDossier } from "../../design/components";
 import { useCachedQuery } from "../../lib/hooks/useCachedQuery";
@@ -15,10 +15,6 @@ import {
  */
 export function ExperiencePage() {
   const firebaseAppContext = useFirebaseAppContext();
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" });
-  }, []);
 
   const loadJobs = useCallback(() => fetchJobs(firebaseAppContext), [firebaseAppContext]);
   const loadPatents = useCallback(() => fetchPatents(firebaseAppContext), [firebaseAppContext]);

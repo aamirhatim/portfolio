@@ -42,9 +42,11 @@ export function BlockToolbar({ onAddBlock }: BlockToolbarProps) {
 
     switch (event.key) {
       case "ArrowRight":
+      case "ArrowDown":
         nextIndex = (activeIndex + 1) % count;
         break;
       case "ArrowLeft":
+      case "ArrowUp":
         nextIndex = (activeIndex - 1 + count) % count;
         break;
       case "Home":

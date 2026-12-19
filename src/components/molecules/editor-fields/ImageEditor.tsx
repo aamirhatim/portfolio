@@ -9,7 +9,8 @@ import {
   Input,
   Select,
 } from "../../../design/components";
-import { validateImageFile } from "../../../lib/adminLib";
+import { ALLOWED_IMAGE_ACCEPT, validateImageFile } from "../../../lib/adminLib";
+import { getSafeExternalUrl, isSafeStorageFilename } from "../../../lib/urlUtils";
 
 const SIZE_OPTIONS = [
   { value: "sm", label: "Small" },
@@ -27,9 +28,29 @@ export interface ImageEditorProps {
   onClearStagedImage: (filename: string) => void;
 }
 
+function getImageUrlError(rawUrl: string): string | undefined {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith("//") || trimmed.includes("..")) {
+    return "Protocol-relative URLs (//) and path traversal (..) are not allowed.";
+  }
+  if (trimmed.startsWith("http://")) {
+    return "Use https:// for external image URLs (http:// is blocked by CSP).";
+  }
+  if (trimmed.startsWith("https://")) {
+    return getSafeExternalUrl(trimmed) ? undefined : "Invalid https:// URL.";
+  }
+  if (trimmed.startsWith("/")) {
+    return undefined;
+  }
+  return isSafeStorageFilename(trimmed)
+    ? undefined
+    : "Use a plain filename (letters, numbers, ., _, -) or an https:// URL.";
+}
+
 /**
  * Article image block editor with staged local upload (committed on article Save),
- * existing Storage image picker, MIME/size validation, and live thumbnail preview.
+ * existing Storage image picker, MIME/size/URL validation, and live thumbnail preview.
  */
 export function ImageEditor({
   block,
@@ -41,6 +62,8 @@ export function ImageEditor({
 }: ImageEditorProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const urlError = stagedPreviewUrl ? undefined : getImageUrlError(block.url);
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -68,7 +91,8 @@ export function ImageEditor({
     ...existingImages.map((filename) => ({ value: filename, label: filename })),
   ];
 
-  const isExistingSelected = existingImages.includes(block.url);
+  const trimmedUrl = block.url.trim();
+  const isExistingSelected = existingImages.includes(trimmedUrl);
 
   return (
     <div className="flex flex-col gap-3">
@@ -83,6 +107,7 @@ export function ImageEditor({
           type="text"
           label="Image Filename"
           value={block.url}
+          error={urlError}
           onChange={(event) => {
             setUploadError(null);
             onChange({ ...block, url: event.target.value });
@@ -117,7 +142,7 @@ export function ImageEditor({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/tiff"
+          accept={ALLOWED_IMAGE_ACCEPT}
           onChange={handleFileChange}
           className="hidden"
           aria-label="Choose image file to upload"
@@ -146,10 +171,13 @@ export function ImageEditor({
         <Select
           label="Existing Uploaded Images"
           options={existingOptions}
-          value={isExistingSelected ? block.url : ""}
+          value={isExistingSelected ? trimmedUrl : ""}
           onChange={(event) => {
             if (!event.target.value) return;
             setUploadError(null);
+            if (stagedPreviewUrl) {
+              onClearStagedImage(block.url);
+            }
             onChange({ ...block, url: event.target.value });
           }}
           className="ds-font-mono text-xs"

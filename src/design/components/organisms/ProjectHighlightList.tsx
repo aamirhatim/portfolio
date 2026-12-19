@@ -56,14 +56,14 @@ export function ProjectHighlightList({
 
   const dividerTone = surface === "accent" ? "on-accent" : "default";
   const emptyColorClass =
-    surface === "accent" ? "text-(--ds-raw-bg-surface-light)/80" : "text-(--ds-ink-muted)";
+    surface === "accent" ? "text-(--ds-on-accent-muted)" : "text-(--ds-ink-muted)";
 
   useEffect(() => {
     const statusEl = statusRef.current;
     if (!statusEl) return;
 
     if (!isLoading) {
-      statusEl.textContent = "";
+      statusEl.textContent = items.length === 0 ? emptyMessage : "";
       return;
     }
 
@@ -80,7 +80,7 @@ export function ProjectHighlightList({
     return () => {
       window.clearTimeout(timer);
     };
-  }, [isLoading]);
+  }, [emptyMessage, isLoading, items.length]);
 
   const getItemTransitionStyle = (idx: number): CSSProperties | undefined =>
     itemViewTransitionPrefix &&

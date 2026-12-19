@@ -1,29 +1,33 @@
-import { ReactNode } from "react";
+import { ReactNode, Ref } from "react";
 import { getSurfaceGrainProps, GrainLevel } from "../../tokens/grain";
 
 export type PaperSheetPadding = "default" | "editorial";
 
 export interface PaperSheetProps {
+  /** Semantic HTML tag for the sheet surface. Defaults to `"article"`. */
   as?: "article" | "section" | "div";
+  /** Opt-in surface grain intensity. Defaults to `"low"`. */
   grain?: GrainLevel;
+  /** Internal horizontal/vertical spacing preset. */
   padding?: PaperSheetPadding;
   className?: string;
   children: ReactNode;
   "aria-labelledby"?: string;
   "aria-label"?: string;
   "aria-busy"?: boolean;
+  /** Optional forwarded element ref (React 19). */
+  ref?: Ref<HTMLElement>;
 }
 
 const PADDING_CLASSES: Record<PaperSheetPadding, string> = {
-  default: "px-6 py-7 sm:px-9 sm:py-8 pb-16",
-  editorial: "px-6 py-7 sm:px-10 sm:py-9 lg:px-12 lg:py-10 pb-16",
+  default: "px-6 pt-7 sm:px-9 sm:pt-8 pb-16",
+  editorial: "px-6 pt-7 sm:px-10 sm:pt-9 lg:px-12 lg:pt-10 pb-16",
 };
 
 /**
- * Shared archival paper sheet container for About, Experience, and Article views.
- * Always square-edged at the bottom (`rounded-b-none border-b-0`) and configured with
- * `flex-[1_0_auto]` so it stays flush with the bottom edge of any flex-col viewport rail
- * without ever shrinking when content overflows.
+ * Shared archival paper sheet container for About, Experience, Admin, and Article views.
+ * Square-edged at the bottom (`rounded-b-none border-b-0`) with `flex-[1_0_auto]` so it stays
+ * flush with the bottom edge of any flex-col viewport rail without shrinking on overflow.
  */
 export function PaperSheet({
   as: Tag = "article",
@@ -34,6 +38,7 @@ export function PaperSheet({
   "aria-labelledby": ariaLabelledBy,
   "aria-label": ariaLabel,
   "aria-busy": ariaBusy,
+  ref,
 }: PaperSheetProps) {
   const { className: grainClass, ...grainAttrs } = getSurfaceGrainProps(
     grain,
@@ -43,6 +48,8 @@ export function PaperSheet({
 
   return (
     <Tag
+      ref={ref as Ref<never>}
+      data-cursor-surface="paper"
       aria-labelledby={ariaLabelledBy}
       aria-label={ariaLabel}
       aria-busy={ariaBusy}

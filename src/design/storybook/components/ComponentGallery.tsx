@@ -18,7 +18,6 @@ import {
   Button,
   Callout,
   Checkbox,
-  CodeBlock,
   ConfirmDialog,
   Dialog,
   Divider,
@@ -36,6 +35,7 @@ import {
   Tabs,
   Textarea,
 } from "../../components";
+import { CodeBlock } from "../../components/atoms/CodeBlock";
 import { SpecimenSection } from "./SpecimenSection";
 import { DualThemeFrame, ThemePreviewMode } from "./DualThemeFrame";
 
@@ -670,7 +670,7 @@ export function ComponentGallery({ themeMode }: ComponentGalleryProps) {
         id="specimens"
         index="06"
         title="Portfolio Page Specimens"
-        subtitle="Composite previews showing how masthead navigation and resume timelines feel in the new E-Ink & Vermilion language."
+        subtitle="Composite previews showing how project highlights look in the E-Ink & Vermilion design language."
         agentNote="Use these layouts as structural templates when refactoring v10 pages."
       >
         <DualThemeFrame mode={themeMode}>{specimensContent}</DualThemeFrame>

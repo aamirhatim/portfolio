@@ -1,9 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { RefreshCw, Save, Trash2, X } from "lucide-react";
 import { useFirebaseAppContext } from "../../context/firebaseAppContext";
 import { ArticleBlockType, ArticleType, ProjectType } from "../../data/datatypes";
 import {
-  Badge,
+  Button,
   Callout,
   ConfirmDialog,
   Divider,
@@ -15,13 +15,16 @@ import {
 import {
   buildArticleImageFilename,
   deleteArticle,
+  deleteArticleImage,
   fetchArticleForEdit,
+  getLocalDateStamp,
   listArticleImages,
   saveArticle,
   uploadArticleImage,
 } from "../../lib/adminLib";
 import { getDocumentFromId } from "../../lib/firestoreLib";
 import { invalidateQuery } from "../../lib/hooks/useCachedQuery";
+import { ArticleStatusBadge } from "../molecules/article-manager/ArticleStatusBadge";
 import {
   ArticleBlocksBuilder,
   EditorBlockEntry,
@@ -43,16 +46,12 @@ interface StagedImageEntry {
 
 export interface ArticleEditorProps {
   projectId: string;
+  initialProject?: ProjectType;
   action: "create-new" | "edit";
+  onDirtyChange?: (dirty: boolean) => void;
   onCancel: () => void;
-  onSave: () => void;
-}
-
-function wrapBlocks(blocks: ArticleBlockType[]): EditorBlockEntry[] {
-  return blocks.map((block) => ({
-    _key: crypto.randomUUID(),
-    block,
-  }));
+  /** Called with the persisted `ArticleType` on save, or `null` on delete. */
+  onSave: (savedArticle: ArticleType | null) => void;
 }
 
 function createEmptyBlock(
@@ -84,43 +83,103 @@ function createEmptyBlock(
   }
 }
 
+function getDefaultViewMode(): EditorViewMode {
+  if (typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches) {
+    return "split";
+  }
+  return "edit";
+}
+
+function collectReferencedImageNames(blocks: ArticleBlockType[]): Set<string> {
+  const set = new Set<string>();
+  for (const b of blocks) {
+    if (b.type === "image" && typeof b.url === "string" && b.url.trim()) {
+      set.add(b.url.trim());
+    }
+  }
+  return set;
+}
+
 /**
- * Block-based article editor with staged Storage image uploads and live preview
- * powered directly by the recycled `ProjectArticleSheet` organism.
+ * Block-based article editor with safe incrementing client keys, staged Storage uploads
+ * with rollback on failed Firestore writes, debounced live preview via `ProjectArticleSheet`,
+ * and `Cmd/Ctrl+S` quick save.
  */
-export function ArticleEditor({ projectId, action, onCancel, onSave }: ArticleEditorProps) {
+export function ArticleEditor({
+  projectId,
+  initialProject,
+  action,
+  onDirtyChange,
+  onCancel,
+  onSave,
+}: ArticleEditorProps) {
   const firebaseApp = useFirebaseAppContext();
   const modeTabsId = useId();
+  const blockKeyCounterRef = useRef(0);
+  const nextKey = useCallback(() => `blk-${++blockKeyCounterRef.current}`, []);
 
-  const [project, setProject] = useState<ProjectType | null>(null);
+  const [project, setProject] = useState<ProjectType | null>(initialProject ?? null);
   const [entries, setEntries] = useState<EditorBlockEntry[]>([]);
-  const [initialSnapshot, setInitialSnapshot] = useState<string>("[]");
+  const [debouncedEntries, setDebouncedEntries] = useState<EditorBlockEntry[]>([]);
   const [createdAt, setCreatedAt] = useState("");
   const [lastUpdated, setLastUpdated] = useState("");
   const [isPublic, setIsPublic] = useState(false);
   const [publishDate, setPublishDate] = useState<string | undefined>(undefined);
+  const [isDirty, setIsDirty] = useState(false);
 
   const [existingImages, setExistingImages] = useState<string[]>([]);
-  const [stagedImages, setStagedImages] = useState<Record<string, StagedImageEntry>>({});
+  const [stagedImages, setStagedImages] = useState<Record<string, StagedImageEntry>>(() =>
+    Object.create(null)
+  );
   const createdUrlsRef = useRef<Set<string>>(new Set());
 
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<EditorViewMode>("split");
+  const [errorBanner, setErrorBanner] = useState<{ title: string; message: string } | null>(null);
+  const [warningNotice, setWarningNotice] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<EditorViewMode>(getDefaultViewMode);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
 
+  const revokeAllStagedUrls = useCallback(() => {
+    for (const url of createdUrlsRef.current) {
+      URL.revokeObjectURL(url);
+    }
+    createdUrlsRef.current.clear();
+  }, []);
+
   // Revoke any un-released object URLs on unmount
+  useEffect(() => revokeAllStagedUrls, [revokeAllStagedUrls]);
+
+  // Report dirty state up to AdminDashboard tab guard
   useEffect(() => {
-    const createdUrls = createdUrlsRef.current;
-    return () => {
-      for (const url of createdUrls) {
-        URL.revokeObjectURL(url);
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    return () => onDirtyChange?.(false);
+  }, [onDirtyChange]);
+
+  // Debounce live preview updates so typing in long articles stays snappy
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedEntries(entries);
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [entries]);
+
+  // Auto-fallback from Split View if viewport shrinks below lg breakpoint
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const handleChange = (event: MediaQueryListEvent) => {
+      if (!event.matches) {
+        setViewMode((prev) => (prev === "split" ? "edit" : prev));
       }
-      createdUrls.clear();
     };
+    mq.addEventListener("change", handleChange);
+    return () => mq.removeEventListener("change", handleChange);
   }, []);
 
   useEffect(() => {
@@ -128,45 +187,75 @@ export function ArticleEditor({ projectId, action, onCancel, onSave }: ArticleEd
 
     const loadInitialData = async () => {
       setLoading(true);
-      setError(null);
+      setLoadFailed(false);
+      setErrorBanner(null);
+      setWarningNotice(null);
+
       try {
-        const [projDoc, uploadedFiles, existingArticle] = await Promise.all([
-          getDocumentFromId(firebaseApp, "projects", projectId),
-          listArticleImages(firebaseApp, projectId),
+        const [projDoc, existingArticle] = await Promise.all([
+          initialProject
+            ? Promise.resolve(null)
+            : getDocumentFromId(firebaseApp, "projects", projectId),
           action === "edit" ? fetchArticleForEdit(firebaseApp, projectId) : Promise.resolve(null),
         ]);
 
         if (!active) return;
 
-        if (projDoc) {
+        if (!initialProject && projDoc) {
           setProject({ id: projDoc.id, ...projDoc.data } as ProjectType);
         }
-        setExistingImages(uploadedFiles);
+
+        // Load existing images independently so a Storage failure doesn't block article editing
+        listArticleImages(firebaseApp, projectId)
+          .then((files) => {
+            if (active) setExistingImages(files);
+          })
+          .catch(() => {
+            if (active) {
+              setWarningNotice("Could not load previously uploaded images from Storage.");
+            }
+          });
 
         if (action === "edit") {
-          if (existingArticle) {
-            const loadedBlocks = existingArticle.blocks ?? [];
-            setEntries(wrapBlocks(loadedBlocks));
-            setInitialSnapshot(JSON.stringify(loadedBlocks));
-            setCreatedAt(existingArticle.createdAt || "");
-            setLastUpdated(existingArticle.lastUpdated || "");
-            setIsPublic(Boolean(existingArticle.public));
-            setPublishDate(existingArticle.publishDate);
-          } else {
-            setError("Could not find the Firestore article to edit.");
+          if (!existingArticle) {
+            setLoadFailed(true);
+            setErrorBanner({
+              title: "Could not load article",
+              message: "The Firestore article could not be found. Editing is disabled to prevent overwriting.",
+            });
+            return;
           }
+          const loadedBlocks = [...(existingArticle.blocks ?? [])].sort(
+            (a, b) => (a.order ?? 0) - (b.order ?? 0)
+          );
+          const wrapped = loadedBlocks.map((block) => ({
+            _key: nextKey(),
+            block,
+          }));
+          setEntries(wrapped);
+          setDebouncedEntries(wrapped);
+          setCreatedAt(existingArticle.createdAt || "");
+          setLastUpdated(existingArticle.lastUpdated || "");
+          setIsPublic(Boolean(existingArticle.public));
+          setPublishDate(existingArticle.publishDate);
+          setIsDirty(false);
         } else {
           setEntries([]);
-          setInitialSnapshot("[]");
-          setCreatedAt(new Date().toISOString().split("T")[0]);
+          setDebouncedEntries([]);
+          setCreatedAt(getLocalDateStamp());
           setLastUpdated("");
           setIsPublic(false);
           setPublishDate(undefined);
+          setIsDirty(false);
         }
       } catch (err) {
         console.error("Error loading editor data:", err);
         if (active) {
-          setError("An error occurred while loading the article workspace.");
+          setLoadFailed(true);
+          setErrorBanner({
+            title: "Could not load article",
+            message: "An error occurred while loading the article workspace. Reload or go back to try again.",
+          });
         }
       } finally {
         if (active) {
@@ -179,70 +268,93 @@ export function ArticleEditor({ projectId, action, onCancel, onSave }: ArticleEd
     return () => {
       active = false;
     };
-  }, [action, firebaseApp, projectId]);
-
-  const blocks = useMemo(() => entries.map((entry) => entry.block), [entries]);
+  }, [action, firebaseApp, initialProject, nextKey, projectId]);
 
   const imagePreviewUrls = useMemo<Record<string, string>>(() => {
-    const map: Record<string, string> = {};
+    const map: Record<string, string> = Object.create(null);
     for (const [filename, staged] of Object.entries(stagedImages)) {
       map[filename] = staged.objectUrl;
     }
     return map;
   }, [stagedImages]);
 
-  const isDirty = useMemo(() => {
-    if (Object.keys(stagedImages).length > 0) return true;
-    return JSON.stringify(blocks) !== initialSnapshot;
-  }, [blocks, initialSnapshot, stagedImages]);
-
-  const revokeAllStagedUrls = () => {
-    for (const url of createdUrlsRef.current) {
-      URL.revokeObjectURL(url);
-    }
-    createdUrlsRef.current.clear();
-  };
+  const pruneUnreferencedStaged = useCallback((nextEntries: EditorBlockEntry[]) => {
+    const referenced = collectReferencedImageNames(nextEntries.map((e) => e.block));
+    setStagedImages((prev) => {
+      let changed = false;
+      const next: Record<string, StagedImageEntry> = Object.create(null);
+      for (const [filename, entry] of Object.entries(prev)) {
+        if (referenced.has(filename)) {
+          next[filename] = entry;
+        } else {
+          URL.revokeObjectURL(entry.objectUrl);
+          createdUrlsRef.current.delete(entry.objectUrl);
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, []);
 
   const handleStageImage = (file: File): string => {
     const filename = buildArticleImageFilename(file.name);
     const objectUrl = URL.createObjectURL(file);
     createdUrlsRef.current.add(objectUrl);
-    setStagedImages((prev) => ({
-      ...prev,
-      [filename]: { file, objectUrl },
-    }));
+    setStagedImages((prev) => {
+      const next: Record<string, StagedImageEntry> = Object.create(null);
+      Object.assign(next, prev);
+      next[filename] = { file, objectUrl };
+      return next;
+    });
+    setIsDirty(true);
     return filename;
   };
 
   const handleClearStagedImage = (filename: string) => {
+    const trimmed = filename.trim();
+    // Only revoke if no other image block still references this staged filename
+    const stillUsedElsewhere =
+      entries.filter((e) => e.block.type === "image" && e.block.url.trim() === trimmed).length > 1;
+    if (stillUsedElsewhere) return;
+
     setStagedImages((prev) => {
-      const target = prev[filename];
-      if (!target) return prev;
-      URL.revokeObjectURL(target.objectUrl);
-      createdUrlsRef.current.delete(target.objectUrl);
-      const next = { ...prev };
-      delete next[filename];
+      if (!Object.hasOwn(prev, trimmed)) return prev;
+      URL.revokeObjectURL(prev[trimmed].objectUrl);
+      createdUrlsRef.current.delete(prev[trimmed].objectUrl);
+      const next: Record<string, StagedImageEntry> = Object.create(null);
+      for (const [k, v] of Object.entries(prev)) {
+        if (k !== trimmed) next[k] = v;
+      }
       return next;
     });
   };
 
   const handleAddBlock = (type: ArticleBlockType["type"]) => {
+    setIsDirty(true);
     setEntries((prev) => [
       ...prev,
       {
-        _key: crypto.randomUUID(),
+        _key: nextKey(),
         block: createEmptyBlock(type, prev.length, projectId),
       },
     ]);
   };
 
   const handleUpdateBlock = (index: number, updatedBlock: ArticleBlockType) => {
-    setEntries((prev) =>
-      prev.map((entry, idx) => (idx === index ? { ...entry, block: updatedBlock } : entry))
-    );
+    setIsDirty(true);
+    setEntries((prev) => {
+      const next = prev.map((entry, idx) =>
+        idx === index ? { ...entry, block: updatedBlock } : entry
+      );
+      if (updatedBlock.type === "image") {
+        pruneUnreferencedStaged(next);
+      }
+      return next;
+    });
   };
 
   const handleUpdateBlockBorder = (index: number, border: boolean) => {
+    setIsDirty(true);
     setEntries((prev) =>
       prev.map((entry, idx) =>
         idx === index ? { ...entry, block: { ...entry.block, border } } : entry
@@ -251,10 +363,16 @@ export function ArticleEditor({ projectId, action, onCancel, onSave }: ArticleEd
   };
 
   const handleDeleteBlock = (index: number) => {
-    setEntries((prev) => prev.filter((_, idx) => idx !== index));
+    setIsDirty(true);
+    setEntries((prev) => {
+      const next = prev.filter((_, idx) => idx !== index);
+      pruneUnreferencedStaged(next);
+      return next;
+    });
   };
 
   const handleMoveBlock = (index: number, direction: "up" | "down") => {
+    setIsDirty(true);
     setEntries((prev) => {
       const swapIdx = direction === "up" ? index - 1 : index + 1;
       if (swapIdx < 0 || swapIdx >= prev.length) return prev;
@@ -266,38 +384,40 @@ export function ArticleEditor({ projectId, action, onCancel, onSave }: ArticleEd
     });
   };
 
-  const handleSaveDoc = async () => {
+  const handleSaveDoc = useCallback(async () => {
+    if (loadFailed || saving || deleting) return;
     setSaving(true);
-    setError(null);
+    setErrorBanner(null);
+
+    const uploadedPaths: string[] = [];
     try {
-      const orderedBlocks = entries.map((entry, idx) => ({
-        ...entry.block,
-        order: idx,
-        projectId,
-      })) as ArticleBlockType[];
+      const orderedBlocks = entries.map((entry, idx) => {
+        const block = entry.block;
+        if (block.type === "image") {
+          return { ...block, url: block.url.trim(), order: idx, projectId };
+        }
+        return { ...block, order: idx, projectId };
+      }) as ArticleBlockType[];
 
       // 1. Upload only staged images still referenced by current image blocks
-      const referencedFilenames = new Set(
-        orderedBlocks
-          .filter((b): b is Extract<ArticleBlockType, { type: "image" }> => b.type === "image")
-          .map((b) => b.url.trim())
-          .filter(Boolean)
-      );
-
+      const referencedFilenames = collectReferencedImageNames(orderedBlocks);
       const pendingUploads = Object.entries(stagedImages).filter(([filename]) =>
         referencedFilenames.has(filename)
       );
 
       if (pendingUploads.length > 0) {
-        await Promise.all(
-          pendingUploads.map(([filename, staged]) =>
-            uploadArticleImage(firebaseApp, projectId, staged.file, filename)
-          )
+        const results = await Promise.all(
+          pendingUploads.map(async ([filename, staged]) => {
+            const path = await uploadArticleImage(firebaseApp, projectId, staged.file, filename);
+            uploadedPaths.push(path);
+            return path;
+          })
         );
+        void results;
       }
 
       // 2. Persist Firestore document conforming to isValidArticle()
-      const today = new Date().toISOString().split("T")[0];
+      const today = getLocalDateStamp();
       const finalCreatedAt = action === "create-new" ? today : createdAt || today;
       const finalLastUpdated = action === "create-new" ? lastUpdated : today;
 
@@ -309,37 +429,77 @@ export function ArticleEditor({ projectId, action, onCancel, onSave }: ArticleEd
       if (publishDate) payload.publishDate = publishDate;
       if (finalLastUpdated) payload.lastUpdated = finalLastUpdated;
 
-      await saveArticle(firebaseApp, projectId, payload);
+      await saveArticle(firebaseApp, projectId, payload, {
+        failIfExists: action === "create-new",
+      });
       invalidateQuery(`article:${projectId}`);
 
       revokeAllStagedUrls();
-      setStagedImages({});
-      onSave();
+      setStagedImages(Object.create(null));
+      setIsDirty(false);
+      onSave(payload);
     } catch (err) {
       console.error("Error saving article:", err);
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Failed to save article. Please check your permissions and try again.";
-      setError(message);
+      // Roll back freshly uploaded Storage files if Firestore write failed
+      if (uploadedPaths.length > 0) {
+        await Promise.allSettled(
+          uploadedPaths.map((path) => deleteArticleImage(firebaseApp, path))
+        );
+      }
+      setErrorBanner({
+        title: "Could not save article",
+        message: "Failed to save article. Please verify your permissions and try again.",
+      });
     } finally {
       setSaving(false);
     }
-  };
+  }, [
+    action,
+    createdAt,
+    deleting,
+    entries,
+    firebaseApp,
+    isPublic,
+    lastUpdated,
+    loadFailed,
+    onSave,
+    projectId,
+    publishDate,
+    revokeAllStagedUrls,
+    saving,
+    stagedImages,
+  ]);
+
+  // Cmd/Ctrl+S keyboard shortcut
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        void handleSaveDoc();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleSaveDoc]);
 
   const handleConfirmDelete = async () => {
+    if (loadFailed) return;
     setDeleting(true);
-    setError(null);
+    setErrorBanner(null);
     try {
       await deleteArticle(firebaseApp, projectId);
       invalidateQuery(`article:${projectId}`);
       revokeAllStagedUrls();
-      setStagedImages({});
+      setStagedImages(Object.create(null));
+      setIsDirty(false);
       setConfirmDeleteOpen(false);
-      onSave();
+      onSave(null);
     } catch (err) {
       console.error("Error deleting article:", err);
-      setError("Failed to delete article from Firestore.");
+      setErrorBanner({
+        title: "Could not delete article",
+        message: "Failed to delete article from Firestore.",
+      });
       setConfirmDeleteOpen(false);
     } finally {
       setDeleting(false);
@@ -352,37 +512,38 @@ export function ArticleEditor({ projectId, action, onCancel, onSave }: ArticleEd
       return;
     }
     revokeAllStagedUrls();
-    setStagedImages({});
+    setStagedImages(Object.create(null));
     onCancel();
   };
 
   const handleConfirmDiscard = () => {
     setConfirmDiscardOpen(false);
     revokeAllStagedUrls();
-    setStagedImages({});
+    setStagedImages(Object.create(null));
+    setIsDirty(false);
     onCancel();
   };
 
   const previewArticle = useMemo<ArticleType>(
     () => ({
-      blocks: entries.map((entry, idx) => ({ ...entry.block, order: idx })),
-      createdAt: createdAt || new Date().toISOString().split("T")[0],
+      blocks: debouncedEntries.map((entry, idx) => ({ ...entry.block, order: idx })),
+      createdAt: createdAt || getLocalDateStamp(),
       publishDate,
       lastUpdated,
       public: isPublic,
     }),
-    [createdAt, entries, isPublic, lastUpdated, publishDate]
+    [createdAt, debouncedEntries, isPublic, lastUpdated, publishDate]
   );
 
   if (loading) {
     return (
-      <div aria-busy="true" className="flex flex-col gap-4">
+      <div role="status" aria-label="Loading article editor" aria-busy="true" className="flex flex-col gap-4">
         <div className="flex items-center gap-2 ds-font-mono text-xs text-(--ds-ink-muted)">
           <RefreshCw size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
           <span>Loading article editor...</span>
         </div>
-        <Skeleton variant="block" className="!h-16" />
-        <Skeleton variant="block" className="!h-64" />
+        <Skeleton variant="block" className="h-16!" />
+        <Skeleton variant="block" className="h-64!" />
       </div>
     );
   }
@@ -397,9 +558,7 @@ export function ArticleEditor({ projectId, action, onCancel, onSave }: ArticleEd
               {action === "edit" ? "Edit Article" : "Create Article"}:{" "}
               <span className="text-(--ds-accent-text)">{project?.title || projectId}</span>
             </h3>
-            <Badge variant={isPublic ? "success" : "warning"} size="sm" dot>
-              {isPublic ? "Public" : "Draft"}
-            </Badge>
+            <ArticleStatusBadge status={isPublic ? "published" : "unpublished"} />
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 ds-font-mono text-xs text-(--ds-ink-muted)">
@@ -407,96 +566,113 @@ export function ArticleEditor({ projectId, action, onCancel, onSave }: ArticleEd
             <span>Created: {createdAt || "—"}</span>
             {lastUpdated && <span>Updated: {lastUpdated}</span>}
             {publishDate && <span>Published: {publishDate}</span>}
+            {isDirty && (
+              <span className="text-(--ds-status-warning-text)">• Unsaved changes</span>
+            )}
           </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <IconButton
-            icon={<Save size={16} />}
-            label="Save article"
+          <Button
             variant="primary"
-            size="md"
+            size="sm"
+            leadingIcon={<Save size={15} />}
             isLoading={saving}
-            disabled={deleting}
-            onClick={handleSaveDoc}
-          />
+            disabled={loadFailed || deleting}
+            onClick={() => void handleSaveDoc()}
+          >
+            Save
+          </Button>
           {action === "edit" && (
             <IconButton
               icon={<Trash2 size={16} />}
               label="Delete article"
               variant="destructive"
-              size="md"
-              disabled={saving || deleting}
+              size="sm"
+              disabled={loadFailed || saving || deleting}
               onClick={() => setConfirmDeleteOpen(true)}
             />
           )}
-          <IconButton
-            icon={<X size={16} />}
-            label="Cancel editing"
+          <Button
             variant="secondary"
-            size="md"
+            size="sm"
+            leadingIcon={<X size={15} />}
             disabled={saving || deleting}
             onClick={handleRequestCancel}
-          />
+          >
+            Cancel
+          </Button>
         </div>
       </header>
 
-      {error && (
-        <Callout variant="error" title="Article save error">
-          {error}
+      {errorBanner && (
+        <Callout variant="error" title={errorBanner.title}>
+          {errorBanner.message}
         </Callout>
       )}
 
-      <Tabs
-        items={VIEW_TABS}
-        activeId={viewMode}
-        onChange={setViewMode}
-        ariaLabel="Article editor layout"
-        selectionMode="automatic"
-        idPrefix={modeTabsId}
-      />
+      {warningNotice && (
+        <Callout variant="warning" title="Partial load notice">
+          {warningNotice}
+        </Callout>
+      )}
 
-      <div
-        role="tabpanel"
-        aria-labelledby={`${modeTabsId}-tab-${viewMode}`}
-        className={`grid w-full gap-6 items-start ${
-          viewMode === "split" ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"
-        }`}
-      >
-        {(viewMode === "edit" || viewMode === "split") && (
-          <ArticleBlocksBuilder
-            entries={entries}
-            existingImages={existingImages}
-            imagePreviewUrls={imagePreviewUrls}
-            onAddBlock={handleAddBlock}
-            onUpdateBlock={handleUpdateBlock}
-            onDeleteBlock={handleDeleteBlock}
-            onMoveBlock={handleMoveBlock}
-            onUpdateBlockBorder={handleUpdateBlockBorder}
-            onStageImage={handleStageImage}
-            onClearStagedImage={handleClearStagedImage}
+      {!loadFailed && (
+        <>
+          <Tabs
+            items={VIEW_TABS}
+            activeId={viewMode}
+            onChange={setViewMode}
+            ariaLabel="Article editor layout"
+            selectionMode="automatic"
+            idPrefix={modeTabsId}
           />
-        )}
 
-        {(viewMode === "preview" || viewMode === "split") && (
-          <div className="min-w-0 flex flex-col gap-3">
-            <Divider variant="hairline" label="Live Preview" />
-            <ProjectArticleSheet
-              project={project}
-              article={previewArticle}
-              headingAs="h2"
-              titleId="article-preview-title"
-              grain="off"
-              imagePreviewUrls={imagePreviewUrls}
-              emptyBlocksCallout={{
-                title: "No content blocks yet",
-                body: "Add blocks in the editor to see a live archival preview.",
-              }}
-              className="!shadow-none !rounded-b-[var(--ds-radius-md)] !border-b"
-            />
+          <div
+            id={`${modeTabsId}-panel`}
+            role="tabpanel"
+            aria-labelledby={`${modeTabsId}-tab-${viewMode}`}
+            className={`grid w-full gap-6 items-start ${
+              viewMode === "split" ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"
+            }`}
+          >
+            {(viewMode === "edit" || viewMode === "split") && (
+              <ArticleBlocksBuilder
+                entries={entries}
+                existingImages={existingImages}
+                imagePreviewUrls={imagePreviewUrls}
+                onAddBlock={handleAddBlock}
+                onUpdateBlock={handleUpdateBlock}
+                onDeleteBlock={handleDeleteBlock}
+                onMoveBlock={handleMoveBlock}
+                onUpdateBlockBorder={handleUpdateBlockBorder}
+                onStageImage={handleStageImage}
+                onClearStagedImage={handleClearStagedImage}
+              />
+            )}
+
+            {(viewMode === "preview" || viewMode === "split") && (
+              <div className="min-w-0 flex flex-col gap-3">
+                <Divider variant="hairline" label="Live Preview" />
+                <ProjectArticleSheet
+                  project={project}
+                  article={previewArticle}
+                  headingAs="h2"
+                  titleId="article-preview-title"
+                  grain="off"
+                  previewStatus={isPublic ? "published" : "unpublished"}
+                  imagePreviewUrls={imagePreviewUrls}
+                  emptyBlocksCallout={{
+                    title: "No content blocks yet",
+                    body: "Add blocks in the editor to see a live archival preview.",
+                  }}
+                  className="shadow-none! rounded-b-[var(--ds-radius-md)]! border-b!"
+                />
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </>
+      )}
 
       <ConfirmDialog
         open={confirmDeleteOpen}

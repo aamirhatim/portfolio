@@ -42,14 +42,13 @@ export function SurfaceGrainSpecimen({
 
           {/* Red Accent Surface showing canvas/surface-tinted opposite grain */}
           <div
-            style={{ backgroundColor: "var(--ds-accent-solid)" }}
-            className="ds-paper-grain-accent sm:col-span-2 rounded-[var(--ds-radius-md)] border border-(--ds-accent-solid) p-4 flex flex-col justify-between min-h-24 text-(--ds-on-accent) overflow-hidden"
+            className="ds-paper-grain-accent bg-(--ds-accent-solid) sm:col-span-2 rounded-[var(--ds-radius-md)] border border-(--ds-accent-solid) p-4 flex flex-col justify-between min-h-24 text-(--ds-on-accent) overflow-hidden"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="ds-font-mono text-xs font-medium">
-                05 // Red Accent (#DE473C)
+                05 // Red Accent (#C7382E)
               </span>
-              <code className="ds-font-mono text-[11px] opacity-85">
+              <code className="ds-font-mono text-[11px] opacity-90">
                 .ds-paper-grain-accent
               </code>
             </div>

@@ -1,9 +1,10 @@
 import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
+import { ArticleBlockType } from "../../../data/datatypes";
 import { Badge, Checkbox, IconButton } from "../../../design/components";
 
 export interface BlockHeaderControlsProps {
   idx: number;
-  type: string;
+  type: ArticleBlockType["type"];
   border: boolean;
   isFirst: boolean;
   isLast: boolean;
@@ -65,7 +66,7 @@ export function BlockHeaderControls({
         <IconButton
           icon={<Trash2 size={15} />}
           label={`Delete block ${idx + 1}`}
-          className="text-(--ds-status-error-text) hover:!bg-(--ds-status-error-soft)"
+          className="text-(--ds-status-error-text) hover:bg-(--ds-status-error-soft)!"
           onClick={onDelete}
         />
       </div>

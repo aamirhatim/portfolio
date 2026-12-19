@@ -78,83 +78,38 @@ p {
    Sparse, distressed opposite-color flecks (coarse organic flecks + fine
    micro-speckles at coprime tile sizes; ink on light, paper on dark/red).
    ========================================================================== */
-.ds-page-grain {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: var(--ds-grain-opacity);
-  mix-blend-mode: var(--ds-grain-blend);
-  background-image: var(--ds-grain-coarse), var(--ds-grain-fine);
-  background-repeat: repeat, repeat;
-  background-size: 420px 420px, 277px 277px;
-}
-
-.ds-page-grain-accent {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: min(0.85, calc(var(--ds-grain-opacity) * 1.35));
-  mix-blend-mode: normal;
-  background-image: var(--ds-grain-coarse-paper), var(--ds-grain-fine-paper);
-  background-repeat: repeat, repeat;
-  background-size: 420px 420px, 277px 277px;
-}
-
-/* Home/main-site adaptive canvas: vermilion + paper grain in light; dark canvas + accent red grain in dark */
-.ds-home-canvas {
-  background-color: var(--ds-accent-solid);
-}
-
+.ds-page-grain,
 .ds-home-grain {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: min(0.85, calc(var(--ds-grain-opacity) * 1.35));
-  mix-blend-mode: normal;
-  background-image: var(--ds-grain-coarse-paper), var(--ds-grain-fine-paper);
   background-repeat: repeat, repeat;
   background-size: 420px 420px, 277px 277px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not(:has(> head > meta[name="color-scheme"][content="light"]))
-    .ds-home-canvas:not(.ds-theme-light) {
-    background-color: var(--ds-raw-bg-canvas-dark);
-  }
-
-  :root:not(:has(> head > meta[name="color-scheme"][content="light"]))
-    .ds-home-canvas:not(.ds-theme-light)
-    .ds-home-grain {
-    opacity: min(0.9, calc(var(--ds-grain-opacity) * 1.8));
-    background-image: var(--ds-grain-coarse-red), var(--ds-grain-fine-red);
-  }
+.ds-page-grain {
+  opacity: var(--ds-grain-opacity);
+  mix-blend-mode: var(--ds-grain-blend);
+  background-image: var(--ds-grain-coarse), var(--ds-grain-fine);
 }
 
-:root:has(> head > meta[name="color-scheme"][content="dark"]) .ds-home-canvas,
-.ds-theme-dark .ds-home-canvas,
-.ds-home-canvas.ds-theme-dark {
-  background-color: var(--ds-raw-bg-canvas-dark);
+/* Home/main-site adaptive canvas: vermilion + paper grain in light; dark canvas + red grain in dark */
+.ds-home-canvas {
+  background-color: var(--ds-home-canvas-bg);
+}
+
+.ds-home-grain {
+  position: fixed;
+  opacity: min(0.85, calc(var(--ds-grain-opacity) * 1.35));
+  mix-blend-mode: normal;
+  background-image: var(--ds-home-grain-coarse), var(--ds-home-grain-fine);
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) .ds-home-grain,
 .ds-theme-dark .ds-home-grain,
 .ds-home-canvas.ds-theme-dark .ds-home-grain {
   opacity: min(0.9, calc(var(--ds-grain-opacity) * 1.8));
-  background-image: var(--ds-grain-coarse-red), var(--ds-grain-fine-red);
-}
-
-.ds-theme-light .ds-home-canvas,
-.ds-home-canvas.ds-theme-light {
-  background-color: var(--ds-accent-solid);
-}
-
-.ds-theme-light .ds-home-grain,
-.ds-home-canvas.ds-theme-light .ds-home-grain {
-  opacity: min(0.85, calc(var(--ds-grain-opacity) * 1.35));
-  background-image: var(--ds-grain-coarse-paper), var(--ds-grain-fine-paper);
 }
 
 .ds-paper-grain,
@@ -169,34 +124,8 @@ p {
   position: relative;
 }
 
-.ds-paper-grain::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  border-radius: inherit;
-  opacity: var(--ds-grain-opacity);
-  mix-blend-mode: var(--ds-grain-blend);
-  background-image: var(--ds-grain-coarse), var(--ds-grain-fine);
-  background-repeat: repeat, repeat;
-  background-size: 420px 420px, 277px 277px;
-}
-
-.ds-paper-grain-accent::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  border-radius: inherit;
-  opacity: min(0.85, calc(var(--ds-grain-opacity) * 1.35));
-  mix-blend-mode: normal;
-  background-image: var(--ds-grain-coarse-paper), var(--ds-grain-fine-paper);
-  background-repeat: repeat, repeat;
-  background-size: 420px 420px, 277px 277px;
-}
-
+.ds-paper-grain::before,
+.ds-paper-grain-accent::before,
 .ds-paper-grain-red::before {
   content: "";
   position: absolute;
@@ -204,11 +133,26 @@ p {
   z-index: 1;
   pointer-events: none;
   border-radius: inherit;
+  background-repeat: repeat, repeat;
+  background-size: 420px 420px, 277px 277px;
+}
+
+.ds-paper-grain::before {
+  opacity: var(--ds-grain-opacity);
+  mix-blend-mode: var(--ds-grain-blend);
+  background-image: var(--ds-grain-coarse), var(--ds-grain-fine);
+}
+
+.ds-paper-grain-accent::before {
+  opacity: min(0.85, calc(var(--ds-grain-opacity) * 1.35));
+  mix-blend-mode: normal;
+  background-image: var(--ds-grain-coarse-paper), var(--ds-grain-fine-paper);
+}
+
+.ds-paper-grain-red::before {
   opacity: min(0.85, calc(var(--ds-grain-opacity) * 1.35));
   mix-blend-mode: normal;
   background-image: var(--ds-grain-coarse-red), var(--ds-grain-fine-red);
-  background-repeat: repeat, repeat;
-  background-size: 420px 420px, 277px 277px;
 }
 
 .ds-paper-grain > *,
@@ -220,7 +164,6 @@ p {
 
 @media (forced-colors: active), (prefers-contrast: more) {
   .ds-page-grain,
-  .ds-page-grain-accent,
   .ds-home-grain,
   .ds-paper-grain::before,
   .ds-paper-grain-accent::before,
@@ -251,9 +194,53 @@ p {
 
 @media (forced-colors: active) {
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
   }
+}
+
+/* ==========================================================================
+   Thin Theme-Aware Scrollbars
+   ========================================================================== */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--ds-border-strong) 70%, transparent) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklab, var(--ds-border-strong) 65%, transparent);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ds-ink-muted);
+}
+
+.ds-scroll-accent {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--ds-on-accent-ink) 45%, transparent) transparent;
+}
+
+.ds-scroll-accent::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklab, var(--ds-on-accent-ink) 42%, transparent);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.ds-scroll-accent::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in oklab, var(--ds-on-accent-ink) 72%, transparent);
 }
 
 /* ==========================================================================
@@ -315,27 +302,30 @@ dialog.ds-dialog::backdrop {
   align-items: center;
   flex-shrink: 0;
   width: 2.5rem;
-  height: 1.375rem;
+  height: 1.5rem;
   margin: 0;
   border-radius: var(--ds-radius-pill);
   border: 1px solid var(--ds-border-strong);
   background-color: var(--ds-bg-subtle);
   cursor: pointer;
-  transition: background-color var(--ds-duration-fast) ease,
-    border-color var(--ds-duration-fast) ease;
 }
 
 .ds-switch-input::after {
   content: "";
   position: absolute;
   left: 2px;
-  width: 1rem;
-  height: 1rem;
+  width: 1.125rem;
+  height: 1.125rem;
   border-radius: var(--ds-radius-pill);
   background-color: var(--ds-ink-primary);
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .ds-switch-input {
+    transition: background-color var(--ds-duration-fast) ease,
+      border-color var(--ds-duration-fast) ease;
+  }
+
   .ds-switch-input::after {
     transition: transform var(--ds-duration-fast) var(--ds-ease-out),
       background-color var(--ds-duration-fast) ease;
@@ -348,13 +338,34 @@ dialog.ds-dialog::backdrop {
 }
 
 .ds-switch-input:checked::after {
-  transform: translateX(1.125rem);
+  transform: translateX(1rem);
   background-color: var(--ds-on-accent);
 }
 
 .ds-switch-input:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .ds-switch-input {
+    border: 2px solid ButtonText;
+    background-color: Canvas;
+    forced-color-adjust: none;
+  }
+
+  .ds-switch-input::after {
+    background-color: ButtonText;
+  }
+
+  .ds-switch-input:checked {
+    border-color: Highlight;
+    background-color: Highlight;
+  }
+
+  .ds-switch-input:checked::after {
+    background-color: HighlightText;
+  }
 }
 
 /* Fallback checkbox styling for browsers lacking accent-color */
@@ -388,8 +399,14 @@ dialog.ds-dialog::backdrop {
 }
 
 /* ==========================================================================
-   Reduced-Motion Safe Skeleton Shimmer
+   GPU-Composited, Reduced-Motion Safe Skeleton Shimmer
    ========================================================================== */
+.ds-skeleton,
+.ds-skeleton-accent {
+  position: relative;
+  overflow: hidden;
+}
+
 .ds-skeleton {
   --ds-skeleton-tone: var(--ds-bg-subtle);
   --ds-skeleton-highlight: color-mix(
@@ -403,37 +420,40 @@ dialog.ds-dialog::backdrop {
 .ds-skeleton-accent {
   --ds-skeleton-tone: color-mix(
     in oklab,
-    var(--ds-raw-bg-surface-light) 22%,
+    var(--ds-on-accent-ink) 22%,
     var(--ds-accent-solid)
   );
   --ds-skeleton-highlight: color-mix(
     in oklab,
-    var(--ds-raw-bg-surface-light) 42%,
+    var(--ds-on-accent-ink) 42%,
     var(--ds-accent-solid)
   );
   background-color: var(--ds-skeleton-tone);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .ds-skeleton,
-  .ds-skeleton-accent {
+  .ds-skeleton::after,
+  .ds-skeleton-accent::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
     background-image: linear-gradient(
       110deg,
-      transparent 25%,
+      transparent 20%,
       var(--ds-skeleton-highlight) 50%,
-      transparent 75%
+      transparent 80%
     );
-    background-size: 200% 100%;
-    background-attachment: fixed;
-    animation: ds-skeleton-shimmer 1.8s linear infinite;
+    transform: translateX(-100%);
+    animation: ds-skeleton-shimmer 1.6s linear infinite;
   }
 
   @keyframes ds-skeleton-shimmer {
     from {
-      background-position: 200% 0;
+      transform: translateX(-100%);
     }
     to {
-      background-position: -200% 0;
+      transform: translateX(100%);
     }
   }
 }
@@ -442,19 +462,30 @@ dialog.ds-dialog::backdrop {
   .ds-skeleton,
   .ds-skeleton-accent {
     --ds-skeleton-tone: GrayText;
-    --ds-skeleton-highlight: GrayText;
     forced-color-adjust: none;
-    background-image: none;
-    animation: none;
+  }
+
+  .ds-skeleton::after,
+  .ds-skeleton-accent::after {
+    display: none;
   }
 }
 
 /* ==========================================================================
-   Custom Ring / Precision Dot Cursor
+   Custom Ring / Precision Dot Cursor (Compositor-Only Scaling)
+   Preserves native I-beam on text inputs and not-allowed on disabled controls.
    ========================================================================== */
 html.ds-custom-cursor-active,
-html.ds-custom-cursor-active * {
-  cursor: none !important;
+html.ds-custom-cursor-active :where(a, button, summary, [role="button"], [role="tab"], select, label) {
+  cursor: none;
+}
+
+html.ds-custom-cursor-active :where(input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="number"], input[type="url"], input[type="tel"], textarea, [contenteditable="true"]) {
+  cursor: text;
+}
+
+html.ds-custom-cursor-active :where(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
 }
 
 .ds-cursor {
@@ -463,7 +494,6 @@ html.ds-custom-cursor-active * {
   left: 0;
   z-index: 10000;
   pointer-events: none;
-  will-change: transform;
 }
 
 .ds-cursor-dot {
@@ -472,7 +502,7 @@ html.ds-custom-cursor-active * {
   border-radius: 9999px;
   border: 1.5px solid var(--ds-ink-primary);
   background-color: transparent;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(1);
   opacity: 0;
 }
 
@@ -481,36 +511,33 @@ html.ds-custom-cursor-active * {
 }
 
 .ds-cursor[data-state="clickable"] .ds-cursor-dot {
-  width: 10px;
-  height: 10px;
   border-color: var(--ds-accent-solid);
   background-color: var(--ds-accent-solid);
-  box-shadow: 0 0 0 1.5px var(--ds-bg-surface);
+  box-shadow: 0 0 0 4px var(--ds-bg-surface);
+  transform: translate(-50%, -50%) scale(0.3);
 }
 
 .ds-cursor[data-state="pressed"] .ds-cursor-dot {
-  width: 8px;
-  height: 8px;
   border-color: var(--ds-accent-solid);
   background-color: var(--ds-accent-solid);
-  box-shadow: 0 0 0 1.5px var(--ds-bg-surface);
+  box-shadow: 0 0 0 4px var(--ds-bg-surface);
+  transform: translate(-50%, -50%) scale(0.24);
 }
 
 .ds-cursor[data-surface="accent"] .ds-cursor-dot {
-  border-color: var(--ds-raw-bg-surface-light);
+  border-color: var(--ds-on-accent-ink);
 }
 
 .ds-cursor[data-surface="accent"]:is([data-state="clickable"], [data-state="pressed"]) .ds-cursor-dot {
-  border-color: var(--ds-raw-bg-surface-light);
-  background-color: var(--ds-raw-bg-surface-light);
-  box-shadow: 0 0 0 1.5px var(--ds-accent-solid);
+  border-color: var(--ds-on-accent-ink);
+  background-color: var(--ds-on-accent-ink);
+  box-shadow: 0 0 0 4px var(--ds-accent-solid);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .ds-cursor-dot {
     transition:
-      width var(--ds-duration-fast) var(--ds-ease-out),
-      height var(--ds-duration-fast) var(--ds-ease-out),
+      transform var(--ds-duration-fast) var(--ds-ease-out),
       background-color var(--ds-duration-fast) ease,
       border-color var(--ds-duration-fast) ease,
       opacity var(--ds-duration-fast) ease;
@@ -519,8 +546,8 @@ html.ds-custom-cursor-active * {
 
 @media (pointer: coarse), (forced-colors: active) {
   html.ds-custom-cursor-active,
-  html.ds-custom-cursor-active * {
-    cursor: auto !important;
+  html.ds-custom-cursor-active :where(a, button, summary, [role="button"], [role="tab"], select, label) {
+    cursor: auto;
   }
 
   .ds-cursor {
@@ -570,19 +597,12 @@ html.ds-custom-cursor-active * {
 }
 
 .ds-project-highlight[data-surface="accent"]:focus-visible {
-  outline-color: var(--ds-raw-bg-surface-light);
-}
-
-.ds-project-highlight[data-surface="accent"][data-active="true"] {
-  --ds-ph-accent-active-ink: light-dark(
-    var(--ds-raw-bg-canvas-dark),
-    var(--ds-raw-accent-text-dark)
-  );
+  outline-color: var(--ds-on-accent-ink);
 }
 
 .ds-project-highlight[data-surface="accent"][data-active="true"] > span:first-child,
 .ds-project-highlight[data-surface="accent"][data-active="true"] .ds-project-highlight-title {
-  color: var(--ds-ph-accent-active-ink);
+  color: var(--ds-on-accent-active-ink);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -727,16 +747,6 @@ html[data-vt-to="projects"]::view-transition-new(all-project-9) { animation: ds-
   ::view-transition-new(*) {
     animation: none !important;
   }
-}
-
-/* Hide scrollbars globally while preserving scroll behavior */
-* {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-*::-webkit-scrollbar {
-  display: none;
 }
 
 /* ==========================================================================

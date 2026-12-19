@@ -31,7 +31,12 @@ export function AboutPage() {
         <Divider variant="hairline" />
 
         {isLoading ? (
-          <div aria-busy="true" className="flex flex-col gap-4 pt-1">
+          <div
+            role="status"
+            aria-label="Loading about details"
+            aria-busy="true"
+            className="flex flex-col gap-4 pt-1"
+          >
             <div className="flex flex-col gap-2">
               <Skeleton className="w-full" />
               <Skeleton className="w-11/12" />

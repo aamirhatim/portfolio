@@ -1,4 +1,4 @@
-import { DocumentData, WhereFilterOp } from "firebase/firestore"
+import { DocumentData } from "firebase/firestore"
 
 export type ProjectType = {
     id: string,
@@ -40,7 +40,8 @@ export type CodeBlockType = BaseArticleBlock & {
 
 export type TitleBlockType = BaseArticleBlock & {
     type: "title",
-    level: number,
+    /** Mapped heading level: `0` = H2, `1` = H3, `2` = H4. */
+    level: 0 | 1 | 2,
     content: string,
 }
 
@@ -86,12 +87,6 @@ export type ArticleType = {
     public: boolean,
 }
 
-export type SkillType = {
-    name: string,
-    type: string,
-    level: number,
-}
-
 export type JobType = {
     title: string,
     company: string,
@@ -128,10 +123,4 @@ export type PatentType = {
 export type FirestoreDocType = {
     id: string,
     data: DocumentData,
-}
-
-export type FirestoreQueryProps = {
-    fieldName: string,
-    comparison: WhereFilterOp,
-    value: unknown,
 }
