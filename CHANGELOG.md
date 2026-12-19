@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.0.0] - 2026-12-19 17:47:50
+
+### Added
+- Redesigned the portfolio with the v10 Archival Newsprint & Carbon E-Ink + Vermilion design system (`src/design/`), including semantic light/dark tokens, dual-theme Storybook gallery (`/storybook.html`), editorial `PaperSheet`, and design system primitives (`IconButton`, `Tabs`, `ConfirmDialog`, `FormField`, `InlineCode`, `BrandWordmark`, `ErrorBoundary`, `SearchInput`).
+- Built the unified split-layout shell (`HomeSplitLayout`, `SiteMasthead` with animated portrait scale on `/about` and eyebrow/tagline, shared home/projects list rail) and cold-load query pre-warming with staggered skeleton transitions.
+- Added the `ProjectArticleSheet` editorial viewer with article and image loading skeletons, active list-item highlighting, Projects category tabs, and lazy-loaded syntax highlighting (`CodeBlock`).
+- Added the Experience page with `ExperienceDossier`, career timeline, patent records (renamed `Submitted` to `Pending`), education credentials, and simplified telemetry strip (`Years` and `Patents`).
+- Added a lazy-loaded, hidden-URL Admin Portal (`/admin`) styled in the v10 design language with `?tab=` URL sync, draft article preview banner, `ConfirmDialog` flows (replacing `window.confirm`), staged in-editor article image uploads to `proj_img/{projectId}/article/`, v10 schema alignment (`projects.archived`, `jobs.order`), and dual-theme Storybook specimens.
+
+### Changed
+- Consolidated shared components and styling: reused `Tabs` on `ProjectsPage`, extracted `formControlClasses.ts` and `FormField` (with `hideLabel` support), unified `PaperSheet`, and updated `src/design/tokens/metadata.ts` to match calibrated tokens.
+- Improved WCAG contrast and accessibility: darkened `--ds-accent-solid` (`#C7382E` light / `#C93A30` dark) for AA compliance on white text, restored thin theme-aware scrollbars (replacing the global hidden-scrollbar rule, with `.ds-scroll-accent` on accent surfaces), fixed heading hierarchy (`Dialog` `<h2>`, `ExperienceDossier` `<h3>`), added `inert` on the hidden desktop masthead, and updated `CustomCursor` with dynamic `paper`/`accent` switching, `transform: scale`, `pointercancel` handling, and native I-beam/`not-allowed` preservation.
+- Split and trimmed the production bundle: moved KaTeX CSS into `ArticleBlockRenderer`, lazy-loaded `CodeBlock` (`PrismLight`), and dynamically gated Firebase emulator wiring behind `import.meta.env.DEV` (main JS `854.15 kB` down from `1,014.27 kB`; main CSS `118.23 kB` down from `149.46 kB`).
+- Fixed `useCachedQuery` error/timeout recovery and bumped `tsconfig.json` `target`/`lib` to `ES2022`.
+
+### Security
+- Resolved `scripts/` `semver` vulnerability via `npm --prefix scripts audit fix` (0 vulnerabilities in root and `scripts/`).
+- Removed inline script from `storybook.html` in favor of `<script src="/theme-init.js"></script>` and pruned unused `connect-src` hosts in `firebase.json`.
+- Ensured Firebase emulator connection code and local endpoint strings are excluded from production bundles.
+
+### Removed
+- Removed the GitHub contribution tracker from the projects list, dead code/configs (`src/lib/hooks/useIsMobile.tsx`, `src/design/storybook/index.ts`, `tailwind.config.js`, unused `SkillType`/`FirestoreQueryProps`, stale `v9_reference` ESLint ignore), `vite-plugin-svgr`, and unused static assets (`src/assets/*.svg`, `public/placeholder.gif`, `public/sprites/sprites.png`).
+
+
 ## [9.15.4] - 2026-12-06 11:24:58
 
 ### Security
