@@ -243,6 +243,7 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
                 isLoading={isLoading}
                 skeletonCount={highlightsOnly ? 4 : 6}
                 items={projectItems}
+                activeId={projectId}
                 ariaLabel={highlightsOnly ? "Selected Work" : currentTabLabel}
                 emptyMessage={highlightsOnly ? EMPTY_MESSAGES.selected : EMPTY_MESSAGES[activeTab]}
                 itemViewTransitionPrefix={

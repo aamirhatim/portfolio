@@ -573,6 +573,18 @@ html.ds-custom-cursor-active * {
   outline-color: var(--ds-raw-bg-surface-light);
 }
 
+.ds-project-highlight[data-surface="accent"][data-active="true"] {
+  --ds-ph-accent-active-ink: light-dark(
+    var(--ds-raw-bg-canvas-dark),
+    var(--ds-raw-accent-text-dark)
+  );
+}
+
+.ds-project-highlight[data-surface="accent"][data-active="true"] > span:first-child,
+.ds-project-highlight[data-surface="accent"][data-active="true"] .ds-project-highlight-title {
+  color: var(--ds-ph-accent-active-ink);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .ds-project-highlight {
     transform-origin: center;
