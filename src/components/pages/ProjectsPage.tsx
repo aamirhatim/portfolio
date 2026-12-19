@@ -1,4 +1,14 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  KeyboardEvent,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useLocation, useNavigate, useOutletContext, useParams } from "react-router";
 import { orderBy, where } from "firebase/firestore";
 import { useFirebaseAppContext } from "../../context/firebaseAppContext";
@@ -9,6 +19,20 @@ import { useCachedQuery } from "../../lib/hooks/useCachedQuery";
 import { ArticleSheetSkeleton } from "../organisms/ArticleSheetSkeleton";
 
 const MAX_SPOTLIGHT_PROJECTS = 6;
+
+type ProjectTabId = "selected" | "projects" | "archive";
+
+const PROJECT_TABS: { id: ProjectTabId; label: string }[] = [
+  { id: "selected", label: "Selected Work" },
+  { id: "projects", label: "Projects" },
+  { id: "archive", label: "Archive" },
+];
+
+const EMPTY_MESSAGES: Record<ProjectTabId, string> = {
+  selected: "No selected work yet.",
+  projects: "No projects available.",
+  archive: "No archived projects yet.",
+};
 
 const ProjectArticlePanel = lazy(() =>
   import("../organisms/ProjectArticlePanel").then((m) => ({
@@ -40,6 +64,10 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
   const isArticleOpen = Boolean(projectId);
   const articleHeadingRef = useRef<HTMLHeadingElement>(null);
   const listRailRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const baseId = useId();
+
+  const [selectedTab, setSelectedTab] = useState<ProjectTabId | null>(null);
 
   const fetchProjects = useCallback(async () => {
     const constraints = highlightsOnly
@@ -58,6 +86,25 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
     highlightsOnly ? "projects:spotlight" : "projects:all",
     fetchProjects
   );
+
+  const selectedProject = useMemo(
+    () => projects.find((p) => p.id === projectId),
+    [projectId, projects]
+  );
+
+  const activeTab: ProjectTabId =
+    selectedTab ?? (selectedProject?.archived ? "archive" : "projects");
+
+  const categorizedProjects = useMemo(
+    () => ({
+      selected: projects.filter((p) => Boolean(p.spotlight)),
+      projects: projects.filter((p) => !p.archived),
+      archive: projects.filter((p) => Boolean(p.archived)),
+    }),
+    [projects]
+  );
+
+  const visibleProjects = highlightsOnly ? projects : categorizedProjects[activeTab];
 
   const staggerEnter = Boolean(
     (location.state as ProjectNavLocationState | null)?.staggerEnter
@@ -80,9 +127,31 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
     return () => window.clearTimeout(focusTimer);
   }, [projectId, staggerEnter]);
 
+  const handleTabSelect = (tab: ProjectTabId) => {
+    setSelectedTab(tab);
+    listRailRef.current?.scrollTo({ top: 0, behavior: "instant" });
+  };
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    const keyOffsets: Record<string, number> = {
+      ArrowRight: (idx + 1) % PROJECT_TABS.length,
+      ArrowLeft: (idx - 1 + PROJECT_TABS.length) % PROJECT_TABS.length,
+      Home: 0,
+      End: PROJECT_TABS.length - 1,
+    };
+
+    const targetIdx = keyOffsets[event.key];
+    if (targetIdx === undefined) return;
+
+    event.preventDefault();
+    const targetTab = PROJECT_TABS[targetIdx];
+    handleTabSelect(targetTab.id);
+    tabRefs.current[targetTab.id]?.focus();
+  };
+
   const projectItems = useMemo<ProjectHighlightEntry[]>(
     () =>
-      projects.map((project) => ({
+      visibleProjects.map((project) => ({
         id: project.id,
         title: project.title,
         subtitle: project.subtitle,
@@ -99,15 +168,11 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
           });
         },
       })),
-    [highlightsOnly, isArticleOpen, navigate, projectId, projects]
-  );
-
-  const selectedProject = useMemo(
-    () => projects.find((p) => p.id === projectId),
-    [projectId, projects]
+    [highlightsOnly, isArticleOpen, navigate, projectId, visibleProjects]
   );
 
   const enterClass = staggerEnter ? "ds-sheet-enter-delayed" : "ds-sheet-enter-quick";
+  const currentTabLabel = PROJECT_TABS.find((t) => t.id === activeTab)?.label ?? "Projects";
 
   return (
     <div className="relative w-full flex-1 flex flex-col lg:block lg:h-dvh lg:overflow-hidden">
@@ -127,22 +192,78 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
           }`}
         >
           <div className={isArticleOpen ? "lg:pt-[12vh] pb-8" : "lg:pt-[24vh] pb-8"}>
-            <ProjectHighlightList
-              surface="accent"
-              isLoading={isLoading}
-              skeletonCount={highlightsOnly ? 4 : 6}
-              items={projectItems}
-              ariaLabel={highlightsOnly ? "Project highlights" : "All projects"}
-              emptyMessage="No projects available."
-              itemViewTransitionPrefix={
-                highlightsOnly
-                  ? "home-project"
-                  : isArticleOpen
-                    ? undefined
-                    : "all-project"
-              }
-              itemViewTransitionMax={highlightsOnly ? MAX_SPOTLIGHT_PROJECTS : 10}
-            />
+            {highlightsOnly ? (
+              <div
+                style={{ viewTransitionName: "home-project-header" }}
+                className="mb-3 flex items-center border-b border-(--ds-raw-bg-surface-light)/25 pb-px"
+              >
+                <span className="py-2 border-b-2 border-transparent -mb-px ds-font-mono text-[11px] uppercase tracking-[0.14em] text-(--ds-raw-bg-surface-light)/85 font-semibold">
+                  Selected Work
+                </span>
+              </div>
+            ) : (
+              <div
+                role="tablist"
+                aria-label="Filter projects by category"
+                style={isArticleOpen ? undefined : { viewTransitionName: "projects-tabs" }}
+                className="mb-3 flex items-center gap-3 sm:gap-5 overflow-x-auto border-b border-(--ds-raw-bg-surface-light)/25 pb-px"
+              >
+                {PROJECT_TABS.map((tab, idx) => {
+                  const isSelected = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      ref={(el) => {
+                        tabRefs.current[tab.id] = el;
+                      }}
+                      type="button"
+                      role="tab"
+                      id={`${baseId}-tab-${tab.id}`}
+                      aria-selected={isSelected}
+                      aria-controls={`${baseId}-panel`}
+                      tabIndex={isSelected ? 0 : -1}
+                      onClick={() => handleTabSelect(tab.id)}
+                      onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                      className={`relative py-2 bg-transparent border-0 border-b-2 -mb-px ds-font-mono text-[11px] uppercase tracking-[0.11em] whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-(--ds-raw-bg-surface-light) ${
+                        isSelected
+                          ? "text-(--ds-raw-bg-surface-light) border-(--ds-raw-bg-surface-light) font-semibold"
+                          : "text-(--ds-raw-bg-surface-light)/65 border-transparent hover:text-(--ds-raw-bg-surface-light)"
+                      }`}
+                    >
+                      {tab.label}
+                      {!isLoading && (
+                        <span className="ml-1.5 opacity-75 ds-tabular">
+                          ({categorizedProjects[tab.id].length})
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div
+              id={highlightsOnly ? undefined : `${baseId}-panel`}
+              role={highlightsOnly ? undefined : "tabpanel"}
+              aria-labelledby={highlightsOnly ? undefined : `${baseId}-tab-${activeTab}`}
+            >
+              <ProjectHighlightList
+                surface="accent"
+                isLoading={isLoading}
+                skeletonCount={highlightsOnly ? 4 : 6}
+                items={projectItems}
+                ariaLabel={highlightsOnly ? "Selected Work" : currentTabLabel}
+                emptyMessage={highlightsOnly ? EMPTY_MESSAGES.selected : EMPTY_MESSAGES[activeTab]}
+                itemViewTransitionPrefix={
+                  highlightsOnly
+                    ? "home-project"
+                    : isArticleOpen
+                      ? undefined
+                      : "all-project"
+                }
+                itemViewTransitionMax={highlightsOnly ? MAX_SPOTLIGHT_PROJECTS : 10}
+              />
+            </div>
           </div>
         </div>
       </div>

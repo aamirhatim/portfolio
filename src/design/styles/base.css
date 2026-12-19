@@ -610,7 +610,11 @@ html.ds-custom-cursor-active * {
 ::view-transition-old(home-about),
 ::view-transition-new(home-about),
 ::view-transition-old(home-experience),
-::view-transition-new(home-experience) {
+::view-transition-new(home-experience),
+::view-transition-old(home-project-header),
+::view-transition-new(home-project-header),
+::view-transition-old(projects-tabs),
+::view-transition-new(projects-tabs) {
   height: auto;
 }
 
@@ -654,6 +658,7 @@ html[data-vt-from="projects"] {
 }
 
 /* Outgoing exits keyed by data-vt-from */
+html[data-vt-from="home"]::view-transition-old(home-project-header),
 html[data-vt-from="home"]::view-transition-old(home-project-0) { animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 0ms both; }
 html[data-vt-from="home"]::view-transition-old(home-project-1) { animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 35ms both; }
 html[data-vt-from="home"]::view-transition-old(home-project-2) { animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 70ms both; }
@@ -666,6 +671,7 @@ html[data-vt-from="experience"]::view-transition-old(home-experience) {
   animation: ds-sheet-fade-down 240ms var(--ds-ease-out) 0ms both;
 }
 
+html[data-vt-from="projects"]::view-transition-old(projects-tabs),
 html[data-vt-from="projects"]::view-transition-old(all-project-0) { animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 0ms both; }
 html[data-vt-from="projects"]::view-transition-old(all-project-1) { animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 25ms both; }
 html[data-vt-from="projects"]::view-transition-old(all-project-2) { animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 50ms both; }
@@ -678,6 +684,7 @@ html[data-vt-from="projects"]::view-transition-old(all-project-8) { animation: d
 html[data-vt-from="projects"]::view-transition-old(all-project-9) { animation: ds-vt-slide-out-right 200ms var(--ds-ease-out) 225ms both; }
 
 /* Incoming entries keyed by data-vt-to */
+html[data-vt-to="home"]::view-transition-new(home-project-header),
 html[data-vt-to="home"]::view-transition-new(home-project-0) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 0ms) both; }
 html[data-vt-to="home"]::view-transition-new(home-project-1) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 35ms) both; }
 html[data-vt-to="home"]::view-transition-new(home-project-2) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 70ms) both; }
@@ -690,6 +697,7 @@ html[data-vt-to="experience"]::view-transition-new(home-experience) {
   animation: ds-sheet-fade-up 320ms var(--ds-ease-out) var(--ds-vt-enter-delay) both;
 }
 
+html[data-vt-to="projects"]::view-transition-new(projects-tabs),
 html[data-vt-to="projects"]::view-transition-new(all-project-0) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 0ms) both; }
 html[data-vt-to="projects"]::view-transition-new(all-project-1) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 30ms) both; }
 html[data-vt-to="projects"]::view-transition-new(all-project-2) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 60ms) both; }
