@@ -36,7 +36,7 @@ export function PatentRecordCard({ patent, className = "" }: PatentRecordCardPro
               )
             }
           >
-            {isGranted ? "Granted" : "Submitted"}
+            {isGranted ? "Granted" : "Pending"}
           </Badge>
 
           {isGranted && patent.number && (

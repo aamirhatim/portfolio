@@ -5,7 +5,4 @@ export type {
 } from "./ProjectHighlightList";
 
 export { ExperienceDossier } from "./ExperienceDossier";
-export type {
-  ExperienceDossierProps,
-  ExperienceTabId,
-} from "./ExperienceDossier";
+export type { ExperienceDossierProps } from "./ExperienceDossier";

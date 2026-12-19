@@ -10,7 +10,7 @@ import {
   PatentRecordCard,
   PatentRecordCardSkeleton,
 } from "../../components/molecules";
-import { ExperienceDossier, ExperienceTabId } from "../../components/organisms";
+import { ExperienceDossier } from "../../components/organisms";
 import { DualThemeFrame, ThemePreviewMode } from "./DualThemeFrame";
 import { MOCK_EDUCATION, MOCK_JOBS, MOCK_PATENTS } from "./experienceMockData";
 
@@ -25,7 +25,6 @@ interface ExperienceSpecimenProps {
  */
 export function ExperienceSpecimen({ themeMode }: ExperienceSpecimenProps) {
   const [moleculeLoading, setMoleculeLoading] = useState(false);
-  const [splitTab, setSplitTab] = useState<ExperienceTabId>("work");
   const [splitLoading, setSplitLoading] = useState(false);
 
   const canvasThemeClass =
@@ -96,7 +95,7 @@ export function ExperienceSpecimen({ themeMode }: ExperienceSpecimenProps) {
                     PatentRecordCard
                   </span>
                   <Badge variant="outline" size="sm">
-                    Granted vs Submitted
+                    Granted vs Pending
                   </Badge>
                 </div>
 
@@ -211,8 +210,6 @@ export function ExperienceSpecimen({ themeMode }: ExperienceSpecimenProps) {
                   isLoadingPatents={splitLoading}
                   isLoadingEducation={splitLoading}
                   grain="low"
-                  activeTab={splitTab}
-                  onTabChange={setSplitTab}
                 />
               </div>
             </div>
