@@ -125,7 +125,7 @@ export function HomeSplitLayout() {
       aria-label={
         isProjectsArea ? "Projects and article viewer" : "Introduction and highlights"
       }
-      className="flex-1 flex flex-col w-full relative pt-12 pb-0 lg:py-0 lg:h-dvh lg:overflow-hidden"
+      className="flex-1 flex flex-col w-full relative pt-12 pb-0 lg:py-0 lg:h-dvh lg:overflow-x-visible lg:overflow-y-clip"
     >
       {/* Persistent masthead & nav overlay kept mounted in a single slot across every route */}
       <div className="lg:absolute lg:inset-0 w-full lg:pointer-events-none z-30">
