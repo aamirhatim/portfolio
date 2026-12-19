@@ -97,9 +97,8 @@ export function ExperienceDossier({
       workYears,
       grantedPatents,
       submittedPatents: Math.max(0, patents.length - grantedPatents),
-      highestEdu: education[0],
     };
-  }, [jobs, patents, education]);
+  }, [jobs, patents]);
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, idx: number) => {
     const keyOffsets: Record<string, number> = {
@@ -149,7 +148,7 @@ export function ExperienceDossier({
         </header>
 
         {/* 2. Telemetry Summary Strip */}
-        <div className="grid grid-cols-3 divide-x divide-(--ds-border-subtle) border border-(--ds-border-subtle) bg-(--ds-bg-subtle)/40 rounded-[var(--ds-radius-sm)]">
+        <div className="grid grid-cols-2 divide-x divide-(--ds-border-subtle) border border-(--ds-border-subtle) bg-(--ds-bg-subtle)/40 rounded-[var(--ds-radius-sm)]">
           {/* Stat Box 1: Tenure */}
           <div className="px-3 py-3 sm:px-4">
             {isLoadingJobs && jobs.length === 0 ? (
@@ -160,7 +159,7 @@ export function ExperienceDossier({
             ) : (
               <>
                 <div className="ds-font-display ds-tabular text-[1.75rem] sm:text-[2.1rem] leading-[0.92] tracking-[0.02em] text-(--ds-accent-text)">
-                  {telemetry.workYears}+ YRS
+                  {telemetry.workYears}+ YEARS
                 </div>
                 <div className="mt-1.5 ds-font-mono text-[10px] sm:text-[11px] uppercase leading-[1.35] tracking-[0.08em] text-(--ds-ink-muted)">
                   <div>{jobs.length} Roles</div>
@@ -189,36 +188,13 @@ export function ExperienceDossier({
               </>
             )}
           </div>
-
-          {/* Stat Box 3: Education */}
-          <div className="px-3 py-3 sm:px-4">
-            {isLoadingEducation && education.length === 0 ? (
-              <div className="flex flex-col gap-1.5" aria-busy="true">
-                <Skeleton variant="text" className="w-20! h-7!" />
-                <Skeleton variant="text" className="w-24! h-3!" />
-              </div>
-            ) : (
-              <>
-                <div className="ds-font-display ds-tabular text-[1.75rem] sm:text-[2.1rem] leading-[0.92] tracking-[0.02em] text-(--ds-accent-text)">
-                  {telemetry.highestEdu
-                    ? `${telemetry.highestEdu.degree.short} ${telemetry.highestEdu.field}`
-                    : `${education.length} DEGREES`}
-                </div>
-                <div className="mt-1.5 ds-font-mono text-[10px] sm:text-[11px] uppercase leading-[1.35] tracking-[0.08em] text-(--ds-ink-muted)">
-                  {telemetry.highestEdu
-                    ? telemetry.highestEdu.school
-                    : "Academic Credentials"}
-                </div>
-              </>
-            )}
-          </div>
         </div>
 
-        {/* 3. Accessible Track Switcher Tabs */}
+        {/* 3. Accessible Track Switcher Tabs (matching Projects tab styling) */}
         <div
           role="tablist"
           aria-label="Filter experience sections"
-          className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto border-b border-(--ds-border-subtle) pb-px"
+          className="flex items-center gap-3 sm:gap-5 overflow-x-auto pb-px"
         >
           {EXPERIENCE_TABS.map((tab, idx) => {
             const isSelected = currentTab === tab.id;
@@ -236,7 +212,7 @@ export function ExperienceDossier({
                 tabIndex={isSelected ? 0 : -1}
                 onClick={() => setTab(tab.id)}
                 onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                className={`relative px-2.5 sm:px-3 py-2 bg-transparent border-0 border-b-2 -mb-px ds-font-mono text-[11px] uppercase tracking-[0.11em] whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${
+                className={`relative py-2 bg-transparent border-0 border-b-2 -mb-px ds-font-mono text-[11px] uppercase tracking-[0.11em] whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-(--ds-accent-solid) ${
                   isSelected
                     ? "text-(--ds-accent-text) border-(--ds-accent-solid) font-semibold"
                     : "text-(--ds-ink-muted) border-transparent hover:text-(--ds-ink-primary)"
