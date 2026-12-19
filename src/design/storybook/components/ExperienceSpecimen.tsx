@@ -25,7 +25,7 @@ interface ExperienceSpecimenProps {
  */
 export function ExperienceSpecimen({ themeMode }: ExperienceSpecimenProps) {
   const [moleculeLoading, setMoleculeLoading] = useState(false);
-  const [splitTab, setSplitTab] = useState<ExperienceTabId>("all");
+  const [splitTab, setSplitTab] = useState<ExperienceTabId>("work");
   const [splitLoading, setSplitLoading] = useState(false);
 
   const canvasThemeClass =
