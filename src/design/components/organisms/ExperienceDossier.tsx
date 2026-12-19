@@ -117,13 +117,6 @@ export function ExperienceDossier({
     tabRefs.current[targetTab.id]?.focus();
   };
 
-  const countForTab = (id: ExperienceTabId) => {
-    if (id === "work") return jobs.length;
-    if (id === "patents") return patents.length;
-    if (id === "education") return education.length;
-    return jobs.length + patents.length + education.length;
-  };
-
   const showWork = currentTab === "all" || currentTab === "work";
   const showPatents = currentTab === "all" || currentTab === "patents";
   const showEducation = currentTab === "all" || currentTab === "education";
@@ -219,11 +212,6 @@ export function ExperienceDossier({
                 }`}
               >
                 {tab.label}
-                {tab.id !== "all" && (
-                  <span className="ml-1.5 opacity-75 ds-tabular">
-                    ({countForTab(tab.id)})
-                  </span>
-                )}
               </button>
             );
           })}

@@ -227,11 +227,6 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
                       }`}
                     >
                       {tab.label}
-                      {!isLoading && (
-                        <span className="ml-1.5 opacity-75 ds-tabular">
-                          ({categorizedProjects[tab.id].length})
-                        </span>
-                      )}
                     </button>
                   );
                 })}
