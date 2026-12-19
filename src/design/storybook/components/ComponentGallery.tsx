@@ -3,7 +3,10 @@ import {
   ArrowRight,
   Check,
   Download,
+  FileText,
+  FolderOpenDot,
   Mail,
+  Pencil,
   Plus,
   Search,
   Sparkles,
@@ -16,8 +19,10 @@ import {
   Callout,
   Checkbox,
   CodeBlock,
+  ConfirmDialog,
   Dialog,
   Divider,
+  IconButton,
   ImageSkeleton,
   InlineCode,
   Input,
@@ -26,7 +31,9 @@ import {
   Select,
   Skeleton,
   Switch,
+  TabItem,
   Table,
+  Tabs,
   Textarea,
 } from "../../components";
 import { SpecimenSection } from "./SpecimenSection";
@@ -75,11 +82,87 @@ const SAMPLE_HIGHLIGHTS: ProjectHighlightEntry[] = [
   },
 ];
 
+function TabsConfirmSpecimen() {
+  const [paperTab, setPaperTab] = useState("projects");
+  const [accentTab, setAccentTab] = useState("selected");
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="ds-font-serif text-lg font-semibold text-(--ds-ink-primary) m-0">
+          Tabs &amp; Confirm Dialog
+        </h3>
+        <span className="ds-font-mono text-xs text-(--ds-ink-muted)">
+          Tabs.tsx · ConfirmDialog.tsx
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="rounded-[var(--ds-radius-md)] border border-(--ds-border-subtle) bg-(--ds-bg-surface) p-5 flex flex-col gap-4">
+          <Tabs
+            ariaLabel="Paper surface tabs specimen"
+            surface="paper"
+            activeId={paperTab}
+            onChange={setPaperTab}
+            items={
+              [
+                { id: "projects", label: "Projects", icon: <FolderOpenDot size={14} /> },
+                { id: "articles", label: "Articles", icon: <FileText size={14} /> },
+                { id: "settings", label: "Settings" },
+              ] satisfies TabItem[]
+            }
+          />
+          <div className="flex items-center justify-between gap-3">
+            <span className="ds-font-mono text-xs text-(--ds-ink-muted)">
+              Active tab: {paperTab}
+            </span>
+            <Button variant="destructive" size="sm" onClick={() => setConfirmOpen(true)}>
+              Open Confirm Dialog
+            </Button>
+          </div>
+        </div>
+
+        <div className="rounded-[var(--ds-radius-md)] bg-(--ds-accent-solid) ds-paper-grain-accent p-5 flex flex-col justify-center gap-4">
+          <Tabs
+            ariaLabel="Accent surface tabs specimen"
+            surface="accent"
+            activeId={accentTab}
+            onChange={setAccentTab}
+            items={
+              [
+                { id: "selected", label: "Selected Work" },
+                { id: "projects", label: "Projects" },
+                { id: "archive", label: "Archive" },
+              ] satisfies TabItem[]
+            }
+          />
+          <span className="ds-font-mono text-xs text-(--ds-raw-bg-surface-light)/85">
+            Active tab: {accentTab}
+          </span>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Delete draft?"
+        eyebrow="Specimen"
+        description="This demonstrates the accessible native <dialog> confirmation wrapper that replaces window.confirm() across the admin portal."
+        confirmLabel="Delete Draft"
+        destructive
+        onConfirm={() => setConfirmOpen(false)}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </div>
+  );
+}
+
 /**
  * Interactive specimen gallery covering all v10 Atoms, Molecules, and Portfolio Page Specimens.
  */
 export function ComponentGallery({ themeMode }: ComponentGalleryProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [iconPressed, setIconPressed] = useState(false);
   const [grainEnabled, setGrainEnabled] = useState(true);
   const [publishPublic, setPublishPublic] = useState(false);
   const [searchValue, setSearchValue] = useState("");
@@ -136,6 +219,25 @@ export function ComponentGallery({ themeMode }: ComponentGalleryProps) {
             <Button variant="secondary" disabled>
               Disabled
             </Button>
+          </div>
+
+          <Divider label="Icon Buttons (IconButton.tsx)" />
+
+          <div className="flex flex-wrap items-center gap-3">
+            <IconButton variant="primary" icon={<Plus size={15} />} label="Add item" />
+            <IconButton variant="ink" icon={<Download size={15} />} label="Download" />
+            <IconButton variant="secondary" icon={<Pencil size={15} />} label="Edit" />
+            <IconButton
+              variant="ghost"
+              icon={<Sparkles size={15} />}
+              label="Toggle highlight"
+              pressed={iconPressed}
+              onClick={() => setIconPressed((prev) => !prev)}
+            />
+            <IconButton variant="destructive" icon={<Trash2 size={15} />} label="Delete" />
+            <IconButton variant="secondary" size="md" icon={<Search size={16} />} label="Search" />
+            <IconButton variant="primary" icon={<Plus size={15} />} label="Saving" isLoading />
+            <IconButton variant="secondary" icon={<Pencil size={15} />} label="Disabled" disabled />
           </div>
         </div>
       </div>
@@ -466,7 +568,19 @@ export function ComponentGallery({ themeMode }: ComponentGalleryProps) {
               status: <Badge variant="success" size="sm">Ready</Badge>,
             },
             {
-              component: <span className="font-medium text-(--ds-ink-primary)">Dialog</span>,
+              component: <span className="font-medium text-(--ds-ink-primary)">IconButton</span>,
+              layer: "Atom",
+              a11y: "Required label + >=32px target",
+              status: <Badge variant="success" size="sm">Ready</Badge>,
+            },
+            {
+              component: <span className="font-medium text-(--ds-ink-primary)">Tabs</span>,
+              layer: "Molecule",
+              a11y: "Roving tabindex + arrow/Home/End keys",
+              status: <Badge variant="success" size="sm">Ready</Badge>,
+            },
+            {
+              component: <span className="font-medium text-(--ds-ink-primary)">ConfirmDialog</span>,
               layer: "Molecule",
               a11y: "Native showModal() + closedby fallback",
               status: <Badge variant="success" size="sm">Ready</Badge>,
@@ -480,6 +594,9 @@ export function ComponentGallery({ themeMode }: ComponentGalleryProps) {
           ]}
         />
       </div>
+
+      {/* Tabs & Confirmation Dialog */}
+      <TabsConfirmSpecimen />
     </div>
   );
 

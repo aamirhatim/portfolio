@@ -232,10 +232,18 @@ const IMAGE_SIZE_CLASSES: Record<NonNullable<ImageBlockType["size"]>, string> = 
   xl: "max-w-[560px]",
 };
 
-function ArticleImageBlock({ block }: { block: ImageBlockType }) {
+function ArticleImageBlock({
+  block,
+  imagePreviewUrls,
+}: {
+  block: ImageBlockType;
+  imagePreviewUrls?: Record<string, string>;
+}) {
   const firebaseAppContext = useContext(FirebaseAppContext);
-  const directUrl = isDirectImageUrl(block.url) ? block.url : null;
-  const imgPath = directUrl ?? `/proj_img/${block.projectId}/article/${block.url}`;
+  const trimmedUrl = block.url.trim();
+  const previewOverrideUrl = trimmedUrl ? (imagePreviewUrls?.[trimmedUrl] ?? null) : null;
+  const directUrl = previewOverrideUrl ?? (isDirectImageUrl(trimmedUrl) ? trimmedUrl : null);
+  const imgPath = directUrl ?? (trimmedUrl ? `/proj_img/${block.projectId}/article/${trimmedUrl}` : "");
 
   const [loadedState, setLoadedState] = useState<{
     path: string;
@@ -247,7 +255,7 @@ function ArticleImageBlock({ block }: { block: ImageBlockType }) {
   } | null>(null);
 
   useEffect(() => {
-    if (directUrl || !firebaseAppContext) return;
+    if (!imgPath || directUrl || !firebaseAppContext) return;
 
     let active = true;
 
@@ -268,7 +276,7 @@ function ArticleImageBlock({ block }: { block: ImageBlockType }) {
   }, [directUrl, firebaseAppContext, imgPath]);
 
   const isResolvingUrl =
-    !directUrl && Boolean(firebaseAppContext) && loadedState?.path !== imgPath;
+    Boolean(imgPath) && !directUrl && Boolean(firebaseAppContext) && loadedState?.path !== imgPath;
   const resolvedUrl =
     directUrl ?? (loadedState?.path === imgPath ? loadedState.url : null);
   const isImageDownloading =
@@ -306,7 +314,7 @@ function ArticleImageBlock({ block }: { block: ImageBlockType }) {
           />
         ) : !isLoading ? (
           <div className="w-full py-6 px-4 text-center rounded-[var(--ds-radius-sm)] border border-(--ds-border-subtle) bg-(--ds-bg-surface) ds-font-mono text-xs text-(--ds-ink-muted)">
-            Image unavailable ({block.url})
+            {trimmedUrl ? `Image unavailable (${trimmedUrl})` : "No image selected"}
           </div>
         ) : null}
 
@@ -348,12 +356,17 @@ function ArticleTableBlock({ block }: { block: TableBlockType }) {
 
 export interface ArticleBlockRendererProps {
   block: ArticleBlockType;
+  /** Editor-only local preview URL overrides (e.g. staged blob: URLs) keyed by block.url. */
+  imagePreviewUrls?: Record<string, string>;
 }
 
 /**
  * Renders an editorial Firestore project article block using v10 archival newsprint typography.
  */
-export function ArticleBlockRenderer({ block }: ArticleBlockRendererProps) {
+export function ArticleBlockRenderer({
+  block,
+  imagePreviewUrls,
+}: ArticleBlockRendererProps) {
   switch (block.type) {
     case "title":
       return <ArticleTitleBlock block={block} />;
@@ -366,7 +379,7 @@ export function ArticleBlockRenderer({ block }: ArticleBlockRendererProps) {
     case "formula":
       return <ArticleFormulaBlock block={block} />;
     case "image":
-      return <ArticleImageBlock block={block} />;
+      return <ArticleImageBlock block={block} imagePreviewUrls={imagePreviewUrls} />;
     case "table":
       return <ArticleTableBlock block={block} />;
     default:

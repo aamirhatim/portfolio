@@ -34,6 +34,24 @@ export function prefetchQuery<T>(cacheKey: string, fetcher: () => Promise<T>): v
   });
 }
 
+/**
+ * Removes a single entry from the in-memory query cache.
+ */
+export function invalidateQuery(cacheKey: string): void {
+  queryCache.delete(cacheKey);
+}
+
+/**
+ * Removes all cached entries whose key starts with the given prefix.
+ */
+export function invalidateQueriesByPrefix(prefix: string): void {
+  for (const key of queryCache.keys()) {
+    if (key.startsWith(prefix)) {
+      queryCache.delete(key);
+    }
+  }
+}
+
 export interface UseCachedQueryOptions<T> {
   initialData?: T;
   timeoutMs?: number;

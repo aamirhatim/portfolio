@@ -7,6 +7,12 @@ export type { TableColumn, TableProps } from "./Table";
 export { Dialog } from "./Dialog";
 export type { DialogProps } from "./Dialog";
 
+export { ConfirmDialog } from "./ConfirmDialog";
+export type { ConfirmDialogProps } from "./ConfirmDialog";
+
+export { Tabs } from "./Tabs";
+export type { TabItem, TabsProps } from "./Tabs";
+
 export { ProjectHighlightItem, ProjectHighlightItemSkeleton } from "./ProjectHighlightItem";
 export type {
   ProjectHighlightItemProps,

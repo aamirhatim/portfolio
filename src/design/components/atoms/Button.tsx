@@ -2,7 +2,9 @@ import { ButtonHTMLAttributes, ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { getSurfaceGrainProps, GrainLevel } from "../../tokens/grain";
 
-export type ButtonVariant = "primary" | "ink" | "secondary" | "ghost" | "destructive";
+import { BUTTON_VARIANT_CLASSES, ButtonVariant } from "./buttonVariants";
+
+export type { ButtonVariant };
 export type ButtonSize = "sm" | "md" | "lg";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -19,19 +21,6 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Shows a spinner and disables activation while preserving focusability via aria-disabled. */
   isLoading?: boolean;
 }
-
-const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary:
-    "bg-(--ds-accent-solid) text-(--ds-on-accent) border border-(--ds-accent-solid) hover:bg-(--ds-accent-solid-hover) hover:border-(--ds-accent-solid-hover)",
-  ink:
-    "bg-(--ds-ink-primary) text-(--ds-bg-canvas) border border-(--ds-ink-primary) hover:opacity-90",
-  secondary:
-    "bg-(--ds-bg-surface) text-(--ds-ink-primary) border border-(--ds-border-strong) hover:bg-(--ds-bg-hover) hover:border-(--ds-ink-primary)",
-  ghost:
-    "bg-transparent text-(--ds-ink-secondary) border border-transparent hover:bg-(--ds-bg-hover) hover:text-(--ds-ink-primary)",
-  destructive:
-    "bg-(--ds-status-error-soft) text-(--ds-status-error-text) border border-(--ds-status-error) hover:bg-(--ds-status-error) hover:text-(--ds-on-accent)",
-};
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
   sm: "min-h-8 px-3 py-1.5 text-xs gap-1.5",
@@ -77,7 +66,7 @@ export function Button({
       aria-busy={isLoading ? "true" : undefined}
       onClick={handleClick}
       {...grainAttrs}
-      className={`inline-flex items-center justify-center font-medium tracking-tight rounded-[var(--ds-radius-sm)] transition-colors duration-150 select-none cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed active:translate-y-px ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${grainClass} ${className}`}
+      className={`inline-flex items-center justify-center font-medium tracking-tight rounded-[var(--ds-radius-sm)] transition-colors duration-150 select-none cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed active:translate-y-px ${BUTTON_VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${grainClass} ${className}`}
       {...rest}
     >
       {isLoading ? (

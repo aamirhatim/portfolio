@@ -2,9 +2,11 @@ import { InputHTMLAttributes, ReactNode, useId } from "react";
 
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
   label: string;
+  hideLabel?: boolean;
   hint?: string;
   error?: string;
   leadingIcon?: ReactNode;
+  trailingSlot?: ReactNode;
   containerClassName?: string;
 }
 
@@ -13,9 +15,11 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
  */
 export function Input({
   label,
+  hideLabel = false,
   hint,
   error,
   leadingIcon,
+  trailingSlot,
   id,
   required,
   disabled,
@@ -33,7 +37,11 @@ export function Input({
     <div className={`flex flex-col gap-1.5 ${containerClassName}`}>
       <label
         htmlFor={inputId}
-        className="text-sm font-medium text-(--ds-ink-primary) flex items-center gap-1"
+        className={
+          hideLabel
+            ? "visually-hidden"
+            : "text-sm font-medium text-(--ds-ink-primary) flex items-center gap-1"
+        }
       >
         <span>{label}</span>
         {required && (
@@ -59,14 +67,19 @@ export function Input({
           aria-invalid={error ? "true" : undefined}
           aria-describedby={describedBy}
           className={`w-full min-h-10 rounded-[var(--ds-radius-sm)] border bg-(--ds-bg-surface) text-sm text-(--ds-ink-primary) placeholder:text-(--ds-ink-muted) transition-colors duration-150 disabled:opacity-55 disabled:cursor-not-allowed ${
-            leadingIcon ? "pl-9 pr-3" : "px-3"
-          } py-2 ${
+            leadingIcon ? "pl-9" : "pl-3"
+          } ${trailingSlot ? "pr-10" : "pr-3"} py-2 ${
             error
               ? "border-(--ds-status-error)"
               : "border-(--ds-border-strong) hover:border-(--ds-ink-primary)"
           } ${className}`}
           {...rest}
         />
+        {trailingSlot && (
+          <span className="absolute right-1.5 inline-flex items-center">
+            {trailingSlot}
+          </span>
+        )}
       </div>
 
       {error && (

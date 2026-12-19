@@ -19,14 +19,18 @@ export interface ProjectArticleSheetProps {
   isLoadingProject?: boolean;
   isLoadingArticle?: boolean;
   headingRef?: RefObject<HTMLHeadingElement | null>;
+  headingAs?: "h1" | "h2";
   grain?: GrainLevel;
   titleId?: string;
+  emptyBlocksCallout?: { title: string; body: string };
+  /** Editor-only local preview URL overrides (e.g. staged blob: URLs) keyed by block.url. */
+  imagePreviewUrls?: Record<string, string>;
   className?: string;
 }
 
 /**
  * Newspaper-styled editorial article sheet shared between the live `/projects/:projectId`
- * view and Storybook specimens.
+ * view, the `/admin` article editor live preview, and Storybook specimens.
  */
 export function ProjectArticleSheet({
   project,
@@ -34,8 +38,11 @@ export function ProjectArticleSheet({
   isLoadingProject = false,
   isLoadingArticle = false,
   headingRef,
+  headingAs: HeadingTag = "h1",
   grain = "low",
   titleId = "project-article-title",
+  emptyBlocksCallout,
+  imagePreviewUrls,
   className = "",
 }: ProjectArticleSheetProps) {
   const sortedBlocks = useMemo(() => {
@@ -99,14 +106,14 @@ export function ProjectArticleSheet({
             </div>
 
             <div className="flex flex-col gap-3 pt-1">
-              <h1
+              <HeadingTag
                 id={titleId}
                 ref={headingRef}
                 tabIndex={-1}
                 className="ds-font-serif text-[clamp(2.1rem,1.65rem+1.8vw,3.15rem)] font-semibold leading-[1.06] tracking-tight text-(--ds-ink-primary) m-0 break-words focus:outline-none focus-visible:outline-2 focus-visible:outline-(--ds-accent-text) rounded-[var(--ds-radius-xs)] w-fit max-w-[16ch]"
               >
                 {project?.title ?? "Untitled Project"}
-              </h1>
+              </HeadingTag>
 
               {project?.description && (
                 <p className="ds-font-serif text-[length:var(--ds-text-lead)] leading-relaxed text-(--ds-ink-secondary) m-0">
@@ -139,13 +146,20 @@ export function ProjectArticleSheet({
         ) : hasFullWriteup ? (
           <div className="flex flex-col gap-5">
             {sortedBlocks.map((block, idx) => (
-              <ArticleBlockRenderer key={`${block.order}-${idx}`} block={block} />
+              <ArticleBlockRenderer
+                key={`${block.order}-${idx}`}
+                block={block}
+                imagePreviewUrls={imagePreviewUrls}
+              />
             ))}
           </div>
         ) : (
-          <Callout variant="editorial" title="Full Write-Up Pending">
-            A detailed engineering case study for this project hasn&apos;t been published yet.
-            Reach out directly if you&apos;d like to walk through the architecture or source code.
+          <Callout
+            variant="editorial"
+            title={emptyBlocksCallout?.title ?? "Full Write-Up Pending"}
+          >
+            {emptyBlocksCallout?.body ??
+              "A detailed engineering case study for this project hasn't been published yet. Reach out directly if you'd like to walk through the architecture or source code."}
           </Callout>
         )}
 

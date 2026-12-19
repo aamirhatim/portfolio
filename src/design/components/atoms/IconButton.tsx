@@ -1,0 +1,80 @@
+import { ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
+import { Loader2 } from "lucide-react";
+import { BUTTON_VARIANT_CLASSES, ButtonVariant } from "./buttonVariants";
+
+export type IconButtonSize = "sm" | "md";
+
+export interface IconButtonProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
+  icon: ReactNode;
+  /** Accessible name applied to both aria-label and baseline title tooltip. */
+  label: string;
+  /** Visual style variant matching Button. Defaults to 'ghost'. */
+  variant?: ButtonVariant;
+  /** Touch-safe minimum square dimensions. Defaults to 'sm'. */
+  size?: IconButtonSize;
+  /** Optional toggle state exposed via aria-pressed only when provided. */
+  pressed?: boolean;
+  /** Shows a spinner and keeps the button focusable via aria-disabled. */
+  isLoading?: boolean;
+  ref?: Ref<HTMLButtonElement>;
+}
+
+const SIZE_CLASSES: Record<IconButtonSize, string> = {
+  sm: "min-h-8 min-w-8 p-1.5",
+  md: "min-h-10 min-w-10 p-2",
+};
+
+/**
+ * Compact icon-only action button enforcing accessible labels and >=32px target sizes.
+ */
+export function IconButton({
+  icon,
+  label,
+  variant = "ghost",
+  size = "sm",
+  pressed,
+  isLoading = false,
+  disabled,
+  type = "button",
+  className = "",
+  onClick,
+  ref,
+  ...rest
+}: IconButtonProps) {
+  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    if (isLoading) {
+      event.preventDefault();
+      return;
+    }
+    onClick?.(event);
+  };
+
+  return (
+    <button
+      ref={ref}
+      type={type}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      aria-pressed={pressed}
+      aria-disabled={isLoading ? "true" : undefined}
+      aria-busy={isLoading ? "true" : undefined}
+      onClick={handleClick}
+      className={`inline-flex shrink-0 items-center justify-center rounded-[var(--ds-radius-sm)] transition-colors duration-150 select-none cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed active:translate-y-px ${BUTTON_VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      {...rest}
+    >
+      {isLoading ? (
+        <Loader2
+          size={15}
+          className="animate-spin motion-reduce:animate-none"
+          aria-hidden="true"
+        />
+      ) : (
+        <span className="inline-flex items-center justify-center" aria-hidden="true">
+          {icon}
+        </span>
+      )}
+    </button>
+  );
+}

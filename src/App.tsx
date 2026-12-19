@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { FirebaseAppContext } from "./context/firebaseAppContext";
+import { PaperSheet, Skeleton } from "./design/components";
 import { getFirebaseApp } from "./lib/firebaseApp";
 import { RootLayout } from "./components/templates/RootLayout";
 import { HomeSplitLayout } from "./components/templates/HomeSplitLayout";
@@ -8,6 +9,10 @@ import { HomePage } from "./components/pages/HomePage";
 import { AboutPage } from "./components/pages/AboutPage";
 import { ExperiencePage } from "./components/pages/ExperiencePage";
 import { ProjectsPage } from "./components/pages/ProjectsPage";
+
+const AdminPage = lazy(() =>
+  import("./components/pages/AdminPage").then((m) => ({ default: m.AdminPage }))
+);
 
 /**
  * Primary application router.
@@ -26,6 +31,25 @@ export function App() {
               <Route path="experience" element={<ExperiencePage />} />
               <Route path="projects/:projectId?" element={<ProjectsPage />} />
             </Route>
+            <Route
+              path="admin"
+              element={
+                <Suspense
+                  fallback={
+                    <div className="py-12 w-full">
+                      <PaperSheet aria-busy={true} padding="editorial">
+                        <div className="flex flex-col gap-4">
+                          <Skeleton className="!w-48 !h-8" />
+                          <Skeleton variant="block" className="!h-64" />
+                        </div>
+                      </PaperSheet>
+                    </div>
+                  }
+                >
+                  <AdminPage />
+                </Suspense>
+              }
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
