@@ -269,7 +269,7 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
             isClosingArticle ? "ds-sheet-exit pointer-events-none" : enterClass
           }`}
         >
-          <div className="w-full flex-1 flex flex-col lg:flex-none lg:min-h-full pt-2 pb-0 lg:pt-[calc(6rem+12vh)] lg:pb-0">
+          <div className="w-full flex-1 flex flex-col lg:flex-none lg:min-h-full pt-2 pb-0 lg:pt-[calc(1.5rem+4vh)] lg:pb-0">
             <Suspense fallback={<ArticleSheetSkeleton showHeader showFooter />}>
               <ProjectArticlePanel
                 projectId={projectId}
