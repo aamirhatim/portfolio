@@ -1,9 +1,8 @@
-import { KeyboardEvent, useId, useMemo, useRef, useState } from "react";
+import { KeyboardEvent, useId, useRef, useState } from "react";
 import type { EducationType, JobType, PatentType } from "../../../data/datatypes";
 import { GrainLevel } from "../../tokens/grain";
 import { Divider } from "../atoms/Divider";
 import { PaperSheet } from "../atoms/PaperSheet";
-import { Skeleton } from "../atoms/Skeleton";
 import {
   CareerTimelineItem,
   CareerTimelineItemSkeleton,
@@ -41,15 +40,6 @@ const EXPERIENCE_TABS: { id: ExperienceTabId; label: string }[] = [
   { id: "education", label: "Education" },
 ];
 
-function extractYear(raw?: string | number): number | undefined {
-  if (typeof raw === "number" && Number.isFinite(raw)) return raw;
-  if (typeof raw === "string") {
-    const match = raw.match(/\b(19|20)\d{2}\b/);
-    if (match) return Number(match[0]);
-  }
-  return undefined;
-}
-
 /**
  * Editorial Experience organism unifying career timeline, IP patent ledger,
  * and academic credentials inside a shared bottom-flush PaperSheet.
@@ -77,28 +67,6 @@ export function ExperienceDossier({
 
   const baseId = useId();
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-
-  const telemetry = useMemo(() => {
-    const presentYear = new Date().getFullYear();
-    const jobStartYears = jobs
-      .map((job) => extractYear(job.start))
-      .filter((y): y is number => typeof y === "number");
-
-    const earliestJobYear =
-      jobStartYears.length > 0 ? Math.min(...jobStartYears) : undefined;
-    const workYears =
-      earliestJobYear !== undefined ? Math.max(1, presentYear - earliestJobYear) : 0;
-
-    const grantedPatents = patents.filter(
-      (p) => p.status.toLowerCase() === "granted"
-    ).length;
-
-    return {
-      workYears,
-      grantedPatents,
-      submittedPatents: Math.max(0, patents.length - grantedPatents),
-    };
-  }, [jobs, patents]);
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, idx: number) => {
     const keyOffsets: Record<string, number> = {
@@ -140,50 +108,7 @@ export function ExperienceDossier({
           <Divider variant="hairline" />
         </header>
 
-        {/* 2. Telemetry Summary Strip */}
-        <div className="grid grid-cols-2 divide-x divide-(--ds-border-subtle) border border-(--ds-border-subtle) bg-(--ds-bg-subtle)/40 rounded-[var(--ds-radius-sm)]">
-          {/* Stat Box 1: Tenure */}
-          <div className="px-3 py-3 sm:px-4">
-            {isLoadingJobs && jobs.length === 0 ? (
-              <div className="flex flex-col gap-1.5" aria-busy="true">
-                <Skeleton variant="text" className="w-16! h-7!" />
-                <Skeleton variant="text" className="w-20! h-3!" />
-              </div>
-            ) : (
-              <>
-                <div className="ds-font-display ds-tabular text-[1.75rem] sm:text-[2.1rem] leading-[0.92] tracking-[0.02em] text-(--ds-accent-text)">
-                  {telemetry.workYears}+ YEARS
-                </div>
-                <div className="mt-1.5 ds-font-mono text-[10px] sm:text-[11px] uppercase leading-[1.35] tracking-[0.08em] text-(--ds-ink-muted)">
-                  <div>{jobs.length} Roles</div>
-                  <div>Software Development</div>
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Stat Box 2: Patents */}
-          <div className="px-3 py-3 sm:px-4">
-            {isLoadingPatents && patents.length === 0 ? (
-              <div className="flex flex-col gap-1.5" aria-busy="true">
-                <Skeleton variant="text" className="w-20! h-7!" />
-                <Skeleton variant="text" className="w-24! h-3!" />
-              </div>
-            ) : (
-              <>
-                <div className="ds-font-display ds-tabular text-[1.75rem] sm:text-[2.1rem] leading-[0.92] tracking-[0.02em] text-(--ds-accent-text)">
-                  {patents.length} PATENTS
-                </div>
-                <div className="mt-1.5 ds-font-mono text-[10px] sm:text-[11px] uppercase leading-[1.35] tracking-[0.08em] text-(--ds-ink-muted)">
-                  <div>{telemetry.grantedPatents} Granted</div>
-                  <div>{telemetry.submittedPatents} Submitted</div>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* 3. Accessible Track Switcher Tabs (matching Projects tab styling) */}
+        {/* 2. Accessible Track Switcher Tabs (matching Projects tab styling) */}
         <div
           role="tablist"
           aria-label="Filter experience sections"
