@@ -80,40 +80,52 @@ export function SiteMasthead({
   }, [firebaseAppContext]);
 
   return (
-    <div className="flex flex-col items-start gap-7 sm:gap-8">
-      <a
-        href="/"
-        aria-label="Aamir Husain — Home"
-        aria-current={currentPath === "/" ? "page" : undefined}
-        tabIndex={isProjectArticle ? -1 : undefined}
-        onClick={(event) => onNavigate(event, "/")}
-        onPointerEnter={() => prefetchRouteData(firebaseAppContext, "/")}
-        onFocus={() => prefetchRouteData(firebaseAppContext, "/")}
-        className="group/masthead inline-block no-underline rounded-[var(--ds-radius-xs)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ds-raw-bg-surface-light)"
-      >
-        <h1 className="ds-font-serif text-[clamp(3.25rem,2.1rem+4.6vw,6.25rem)] font-semibold text-(--ds-raw-bg-surface-light) m-0 leading-[0.76] tracking-tight flex flex-col items-start">
-          <span>Aamir</span>
-          <span className="inline-flex items-baseline gap-[0.22em]">
-            <span className="inline-flex items-center shrink-0 translate-y-[0.04em]">
-              <LogoCircleMark
-                sizeClassName="h-[0.78em] w-[0.78em]"
-                label="Aamir Husain logo"
-                className="z-10"
-              />
-              <span className="relative z-0 -ml-[0.14em] translate-y-[0.14em] inline-block h-[0.78em] w-[0.78em] shrink-0 rounded-full overflow-hidden bg-(--ds-raw-bg-canvas-dark)/20">
-                <img
-                  src={portraitSrc}
-                  alt="Aamir Husain"
-                  className="w-full h-full object-cover scale-[3.6] origin-[51%_20%] block"
-                  decoding="async"
-                  fetchPriority="high"
+    <div className="inline-flex flex-col items-start gap-12 sm:gap-16 max-w-full">
+      <div className="flex flex-col items-start gap-3 sm:gap-4 w-full">
+        <p className="ds-font-mono text-[11px] uppercase tracking-[0.14em] leading-none text-(--ds-raw-bg-surface-light) m-0 mb-3 sm:mb-4">
+          R&amp;D Engineer &amp; System Architect
+        </p>
+
+        <a
+          href="/"
+          aria-label="Aamir Husain — Home"
+          aria-current={currentPath === "/" ? "page" : undefined}
+          tabIndex={isProjectArticle ? -1 : undefined}
+          onClick={(event) => onNavigate(event, "/")}
+          onPointerEnter={() => prefetchRouteData(firebaseAppContext, "/")}
+          onFocus={() => prefetchRouteData(firebaseAppContext, "/")}
+          className="group/masthead inline-block no-underline rounded-[var(--ds-radius-xs)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ds-raw-bg-surface-light)"
+        >
+          <h1 className="ds-font-serif text-[clamp(3.25rem,2.1rem+4.6vw,6.25rem)] font-semibold text-(--ds-raw-bg-surface-light) m-0 leading-[0.76] tracking-tight flex flex-col items-start">
+            <span>Aamir</span>
+            <span className="inline-flex items-baseline gap-[0.22em]">
+              <span className="inline-flex items-center shrink-0 translate-y-[0.04em]">
+                <LogoCircleMark
+                  sizeClassName="h-[0.78em] w-[0.78em]"
+                  label="Aamir Husain logo"
+                  className="z-10"
                 />
+                <span className="relative z-0 -ml-[0.14em] translate-y-[0.14em] inline-block h-[0.78em] w-[0.78em] shrink-0 rounded-full overflow-hidden bg-(--ds-raw-bg-canvas-dark)/20">
+                  <img
+                    src={portraitSrc}
+                    alt="Aamir Husain"
+                    className="w-full h-full object-cover scale-[3.6] origin-[51%_20%] block"
+                    decoding="async"
+                    fetchPriority="high"
+                  />
+                </span>
               </span>
+              <span>Husain</span>
             </span>
-            <span>Husain</span>
-          </span>
-        </h1>
-      </a>
+          </h1>
+        </a>
+
+        <p className="ds-font-sans text-sm sm:text-[0.9375rem] font-medium tracking-[0.14em] text-(--ds-raw-bg-surface-light) m-0 w-full flex items-center justify-between gap-2">
+          <span className="whitespace-nowrap">Robotics</span>
+          <span className="whitespace-nowrap">Prototyping</span>
+          <span className="whitespace-nowrap">Applied AI</span>
+        </p>
+      </div>
 
       <nav aria-label="Primary" className="flex items-start gap-10 sm:gap-12">
         <div className="flex flex-col items-start gap-1.5">
