@@ -38,6 +38,7 @@ export function SiteMasthead({
 }: SiteMastheadProps) {
   const firebaseAppContext = useFirebaseAppContext();
   const [portraitSrc, setPortraitSrc] = useState("/thumbs/aboutme.jpg");
+  const isAbout = currentPath === "/about";
 
   useEffect(() => {
     let active = true;
@@ -97,15 +98,19 @@ export function SiteMasthead({
           className="group/masthead inline-block no-underline rounded-[var(--ds-radius-xs)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ds-raw-bg-surface-light)"
         >
           <h1 className="ds-font-serif text-[clamp(3.25rem,2.1rem+4.6vw,6.25rem)] font-semibold text-(--ds-raw-bg-surface-light) m-0 leading-[0.76] tracking-tight flex flex-col items-start">
-            <span>Aamir</span>
-            <span className="inline-flex items-baseline gap-[0.22em]">
-              <span className="inline-flex items-center shrink-0 translate-y-[0.04em]">
+            <span className="relative z-20">Aamir</span>
+            <span className="inline-flex items-baseline gap-[0.12em]">
+              <span className="relative z-10 inline-flex items-center shrink-0 translate-y-[0.04em]">
                 <LogoCircleMark
-                  sizeClassName="h-[0.78em] w-[0.78em]"
+                  sizeClassName="h-[0.66em] w-[0.66em]"
                   label="Aamir Husain logo"
-                  className="z-10"
+                  className={isAbout ? "z-0" : "z-10"}
                 />
-                <span className="relative z-0 -ml-[0.14em] translate-y-[0.14em] inline-block h-[0.78em] w-[0.78em] shrink-0 rounded-full overflow-hidden bg-(--ds-raw-bg-canvas-dark)/20">
+                <span
+                  className={`relative -ml-[0.14em] translate-y-[0.14em] inline-block h-[0.78em] w-[0.78em] shrink-0 rounded-full overflow-hidden bg-(--ds-raw-bg-canvas-dark)/20 origin-center motion-safe:transition-[scale] motion-safe:duration-500 motion-safe:ease-[var(--ds-ease-out)] ${
+                    isAbout ? "z-10 scale-[2.4]" : "z-0 scale-[1.2]"
+                  }`}
+                >
                   <img
                     src={portraitSrc}
                     alt="Aamir Husain"
@@ -115,12 +120,12 @@ export function SiteMasthead({
                   />
                 </span>
               </span>
-              <span>Husain</span>
+              <span className="relative z-20">Husain</span>
             </span>
           </h1>
         </a>
 
-        <p className="ds-font-sans text-sm sm:text-[0.9375rem] font-medium tracking-[0.14em] text-(--ds-raw-bg-surface-light) m-0 w-full flex items-center justify-between gap-2">
+        <p className="relative z-20 ds-font-sans text-sm sm:text-[0.9375rem] font-medium tracking-[0.14em] text-(--ds-raw-bg-surface-light) m-0 mt-1.5 sm:mt-2 w-full flex items-center justify-between gap-2">
           <span className="whitespace-nowrap">Robotics</span>
           <span className="whitespace-nowrap">Prototyping</span>
           <span className="whitespace-nowrap">Applied AI</span>
