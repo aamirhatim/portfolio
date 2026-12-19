@@ -191,7 +191,7 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
             {highlightsOnly ? (
               <div
                 style={{ viewTransitionName: "home-project-header" }}
-                className="mb-3 flex items-center border-b border-(--ds-raw-bg-surface-light)/25 pb-px"
+                className="mb-3 flex items-center pb-px"
               >
                 <span className="py-2 border-b-2 border-transparent -mb-px ds-font-mono text-[11px] uppercase tracking-[0.14em] text-(--ds-raw-bg-surface-light)/85 font-semibold">
                   Selected Work
@@ -202,7 +202,7 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
                 role="tablist"
                 aria-label="Filter projects by category"
                 style={isArticleOpen ? undefined : { viewTransitionName: "projects-tabs" }}
-                className="mb-3 flex items-center gap-3 sm:gap-5 overflow-x-auto border-b border-(--ds-raw-bg-surface-light)/25 pb-px"
+                className="mb-3 flex items-center gap-3 sm:gap-5 overflow-x-auto pb-px"
               >
                 {PROJECT_TABS.map((tab, idx) => {
                   const isSelected = activeTab === tab.id;
