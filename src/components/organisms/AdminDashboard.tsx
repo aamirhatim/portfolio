@@ -315,24 +315,9 @@ export function AdminDashboard() {
   return (
     <PaperSheet as="section" aria-labelledby="admin-portal-heading" padding="editorial">
       <div className="w-full flex flex-col gap-6">
-        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div className="flex flex-col gap-1">
-            <h1
-              id="admin-portal-heading"
-              className="ds-font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-(--ds-ink-primary) m-0"
-            >
-              Admin Portal
-            </h1>
-            <p className="ds-font-sans text-sm text-(--ds-ink-muted) m-0">
-              {activeTab.description}
-            </p>
-          </div>
-          <span className="ds-font-mono text-[11px] uppercase tracking-[0.12em] text-(--ds-ink-muted)">
-            {activeTab.collection
-              ? `collection // ${activeTab.collection.name}`
-              : "studio // articles"}
-          </span>
-        </header>
+        <h1 id="admin-portal-heading" className="visually-hidden">
+          Admin Portal
+        </h1>
 
         <Tabs
           items={ADMIN_TAB_ITEMS}

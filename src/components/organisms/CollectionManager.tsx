@@ -805,7 +805,7 @@ export function CollectionManager({
       )}
 
       {categories ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--ds-border-subtle) pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Tabs
             items={categoryTabItems}
             activeId={activeBucketKey}
@@ -816,7 +816,7 @@ export function CollectionManager({
             ariaLabel={categories.ariaLabel}
             selectionMode="automatic"
             idPrefix={categoryTabsId}
-            className="border-b-0 -mb-2.5"
+            className="border-b-0"
           />
 
           <div className="flex flex-wrap items-center gap-2 ml-auto">
