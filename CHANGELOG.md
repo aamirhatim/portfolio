@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.1.2] - 2026-12-19 23:10:38
+
+### Changed
+- Made `/projects` category tabs mutually exclusive to match the Admin Portal: excluded spotlighted projects (`!p.archived && !p.spotlight`) from the **Projects** tab, and updated deep links (`/projects/:projectId`) to default to the project's actual tab (`archive`, `selected`, or `projects`).
+
+
 ## [10.1.1] - 2026-12-19 23:06:24
 
 ### Fixed
