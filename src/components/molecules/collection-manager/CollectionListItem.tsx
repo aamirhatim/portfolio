@@ -190,6 +190,7 @@ export function CollectionListItem({
               options={categoryOptions}
               currentCategoryId={currentCategoryId}
               isLoading={isMovingCategory}
+              disabled={isSavingOrder}
               onSelect={onMoveCategory}
             />
           )}
@@ -197,12 +198,14 @@ export function CollectionListItem({
             icon={<Pencil size={15} />}
             label={`Edit ${summaryText}`}
             variant="ghost"
+            disabled={isSavingOrder}
             onClick={onEdit}
           />
           <IconButton
             icon={<Trash2 size={15} />}
             label={`Delete ${summaryText}`}
             variant="ghost"
+            disabled={isSavingOrder}
             className="text-(--ds-ink-muted) hover:bg-(--ds-status-error-soft)! hover:text-(--ds-status-error-text)!"
             onClick={onDelete}
           />

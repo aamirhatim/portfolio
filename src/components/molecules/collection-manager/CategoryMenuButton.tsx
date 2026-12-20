@@ -21,6 +21,8 @@ export interface CategoryMenuButtonProps {
   currentCategoryId: string;
   /** Disables the trigger and shows a spinner while a category move persists. */
   isLoading?: boolean;
+  /** Disables opening the menu (e.g. while a batch order save is in flight). */
+  disabled?: boolean;
   /** Called when the user chooses a different category. */
   onSelect: (categoryId: string) => void;
 }
@@ -44,6 +46,7 @@ export function CategoryMenuButton({
   options,
   currentCategoryId,
   isLoading = false,
+  disabled = false,
   onSelect,
 }: CategoryMenuButtonProps) {
   const [open, setOpen] = useState(false);
@@ -128,6 +131,8 @@ export function CategoryMenuButton({
     } else if (event.key === "End") {
       event.preventDefault();
       itemRefs.current[options.length - 1]?.focus();
+    } else if (event.key === "Tab") {
+      setOpen(false);
     }
   };
 
@@ -147,6 +152,7 @@ export function CategoryMenuButton({
         label={`Move ${itemLabel} to another category`}
         variant="ghost"
         isLoading={isLoading}
+        disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -177,7 +183,10 @@ export function CategoryMenuButton({
             }}
             className="rounded-[var(--ds-radius-sm)] border border-(--ds-border-strong) bg-(--ds-bg-surface) shadow-lg py-1 flex flex-col"
           >
-            <div className="px-3 py-1.5 ds-font-mono text-[10px] uppercase tracking-[0.12em] text-(--ds-ink-muted) border-b border-(--ds-border-subtle)">
+            <div
+              role="presentation"
+              className="px-3 py-1.5 ds-font-mono text-[10px] uppercase tracking-[0.12em] text-(--ds-ink-muted) border-b border-(--ds-border-subtle)"
+            >
               Move to
             </div>
             {options.map((opt, idx) => {

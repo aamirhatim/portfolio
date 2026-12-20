@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getAuth, onAuthStateChanged, User } from "firebase/auth";
 import { useFirebaseAppContext } from "../../context/firebaseAppContext";
-import { Divider, PaperSheet, Skeleton } from "../../design/components";
+import { PaperSheet, Skeleton } from "../../design/components";
 import {
   checkIsAdmin,
   loginAdmin,
@@ -133,10 +133,8 @@ export function AdminPage() {
       <AdminLayout>
         <PaperSheet aria-busy={true} padding="editorial">
           <div role="status" aria-label="Checking admin session" className="flex flex-col gap-5">
-            <Skeleton className="w-48! h-8!" />
-            <Divider variant="hairline" />
             <Skeleton className="w-full! h-9!" />
-            <div className="flex flex-col gap-3 pt-2">
+            <div className="flex flex-col gap-3 pt-1">
               <Skeleton variant="block" className="h-14!" />
               <Skeleton variant="block" className="h-14!" />
               <Skeleton variant="block" className="h-14!" />

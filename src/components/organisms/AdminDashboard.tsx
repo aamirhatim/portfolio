@@ -44,8 +44,6 @@ export interface AdminTabConfig {
   id: string;
   /** Visible uppercase tab label. */
   title: string;
-  /** Contextual description displayed beneath the portal heading. */
-  description: string;
   /** Optional leading icon. */
   icon: TabItem["icon"];
   /** Collection configuration (omitted for the custom `articles` studio). */
@@ -91,7 +89,6 @@ const ADMIN_TABS: AdminTabConfig[] = [
   {
     id: "intro",
     title: "Intro",
-    description: "Legacy intro copy retained in Firestore for future versions.",
     icon: <BadgeInfo size={15} />,
     collection: {
       name: "intro",
@@ -102,7 +99,6 @@ const ADMIN_TABS: AdminTabConfig[] = [
   {
     id: "about",
     title: "About Me",
-    description: "Ordered paragraphs displayed on /about.",
     icon: <CircleUserRound size={15} />,
     collection: {
       name: "aboutme",
@@ -122,7 +118,6 @@ const ADMIN_TABS: AdminTabConfig[] = [
   {
     id: "skills",
     title: "Skills",
-    description: "Legacy skills catalog retained in Firestore for future versions.",
     icon: <PocketKnife size={15} />,
     collection: {
       name: "skills",
@@ -143,7 +138,6 @@ const ADMIN_TABS: AdminTabConfig[] = [
   {
     id: "jobs",
     title: "Jobs",
-    description: "Career timeline displayed on /experience.",
     icon: <BriefcaseBusiness size={15} />,
     collection: {
       name: "jobs",
@@ -170,7 +164,6 @@ const ADMIN_TABS: AdminTabConfig[] = [
   {
     id: "patents",
     title: "Patents",
-    description: "Patent filings and grants displayed on /experience.",
     icon: <Award size={15} />,
     collection: {
       name: "patents",
@@ -188,7 +181,6 @@ const ADMIN_TABS: AdminTabConfig[] = [
   {
     id: "education",
     title: "Education",
-    description: "Academic credentials displayed on /experience.",
     icon: <GraduationCap size={15} />,
     collection: {
       name: "education",
@@ -206,7 +198,6 @@ const ADMIN_TABS: AdminTabConfig[] = [
   {
     id: "projects",
     title: "Projects",
-    description: "Portfolio entries shown on / and /projects.",
     icon: <FolderOpenDot size={15} />,
     collection: {
       name: "projects",
@@ -250,7 +241,6 @@ const ADMIN_TABS: AdminTabConfig[] = [
   {
     id: "articles",
     title: "Articles",
-    description: "Draft, edit, preview, and publish project case studies.",
     icon: <FileText size={15} />,
   },
 ];

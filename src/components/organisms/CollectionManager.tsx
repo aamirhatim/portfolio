@@ -1,33 +1,9 @@
-import {
-  FormEvent,
-  PointerEvent as ReactPointerEvent,
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { FormEvent, useCallback, useEffect, useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { deleteField } from "firebase/firestore";
-import {
-  ListChevronsDownUp,
-  ListChevronsUpDown,
-  Plus,
-  RefreshCw,
-  Save,
-} from "lucide-react";
 import { useFirebaseAppContext } from "../../context/firebaseAppContext";
 import { FirestoreDocType } from "../../data/datatypes";
-import {
-  Button,
-  Callout,
-  ConfirmDialog,
-  IconButton,
-  Skeleton,
-  TabItem,
-  Tabs,
-} from "../../design/components";
+import { Callout, ConfirmDialog, Skeleton, TabItem } from "../../design/components";
 import {
   batchUpdateDocuments,
   createDocument,
@@ -37,37 +13,19 @@ import {
 import { getFieldValue, setFieldValue } from "../../lib/fieldUtils";
 import { getDocumentsFromCollection } from "../../lib/firestoreLib";
 import { invalidateQueriesByPrefix, invalidateQuery } from "../../lib/hooks/useCachedQuery";
+import {
+  CollectionCategoriesConfig,
+  useCollectionBuckets,
+} from "../../lib/hooks/useCollectionBuckets";
+import { useDragReorder } from "../../lib/hooks/useDragReorder";
+import { useStatusNotice } from "../../lib/hooks/useStatusNotice";
 import { QUERY_KEYS } from "../../lib/portfolioQueries";
-import { SearchInput } from "../molecules/SearchInput";
-import { CollectionForm, FieldConfig } from "../molecules/collection-manager/CollectionForm";
 import { CategoryOption } from "../molecules/collection-manager/CategoryMenuButton";
+import { CollectionForm, FieldConfig } from "../molecules/collection-manager/CollectionForm";
 import { CollectionListItem } from "../molecules/collection-manager/CollectionListItem";
+import { CollectionToolbar } from "../molecules/collection-manager/CollectionToolbar";
 
-export type { CategoryOption };
-
-export interface CollectionCategoriesConfig {
-  /** Ordered category tabs (no "All" tab). First item is active by default. */
-  items: CategoryOption[];
-  /** Accessible name for the category tablist. */
-  ariaLabel: string;
-  /** Maps a document's data to one of the configured category IDs. */
-  getCategory: (data: Record<string, unknown>) => string;
-  /** Returns Firestore fields to update when moving a document to `categoryId`. */
-  getCategoryPatch: (categoryId: string) => Record<string, unknown>;
-}
-
-interface ActiveDragState {
-  id: string;
-  left: number;
-  width: number;
-  height: number;
-  initialTop: number;
-  pointerOffsetY: number;
-}
-
-const ALL_BUCKET_KEY = "__all__";
-
-export type { FieldConfig };
+export type { CategoryOption, CollectionCategoriesConfig, FieldConfig };
 
 export interface CollectionManagerProps {
   collectionName: string;
@@ -78,7 +36,7 @@ export interface CollectionManagerProps {
   enableReorder?: boolean;
   categories?: CollectionCategoriesConfig;
   sortDocs?: (a: FirestoreDocType, b: FirestoreDocType) => number;
-  /** Reports whether an edit form currently has unsaved changes to parent tab guards. */
+  /** Reports whether an edit form or staged reorder currently has unsaved changes. */
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -122,8 +80,9 @@ function extractSearchText(value: unknown): string {
 }
 
 /**
- * Schema-driven Firestore collection manager with value-only search index, local state updates
- * after writes, dirty-state cancel guard, and automatic SPA cache invalidation.
+ * Schema-driven Firestore collection manager with optional category tabs,
+ * pointer drag-and-drop staged ordering, value-only search, dirty-state guards,
+ * and automatic SPA cache invalidation.
  */
 export function CollectionManager({
   collectionName,
@@ -138,10 +97,11 @@ export function CollectionManager({
 }: CollectionManagerProps) {
   const firebaseApp = useFirebaseAppContext();
   const categoryTabsId = useId();
+  const { statusNotice, showNotice } = useStatusNotice();
+
   const [documents, setDocuments] = useState<FirestoreDocType[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionError, setActionError] = useState<{ title: string; message: string } | null>(null);
-  const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const [isEditing, setIsEditing] = useState(false);
@@ -151,44 +111,22 @@ export function CollectionManager({
   const [formData, setFormData] = useState<Record<string, unknown>>({});
   const [isDirty, setIsDirty] = useState(false);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
+  const [confirmRefreshOpen, setConfirmRefreshOpen] = useState(false);
 
   const [expandedDocs, setExpandedDocs] = useState<Record<string, boolean>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const [pendingDelete, setPendingDelete] = useState<{ id: string; label: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<string>(
-    () => categories?.items[0]?.id ?? ALL_BUCKET_KEY
-  );
-  const [pendingOrderByBucket, setPendingOrderByBucket] = useState<Record<string, string[]>>({});
-  const [dragState, setDragState] = useState<ActiveDragState | null>(null);
-  const [dragPreviewIds, setDragPreviewIds] = useState<string[] | null>(null);
   const [isSavingOrder, setIsSavingOrder] = useState(false);
   const [movingCategoryId, setMovingCategoryId] = useState<string | null>(null);
-  const noticeTimerRef = useRef<number | undefined>(undefined);
-  const listContainerRef = useRef<HTMLDivElement | null>(null);
-  const dragOverlayRef = useRef<HTMLDivElement | null>(null);
-  const dragPreviewIdsRef = useRef<string[] | null>(null);
-  const lastPointerYRef = useRef<number>(0);
+
+  const isCollectionBusy = isSavingOrder || isDeleting || Boolean(movingCategoryId);
 
   useEffect(() => {
     return () => {
       onDirtyChange?.(false);
-      if (noticeTimerRef.current !== undefined) {
-        window.clearTimeout(noticeTimerRef.current);
-      }
     };
   }, [onDirtyChange]);
-
-  const showNotice = useCallback((message: string) => {
-    setStatusNotice(message);
-    if (noticeTimerRef.current !== undefined) {
-      window.clearTimeout(noticeTimerRef.current);
-    }
-    noticeTimerRef.current = window.setTimeout(() => {
-      noticeTimerRef.current = undefined;
-      setStatusNotice(null);
-    }, 3000);
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -222,99 +160,25 @@ export function CollectionManager({
     return [...documents].sort(sortDocs);
   }, [documents, sortDocs]);
 
-  const bucketKeys = useMemo(
-    () => (categories ? categories.items.map((item) => item.id) : [ALL_BUCKET_KEY]),
-    [categories]
-  );
-
-  const activeBucketKey = useMemo(() => {
-    if (!categories) return ALL_BUCKET_KEY;
-    return bucketKeys.includes(activeCategory) ? activeCategory : bucketKeys[0];
-  }, [activeCategory, bucketKeys, categories]);
-
-  const baselineBuckets = useMemo(() => {
-    const map: Record<string, FirestoreDocType[]> = {};
-    for (const key of bucketKeys) {
-      map[key] = [];
-    }
-    if (!categories) {
-      map[ALL_BUCKET_KEY] = sortedDocuments;
-      return map;
-    }
-    const fallbackKey = bucketKeys[0];
-    for (const doc of sortedDocuments) {
-      const cat = categories.getCategory(doc.data);
-      const targetKey = Object.hasOwn(map, cat) ? cat : fallbackKey;
-      map[targetKey].push(doc);
-    }
-    return map;
-  }, [bucketKeys, categories, sortedDocuments]);
-
-  const resolvedBuckets = useMemo(() => {
-    const map: Record<string, FirestoreDocType[]> = {};
-    for (const key of bucketKeys) {
-      const baseline = baselineBuckets[key] ?? [];
-      const pendingIds = pendingOrderByBucket[key];
-      if (!pendingIds) {
-        map[key] = baseline;
-        continue;
-      }
-      const byId = new Map(baseline.map((doc) => [doc.id, doc]));
-      const staged: FirestoreDocType[] = [];
-      for (const id of pendingIds) {
-        const doc = byId.get(id);
-        if (doc) {
-          staged.push(doc);
-          byId.delete(id);
-        }
-      }
-      for (const doc of byId.values()) {
-        staged.push(doc);
-      }
-      map[key] = staged;
-    }
-    return map;
-  }, [baselineBuckets, bucketKeys, pendingOrderByBucket]);
-
-  const canonicalOrderedDocuments = useMemo(
-    () => bucketKeys.flatMap((key) => resolvedBuckets[key] ?? []),
-    [bucketKeys, resolvedBuckets]
-  );
-
-  const activeDocuments = useMemo(
-    () => resolvedBuckets[activeBucketKey] ?? [],
-    [activeBucketKey, resolvedBuckets]
-  );
-
-  const baselineIndexById = useMemo(() => {
-    const map = new Map<string, number>();
-    const baseline = baselineBuckets[activeBucketKey] ?? [];
-    baseline.forEach((doc, idx) => map.set(doc.id, idx));
-    return map;
-  }, [activeBucketKey, baselineBuckets]);
-
-  const hasPendingOrder = useMemo(() => {
-    for (const key of bucketKeys) {
-      const baseline = baselineBuckets[key] ?? [];
-      const resolved = resolvedBuckets[key] ?? [];
-      if (resolved.length !== baseline.length) return true;
-      if (resolved.some((doc, idx) => doc.id !== baseline[idx]?.id)) return true;
-    }
-    return false;
-  }, [baselineBuckets, bucketKeys, resolvedBuckets]);
+  const {
+    activeBucketKey,
+    activeCategoryLabel,
+    activeDocuments,
+    baselineIndexById,
+    canonicalOrderedDocuments,
+    hasPendingOrder,
+    setActiveCategory,
+    commitBucketOrder,
+    pruneDocFromPendingOrders,
+    resetPendingOrders,
+  } = useCollectionBuckets(sortedDocuments, categories);
 
   useEffect(() => {
     onDirtyChange?.((isEditing && isDirty) || hasPendingOrder);
   }, [hasPendingOrder, isDirty, isEditing, onDirtyChange]);
 
   const categoryTabItems = useMemo<TabItem[]>(
-    () =>
-      categories
-        ? categories.items.map((item) => ({
-            id: item.id,
-            label: item.label,
-          }))
-        : [],
+    () => (categories ? categories.items.map((item) => ({ id: item.id, label: item.label })) : []),
     [categories]
   );
 
@@ -351,14 +215,56 @@ export function CollectionManager({
     [summaryField]
   );
 
-  const handleRefresh = () => {
+  const activeIds = useMemo(
+    () => activeDocuments.map((doc) => doc.id),
+    [activeDocuments]
+  );
+
+  const handleKeyboardReorderAnnounce = useCallback(
+    (docId: string, newIndex: number) => {
+      const target = activeDocuments.find((doc) => doc.id === docId);
+      const label = target ? getSummaryText(target) : docId;
+      showNotice(`Moved "${label}" to position #${newIndex + 1} (unsaved).`);
+    },
+    [activeDocuments, getSummaryText, showNotice]
+  );
+
+  const isSearching = Boolean(searchQuery.trim());
+
+  const {
+    dragState,
+    dragPreviewIds,
+    listContainerRef,
+    dragOverlayRef,
+    handleDragHandlePointerDown,
+    handleKeyboardMove,
+  } = useDragReorder({
+    enabled: enableReorder && !isSearching,
+    isBusy: isCollectionBusy,
+    activeBucketKey,
+    activeIds,
+    onCommitOrder: commitBucketOrder,
+    onKeyboardReorder: handleKeyboardReorderAnnounce,
+  });
+
+  const executeRefresh = () => {
     setLoading(true);
     setActionError(null);
-    setPendingOrderByBucket({});
+    resetPendingOrders();
     setRefreshTrigger((prev) => prev + 1);
   };
 
+  const handleRefresh = () => {
+    if (isCollectionBusy) return;
+    if (hasPendingOrder) {
+      setConfirmRefreshOpen(true);
+      return;
+    }
+    executeRefresh();
+  };
+
   const handleAddNew = () => {
+    if (isCollectionBusy) return;
     let defaultData: Record<string, unknown> = {};
     for (const field of fields) {
       if (field.type === "number" && !field.required) continue;
@@ -383,6 +289,7 @@ export function CollectionManager({
   };
 
   const handleEdit = (doc: FirestoreDocType) => {
+    if (isCollectionBusy) return;
     setSaveError(null);
     setFormData(doc.data);
     setCurrentDocId(doc.id);
@@ -401,7 +308,7 @@ export function CollectionManager({
   };
 
   const handleConfirmDelete = async () => {
-    if (!pendingDelete) return;
+    if (!pendingDelete || isDeleting || isSavingOrder || movingCategoryId) return;
     setIsDeleting(true);
     setActionError(null);
     try {
@@ -410,6 +317,7 @@ export function CollectionManager({
       const deletedId = pendingDelete.id;
       const deletedLabel = pendingDelete.label;
       setDocuments((prev) => prev.filter((doc) => doc.id !== deletedId));
+      pruneDocFromPendingOrders(deletedId);
       setPendingDelete(null);
       showNotice(`Deleted "${deletedLabel}".`);
     } catch (error) {
@@ -426,9 +334,12 @@ export function CollectionManager({
 
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSaving) return;
     setIsSaving(true);
     setSaveError(null);
     try {
+      // Note: strips top-level `undefined` keys and converts cleared existing keys to deleteField().
+      // Nested dot-notation schema fields (e.g. `degree.short`) are required strings in ADMIN_TABS.
       const cleanData: Record<string, unknown> = {};
       for (const [key, val] of Object.entries(formData)) {
         if (val !== undefined) {
@@ -446,6 +357,12 @@ export function CollectionManager({
         }
         await updateDocument(firebaseApp, collectionName, currentDocId, updatePayload);
         invalidateCacheForCollection(collectionName, currentDocId);
+        if (
+          categories &&
+          categories.getCategory(originalData) !== categories.getCategory(cleanData)
+        ) {
+          pruneDocFromPendingOrders(currentDocId);
+        }
         setDocuments((prev) =>
           prev.map((doc) => (doc.id === currentDocId ? { ...doc, data: cleanData } : doc))
         );
@@ -487,7 +404,7 @@ export function CollectionManager({
   };
 
   const handleMoveCategory = async (doc: FirestoreDocType, targetCategoryId: string) => {
-    if (!categories || movingCategoryId) return;
+    if (!categories || isCollectionBusy) return;
     const currentCategoryId = categories.getCategory(doc.data);
     if (currentCategoryId === targetCategoryId) return;
 
@@ -506,6 +423,7 @@ export function CollectionManager({
           item.id === doc.id ? { ...item, data: { ...item.data, ...patch } } : item
         )
       );
+      pruneDocFromPendingOrders(doc.id);
       showNotice(`Moved "${label}" to ${targetLabel}.`);
     } catch (error) {
       console.error("Category move error:", error);
@@ -518,177 +436,16 @@ export function CollectionManager({
     }
   };
 
-  const commitStagedOrder = useCallback(
-    (nextIds: string[]) => {
-      const baselineIds = (baselineBuckets[activeBucketKey] ?? []).map((doc) => doc.id);
-      const matchesBaseline =
-        nextIds.length === baselineIds.length &&
-        nextIds.every((id, idx) => id === baselineIds[idx]);
-      setPendingOrderByBucket((prev) => {
-        if (matchesBaseline) {
-          if (!Object.hasOwn(prev, activeBucketKey)) return prev;
-          const next = { ...prev };
-          delete next[activeBucketKey];
-          return next;
-        }
-        return { ...prev, [activeBucketKey]: nextIds };
-      });
-    },
-    [activeBucketKey, baselineBuckets]
-  );
-
-  const handleDragHandlePointerDown = (
-    docId: string,
-    event: ReactPointerEvent<HTMLButtonElement>
-  ) => {
-    if (!enableReorder || isSavingOrder || searchQuery.trim()) return;
-    const rowEl = event.currentTarget.closest("[data-doc-id]") as HTMLElement | null;
-    if (!rowEl) return;
-
-    event.preventDefault();
-    const rowRect = rowEl.getBoundingClientRect();
-    const headerEl = rowEl.firstElementChild as HTMLElement | null;
-    const compactHeight = headerEl ? headerEl.getBoundingClientRect().height : rowRect.height;
-    const initialIds = activeDocuments.map((doc) => doc.id);
-
-    lastPointerYRef.current = event.clientY;
-    dragPreviewIdsRef.current = initialIds;
-    setDragPreviewIds(initialIds);
-    setDragState({
-      id: docId,
-      left: rowRect.left,
-      width: rowRect.width,
-      height: compactHeight,
-      initialTop: rowRect.top,
-      pointerOffsetY: Math.min(event.clientY - rowRect.top, compactHeight / 2),
-    });
-  };
-
-  useEffect(() => {
-    if (!dragState) return undefined;
-
-    let rafId = 0;
-
-    const updateOverlayAndSlot = (clientY: number) => {
-      const overlay = dragOverlayRef.current;
-      if (overlay) {
-        const deltaY = clientY - dragState.pointerOffsetY - dragState.initialTop;
-        overlay.style.transform = `translate3d(0, ${deltaY}px, 0)`;
-      }
-
-      const container = listContainerRef.current;
-      const currentIds = dragPreviewIdsRef.current;
-      if (!container || !currentIds) return;
-
-      const dragCenterY = clientY - dragState.pointerOffsetY + dragState.height / 2;
-      const nonDraggedEls = Array.from(
-        container.querySelectorAll<HTMLElement>("[data-doc-id]")
-      ).filter((el) => el.dataset.docId !== dragState.id);
-
-      let insertIndex = 0;
-      for (const el of nonDraggedEls) {
-        const rect = el.getBoundingClientRect();
-        if (dragCenterY > rect.top + rect.height / 2) {
-          insertIndex += 1;
-        }
-      }
-
-      const currentIndex = currentIds.indexOf(dragState.id);
-      if (currentIndex === -1 || currentIndex === insertIndex) return;
-
-      const nextIds = [...currentIds];
-      nextIds.splice(currentIndex, 1);
-      nextIds.splice(insertIndex, 0, dragState.id);
-      dragPreviewIdsRef.current = nextIds;
-      setDragPreviewIds(nextIds);
-    };
-
-    const tickAutoScroll = () => {
-      const pointerY = lastPointerYRef.current;
-      const edgeThreshold = 72;
-      let scrollDelta = 0;
-      if (pointerY < edgeThreshold) {
-        scrollDelta = -Math.ceil(((edgeThreshold - pointerY) / edgeThreshold) * 14);
-      } else if (pointerY > window.innerHeight - edgeThreshold) {
-        const dist = pointerY - (window.innerHeight - edgeThreshold);
-        scrollDelta = Math.ceil((dist / edgeThreshold) * 14);
-      }
-      if (scrollDelta !== 0) {
-        window.scrollBy({ top: scrollDelta });
-        updateOverlayAndSlot(pointerY);
-      }
-      rafId = window.requestAnimationFrame(tickAutoScroll);
-    };
-
-    const clearDrag = () => {
-      dragPreviewIdsRef.current = null;
-      setDragPreviewIds(null);
-      setDragState(null);
-    };
-
-    const handlePointerMove = (event: PointerEvent) => {
-      lastPointerYRef.current = event.clientY;
-      updateOverlayAndSlot(event.clientY);
-    };
-
-    const handlePointerUp = () => {
-      const finalIds = dragPreviewIdsRef.current;
-      if (finalIds) {
-        commitStagedOrder(finalIds);
-      }
-      clearDrag();
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        clearDrag();
-      }
-    };
-
-    const prevUserSelect = document.body.style.userSelect;
-    const prevCursor = document.body.style.cursor;
-    document.body.style.userSelect = "none";
-    document.body.style.cursor = "grabbing";
-
-    // Sync initial overlay transform immediately on drag start
-    updateOverlayAndSlot(lastPointerYRef.current);
-    rafId = window.requestAnimationFrame(tickAutoScroll);
-
-    window.addEventListener("pointermove", handlePointerMove);
-    window.addEventListener("pointerup", handlePointerUp);
-    window.addEventListener("pointercancel", clearDrag);
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      document.body.style.userSelect = prevUserSelect;
-      document.body.style.cursor = prevCursor;
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerup", handlePointerUp);
-      window.removeEventListener("pointercancel", clearDrag);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [commitStagedOrder, dragState]);
-
-  const handleKeyboardMove = (docId: string, direction: -1 | 1) => {
-    if (isSavingOrder || searchQuery.trim()) return;
-    const currentIds = activeDocuments.map((doc) => doc.id);
-    const fromIndex = currentIds.indexOf(docId);
-    const targetIndex = fromIndex + direction;
-    if (fromIndex < 0 || targetIndex < 0 || targetIndex >= currentIds.length) return;
-
-    const nextIds = [...currentIds];
-    [nextIds[fromIndex], nextIds[targetIndex]] = [nextIds[targetIndex], nextIds[fromIndex]];
-    commitStagedOrder(nextIds);
-  };
-
   const handleDiscardOrder = () => {
-    setPendingOrderByBucket({});
+    if (isCollectionBusy) return;
+    resetPendingOrders();
     setActionError(null);
   };
 
+  // Saves a globally unique 1..N sequence across all buckets (`[...selected, ...projects, ...archive]`)
+  // so `/` and `/projects` queries remain collision-free. Only writes docs whose `order` changed.
   const handleSaveOrder = async () => {
-    if (!hasPendingOrder || isSavingOrder) return;
+    if (!hasPendingOrder || isCollectionBusy) return;
     const updates: Array<{ id: string; order: number }> = [];
     canonicalOrderedDocuments.forEach((doc, idx) => {
       const nextOrder = idx + 1;
@@ -698,7 +455,7 @@ export function CollectionManager({
     });
 
     if (updates.length === 0) {
-      setPendingOrderByBucket({});
+      resetPendingOrders();
       return;
     }
 
@@ -720,7 +477,7 @@ export function CollectionManager({
             : doc;
         })
       );
-      setPendingOrderByBucket({});
+      resetPendingOrders();
       showNotice(
         `Saved order for ${updates.length} ${updates.length === 1 ? "item" : "items"}.`
       );
@@ -749,7 +506,12 @@ export function CollectionManager({
 
   if (loading && !isEditing) {
     return (
-      <div role="status" aria-label={`Loading ${collectionName}`} aria-busy="true" className="flex flex-col gap-3">
+      <div
+        role="status"
+        aria-label={`Loading ${collectionName}`}
+        aria-busy="true"
+        className="flex flex-col gap-3"
+      >
         <Skeleton variant="block" className="h-14!" />
         <Skeleton variant="block" className="h-14!" />
         <Skeleton variant="block" className="h-14!" />
@@ -790,6 +552,31 @@ export function CollectionManager({
     );
   }
 
+  const docsById = new Map(filteredDocuments.map((doc) => [doc.id, doc]));
+  const displayList =
+    dragState && dragPreviewIds && !isSearching
+      ? dragPreviewIds
+          .map((id) => docsById.get(id))
+          .filter((doc): doc is FirestoreDocType => Boolean(doc))
+      : filteredDocuments;
+  const showPreviewNumbers =
+    !isSearching && (Boolean(categories) || hasPendingOrder || Boolean(dragState));
+
+  const draggedDoc = dragState
+    ? activeDocuments.find((doc) => doc.id === dragState.id)
+    : undefined;
+  const draggedIndex =
+    dragState && dragPreviewIds ? dragPreviewIds.indexOf(dragState.id) : -1;
+  const draggedPreviewOrder = draggedIndex >= 0 ? draggedIndex + 1 : undefined;
+  const draggedBaselineIdx = draggedDoc ? baselineIndexById.get(draggedDoc.id) : undefined;
+  const isDraggedOrderChanged = draggedDoc
+    ? categories
+      ? draggedPreviewOrder !== undefined &&
+        draggedBaselineIdx !== undefined &&
+        draggedBaselineIdx !== draggedIndex
+      : draggedPreviewOrder !== undefined && draggedDoc.data.order !== draggedPreviewOrder
+    : false;
+
   return (
     <div className="flex flex-col gap-4">
       {actionError && (
@@ -804,174 +591,39 @@ export function CollectionManager({
         </p>
       )}
 
-      {categories ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Tabs
-            items={categoryTabItems}
-            activeId={activeBucketKey}
-            onChange={(nextId) => {
-              setActiveCategory(nextId);
-              setExpandedDocs({});
-            }}
-            ariaLabel={categories.ariaLabel}
-            selectionMode="automatic"
-            idPrefix={categoryTabsId}
-            className="border-b-0"
-          />
-
-          <div className="flex flex-wrap items-center gap-2 ml-auto">
-            {hasPendingOrder && (
-              <div
-                role="region"
-                aria-label="Unsaved order changes"
-                className="flex items-center gap-2 shrink-0"
-              >
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={isSavingOrder}
-                  onClick={handleDiscardOrder}
-                >
-                  Discard
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  leadingIcon={<Save size={15} />}
-                  isLoading={isSavingOrder}
-                  onClick={() => void handleSaveOrder()}
-                >
-                  Save Order
-                </Button>
-              </div>
-            )}
-
-            {enableSearch && (
-              <SearchInput
-                label="Search documents"
-                value={searchQuery}
-                onChange={setSearchQuery}
-                placeholder={`Search ${collectionName}...`}
-              />
-            )}
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              {!disableAdd && (
-                <IconButton
-                  icon={<Plus size={15} />}
-                  label={`Add new to ${categories.items.find((i) => i.id === activeBucketKey)?.label ?? collectionName}`}
-                  variant="primary"
-                  onClick={handleAddNew}
-                />
-              )}
-
-              <IconButton
-                icon={<RefreshCw size={15} />}
-                label={`Refresh ${collectionName}`}
-                variant="secondary"
-                onClick={handleRefresh}
-              />
-
-              {showDetails && filteredDocuments.length > 0 && (
-                <>
-                  <IconButton
-                    icon={<ListChevronsUpDown size={16} />}
-                    label="Expand all documents"
-                    variant="secondary"
-                    onClick={handleExpandAll}
-                  />
-                  <IconButton
-                    icon={<ListChevronsDownUp size={16} />}
-                    label="Collapse all documents"
-                    variant="secondary"
-                    onClick={handleContractAll}
-                  />
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 shrink-0">
-            {!disableAdd && (
-              <Button
-                variant="primary"
-                size="sm"
-                leadingIcon={<Plus size={15} />}
-                onClick={handleAddNew}
-              >
-                Add New
-              </Button>
-            )}
-
-            <IconButton
-              icon={<RefreshCw size={15} />}
-              label={`Refresh ${collectionName}`}
-              variant="secondary"
-              onClick={handleRefresh}
-            />
-
-            {showDetails && filteredDocuments.length > 0 && (
-              <>
-                <IconButton
-                  icon={<ListChevronsUpDown size={16} />}
-                  label="Expand all documents"
-                  variant="secondary"
-                  onClick={handleExpandAll}
-                />
-                <IconButton
-                  icon={<ListChevronsDownUp size={16} />}
-                  label="Collapse all documents"
-                  variant="secondary"
-                  onClick={handleContractAll}
-                />
-              </>
-            )}
-
-            <span className="ds-font-mono text-[11px] uppercase tracking-[0.1em] text-(--ds-ink-muted) ml-1 hidden sm:inline">
-              {filteredDocuments.length} {filteredDocuments.length === 1 ? "item" : "items"}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 ml-auto">
-            {hasPendingOrder && (
-              <div
-                role="region"
-                aria-label="Unsaved order changes"
-                className="flex items-center gap-2 shrink-0"
-              >
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={isSavingOrder}
-                  onClick={handleDiscardOrder}
-                >
-                  Discard
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  leadingIcon={<Save size={15} />}
-                  isLoading={isSavingOrder}
-                  onClick={() => void handleSaveOrder()}
-                >
-                  Save Order
-                </Button>
-              </div>
-            )}
-
-            {enableSearch && (
-              <SearchInput
-                label="Search documents"
-                value={searchQuery}
-                onChange={setSearchQuery}
-                placeholder={`Search ${collectionName}...`}
-              />
-            )}
-          </div>
-        </div>
-      )}
+      <CollectionToolbar
+        collectionName={collectionName}
+        itemCount={filteredDocuments.length}
+        disableAdd={disableAdd}
+        showDetails={showDetails}
+        enableSearch={enableSearch}
+        searchQuery={searchQuery}
+        hasPendingOrder={hasPendingOrder}
+        isBusy={isCollectionBusy}
+        isSavingOrder={isSavingOrder}
+        categoryTabs={
+          categories
+            ? {
+                items: categoryTabItems,
+                activeId: activeBucketKey,
+                activeLabel: activeCategoryLabel ?? collectionName,
+                ariaLabel: categories.ariaLabel,
+                idPrefix: categoryTabsId,
+                onChange: (nextId) => {
+                  setActiveCategory(nextId);
+                  setExpandedDocs({});
+                },
+              }
+            : undefined
+        }
+        onSearchChange={setSearchQuery}
+        onAddNew={handleAddNew}
+        onRefresh={handleRefresh}
+        onExpandAll={handleExpandAll}
+        onCollapseAll={handleContractAll}
+        onDiscardOrder={handleDiscardOrder}
+        onSaveOrder={() => void handleSaveOrder()}
+      />
 
       <div
         ref={listContainerRef}
@@ -980,137 +632,113 @@ export function CollectionManager({
         aria-labelledby={categories ? `${categoryTabsId}-tab-${activeBucketKey}` : undefined}
         className="flex flex-col gap-2.5"
       >
-        {(() => {
-          const isSearching = Boolean(searchQuery.trim());
-          const docsById = new Map(filteredDocuments.map((doc) => [doc.id, doc]));
-          const displayList =
-            dragState && dragPreviewIds && !isSearching
-              ? dragPreviewIds
-                  .map((id) => docsById.get(id))
-                  .filter((doc): doc is FirestoreDocType => Boolean(doc))
-              : filteredDocuments;
-          const showPreviewNumbers =
-            !isSearching && (Boolean(categories) || hasPendingOrder || Boolean(dragState));
+        {displayList.map((doc, index) => {
+          const summaryText = getSummaryText(doc);
+          const stagedOrder = showPreviewNumbers ? index + 1 : undefined;
+          const baselineIdx = baselineIndexById.get(doc.id);
+          const isOrderChanged = categories
+            ? stagedOrder !== undefined && baselineIdx !== undefined && baselineIdx !== index
+            : stagedOrder !== undefined && doc.data.order !== stagedOrder;
+          const currentCatId = categories ? categories.getCategory(doc.data) : undefined;
 
-          return displayList.map((doc, index) => {
-            const summaryText = getSummaryText(doc);
-            const stagedOrder = showPreviewNumbers ? index + 1 : undefined;
-            const baselineIdx = baselineIndexById.get(doc.id);
-            const isOrderChanged = categories
-              ? stagedOrder !== undefined && baselineIdx !== undefined && baselineIdx !== index
-              : stagedOrder !== undefined && doc.data.order !== stagedOrder;
-            const currentCatId = categories ? categories.getCategory(doc.data) : undefined;
-
-            if (dragState && doc.id === dragState.id) {
-              return (
-                <div
-                  key={doc.id}
-                  data-doc-id={doc.id}
-                  data-drag-placeholder=""
-                  aria-hidden="true"
-                  style={{ height: `${dragState.height}px` }}
-                  className="flex items-center justify-between gap-3 rounded-[var(--ds-radius-sm)] border-2 border-dashed border-(--ds-accent-solid) bg-(--ds-accent-soft)/45 px-4 transition-colors duration-150"
-                >
-                  <span className="ds-font-mono text-[11px] uppercase tracking-[0.12em] text-(--ds-accent-text)">
-                    Drop at position #{index + 1}
-                  </span>
-                </div>
-              );
-            }
-
+          if (dragState && doc.id === dragState.id) {
             return (
-              <CollectionListItem
+              <div
                 key={doc.id}
-                doc={doc}
-                summaryText={summaryText}
-                isExpanded={Boolean(expandedDocs[doc.id])}
-                showDetails={showDetails}
-                showReorder={enableReorder}
-                canReorder={enableReorder && !isSearching && !isSavingOrder}
-                reorderDisabledReason={
-                  isSearching ? `Clear search to reorder ${collectionName}` : undefined
-                }
-                isSavingOrder={isSavingOrder}
-                previewOrder={stagedOrder}
-                isOrderChanged={isOrderChanged}
-                categoryOptions={categories?.items}
-                currentCategoryId={currentCatId}
-                isMovingCategory={movingCategoryId === doc.id}
-                onToggleExpand={() =>
-                  setExpandedDocs((prev) => ({ ...prev, [doc.id]: !prev[doc.id] }))
-                }
-                onDragHandlePointerDown={handleDragHandlePointerDown}
-                onKeyboardMove={handleKeyboardMove}
-                onMoveCategory={
-                  categories
-                    ? (targetCategoryId) => void handleMoveCategory(doc, targetCategoryId)
-                    : undefined
-                }
-                onEdit={() => handleEdit(doc)}
-                onDelete={() => setPendingDelete({ id: doc.id, label: summaryText })}
-              />
+                data-doc-id={doc.id}
+                data-drag-placeholder=""
+                aria-hidden="true"
+                style={{ height: `${dragState.height}px` }}
+                className="flex items-center justify-between gap-3 rounded-[var(--ds-radius-sm)] border-2 border-dashed border-(--ds-accent-solid) bg-(--ds-accent-soft)/45 px-4 transition-colors duration-150"
+              >
+                <span className="ds-font-mono text-[11px] uppercase tracking-[0.12em] text-(--ds-accent-text)">
+                  Drop at position #{index + 1}
+                </span>
+              </div>
             );
-          });
-        })()}
+          }
+
+          return (
+            <CollectionListItem
+              key={doc.id}
+              doc={doc}
+              summaryText={summaryText}
+              isExpanded={Boolean(expandedDocs[doc.id])}
+              showDetails={showDetails}
+              showReorder={enableReorder}
+              canReorder={enableReorder && !isSearching && !isCollectionBusy}
+              reorderDisabledReason={
+                isSearching ? `Clear search to reorder ${collectionName}` : undefined
+              }
+              isSavingOrder={isSavingOrder}
+              previewOrder={stagedOrder}
+              isOrderChanged={isOrderChanged}
+              categoryOptions={categories?.items}
+              currentCategoryId={currentCatId}
+              isMovingCategory={movingCategoryId === doc.id}
+              onToggleExpand={() =>
+                setExpandedDocs((prev) => ({ ...prev, [doc.id]: !prev[doc.id] }))
+              }
+              onDragHandlePointerDown={handleDragHandlePointerDown}
+              onKeyboardMove={handleKeyboardMove}
+              onMoveCategory={
+                categories
+                  ? (targetCategoryId) => void handleMoveCategory(doc, targetCategoryId)
+                  : undefined
+              }
+              onEdit={() => handleEdit(doc)}
+              onDelete={() => setPendingDelete({ id: doc.id, label: summaryText })}
+            />
+          );
+        })}
 
         {filteredDocuments.length === 0 && (
           <div className="rounded-[var(--ds-radius-sm)] border border-dashed border-(--ds-border-strong) p-8 text-center ds-font-sans text-sm text-(--ds-ink-muted)">
             {searchQuery.trim()
               ? `No documents match "${searchQuery.trim()}".`
               : categories
-                ? `No items in ${categories.items.find((i) => i.id === activeBucketKey)?.label ?? activeBucketKey} yet.`
+                ? `No items in ${activeCategoryLabel ?? activeBucketKey} yet.`
                 : "No documents found in this collection."}
           </div>
         )}
       </div>
 
       {dragState &&
-        (() => {
-          const draggedDoc = activeDocuments.find((doc) => doc.id === dragState.id);
-          if (!draggedDoc) return null;
-          const draggedIndex = dragPreviewIds ? dragPreviewIds.indexOf(dragState.id) : -1;
-          const previewOrder = draggedIndex >= 0 ? draggedIndex + 1 : undefined;
-          const baselineIdx = baselineIndexById.get(draggedDoc.id);
-          const isOrderChanged = categories
-            ? previewOrder !== undefined &&
-              baselineIdx !== undefined &&
-              baselineIdx !== draggedIndex
-            : previewOrder !== undefined && draggedDoc.data.order !== previewOrder;
-          return createPortal(
-            <div
-              ref={dragOverlayRef}
-              aria-hidden="true"
-              style={{
-                position: "fixed",
-                top: `${dragState.initialTop}px`,
-                left: `${dragState.left}px`,
-                width: `${dragState.width}px`,
-                zIndex: 60,
-                pointerEvents: "none",
-                willChange: "transform",
-              }}
-            >
-              <CollectionListItem
-                doc={draggedDoc}
-                summaryText={getSummaryText(draggedDoc)}
-                isExpanded={false}
-                showDetails={showDetails}
-                showReorder={enableReorder}
-                canReorder={false}
-                isOverlay
-                previewOrder={previewOrder}
-                isOrderChanged={isOrderChanged}
-                categoryOptions={categories?.items}
-                currentCategoryId={categories ? categories.getCategory(draggedDoc.data) : undefined}
-                onToggleExpand={() => undefined}
-                onMoveCategory={categories ? () => undefined : undefined}
-                onEdit={() => undefined}
-                onDelete={() => undefined}
-              />
-            </div>,
-            document.body
-          );
-        })()}
+        draggedDoc &&
+        createPortal(
+          <div
+            ref={dragOverlayRef}
+            aria-hidden="true"
+            style={{
+              position: "fixed",
+              top: `${dragState.initialTop}px`,
+              left: `${dragState.left}px`,
+              width: `${dragState.width}px`,
+              zIndex: 60,
+              pointerEvents: "none",
+              willChange: "transform",
+            }}
+          >
+            <CollectionListItem
+              doc={draggedDoc}
+              summaryText={getSummaryText(draggedDoc)}
+              isExpanded={false}
+              showDetails={showDetails}
+              showReorder={enableReorder}
+              canReorder={false}
+              isOverlay
+              previewOrder={draggedPreviewOrder}
+              isOrderChanged={isDraggedOrderChanged}
+              categoryOptions={categories?.items}
+              currentCategoryId={categories ? categories.getCategory(draggedDoc.data) : undefined}
+              onToggleExpand={() => undefined}
+              onMoveCategory={categories ? () => undefined : undefined}
+              onEdit={() => undefined}
+              onDelete={() => undefined}
+            />
+          </div>,
+          document.body
+        )}
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
@@ -1127,6 +755,20 @@ export function CollectionManager({
         isLoading={isDeleting}
         onConfirm={handleConfirmDelete}
         onCancel={() => setPendingDelete(null)}
+      />
+
+      <ConfirmDialog
+        open={confirmRefreshOpen}
+        title="Refresh and discard order changes?"
+        eyebrow={collectionName}
+        description="You have unsaved drag-and-drop order changes. Refreshing now will discard them."
+        confirmLabel="Discard & Refresh"
+        destructive
+        onConfirm={() => {
+          setConfirmRefreshOpen(false);
+          executeRefresh();
+        }}
+        onCancel={() => setConfirmRefreshOpen(false)}
       />
     </div>
   );

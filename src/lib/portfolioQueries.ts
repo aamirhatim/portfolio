@@ -59,7 +59,9 @@ export async function fetchAllProjects(app: FirebaseApp): Promise<ProjectType[]>
  * and `/projects` share one network read and require no composite Firestore index.
  */
 export function selectSpotlightProjects(projects: ProjectType[]): ProjectType[] {
-  return projects.filter((p) => Boolean(p.spotlight)).slice(0, MAX_SPOTLIGHT_PROJECTS);
+  return projects
+    .filter((p) => Boolean(p.spotlight) && !p.archived)
+    .slice(0, MAX_SPOTLIGHT_PROJECTS);
 }
 
 /**

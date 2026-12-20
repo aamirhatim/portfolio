@@ -131,7 +131,12 @@ export function ArticleEditor({
   const [stagedImages, setStagedImages] = useState<Record<string, StagedImageEntry>>(() =>
     Object.create(null)
   );
+  const stagedImagesRef = useRef<Record<string, StagedImageEntry>>(stagedImages);
   const createdUrlsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    stagedImagesRef.current = stagedImages;
+  }, [stagedImages]);
 
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -280,32 +285,38 @@ export function ArticleEditor({
 
   const pruneUnreferencedStaged = useCallback((nextEntries: EditorBlockEntry[]) => {
     const referenced = collectReferencedImageNames(nextEntries.map((e) => e.block));
-    setStagedImages((prev) => {
-      let changed = false;
-      const next: Record<string, StagedImageEntry> = Object.create(null);
-      for (const [filename, entry] of Object.entries(prev)) {
-        if (referenced.has(filename)) {
-          next[filename] = entry;
-        } else {
-          URL.revokeObjectURL(entry.objectUrl);
-          createdUrlsRef.current.delete(entry.objectUrl);
-          changed = true;
-        }
+    const current = stagedImagesRef.current;
+    let changed = false;
+    const next: Record<string, StagedImageEntry> = Object.create(null);
+    const urlsToRevoke: string[] = [];
+
+    for (const [filename, entry] of Object.entries(current)) {
+      if (referenced.has(filename)) {
+        next[filename] = entry;
+      } else {
+        urlsToRevoke.push(entry.objectUrl);
+        changed = true;
       }
-      return changed ? next : prev;
-    });
+    }
+
+    if (!changed) return;
+    for (const url of urlsToRevoke) {
+      URL.revokeObjectURL(url);
+      createdUrlsRef.current.delete(url);
+    }
+    stagedImagesRef.current = next;
+    setStagedImages(next);
   }, []);
 
   const handleStageImage = (file: File): string => {
     const filename = buildArticleImageFilename(file.name);
     const objectUrl = URL.createObjectURL(file);
     createdUrlsRef.current.add(objectUrl);
-    setStagedImages((prev) => {
-      const next: Record<string, StagedImageEntry> = Object.create(null);
-      Object.assign(next, prev);
-      next[filename] = { file, objectUrl };
-      return next;
-    });
+    const next: Record<string, StagedImageEntry> = Object.create(null);
+    Object.assign(next, stagedImagesRef.current);
+    next[filename] = { file, objectUrl };
+    stagedImagesRef.current = next;
+    setStagedImages(next);
     setIsDirty(true);
     return filename;
   };
@@ -317,16 +328,18 @@ export function ArticleEditor({
       entries.filter((e) => e.block.type === "image" && e.block.url.trim() === trimmed).length > 1;
     if (stillUsedElsewhere) return;
 
-    setStagedImages((prev) => {
-      if (!Object.hasOwn(prev, trimmed)) return prev;
-      URL.revokeObjectURL(prev[trimmed].objectUrl);
-      createdUrlsRef.current.delete(prev[trimmed].objectUrl);
-      const next: Record<string, StagedImageEntry> = Object.create(null);
-      for (const [k, v] of Object.entries(prev)) {
-        if (k !== trimmed) next[k] = v;
-      }
-      return next;
-    });
+    const current = stagedImagesRef.current;
+    if (!Object.hasOwn(current, trimmed)) return;
+    const urlToRevoke = current[trimmed].objectUrl;
+    URL.revokeObjectURL(urlToRevoke);
+    createdUrlsRef.current.delete(urlToRevoke);
+
+    const next: Record<string, StagedImageEntry> = Object.create(null);
+    for (const [k, v] of Object.entries(current)) {
+      if (k !== trimmed) next[k] = v;
+    }
+    stagedImagesRef.current = next;
+    setStagedImages(next);
   };
 
   const handleAddBlock = (type: ArticleBlockType["type"]) => {
@@ -341,16 +354,14 @@ export function ArticleEditor({
   };
 
   const handleUpdateBlock = (index: number, updatedBlock: ArticleBlockType) => {
+    const next = entries.map((entry, idx) =>
+      idx === index ? { ...entry, block: updatedBlock } : entry
+    );
     setIsDirty(true);
-    setEntries((prev) => {
-      const next = prev.map((entry, idx) =>
-        idx === index ? { ...entry, block: updatedBlock } : entry
-      );
-      if (updatedBlock.type === "image") {
-        pruneUnreferencedStaged(next);
-      }
-      return next;
-    });
+    setEntries(next);
+    if (updatedBlock.type === "image") {
+      pruneUnreferencedStaged(next);
+    }
   };
 
   const handleUpdateBlockBorder = (index: number, border: boolean) => {
@@ -363,12 +374,10 @@ export function ArticleEditor({
   };
 
   const handleDeleteBlock = (index: number) => {
+    const next = entries.filter((_, idx) => idx !== index);
     setIsDirty(true);
-    setEntries((prev) => {
-      const next = prev.filter((_, idx) => idx !== index);
-      pruneUnreferencedStaged(next);
-      return next;
-    });
+    setEntries(next);
+    pruneUnreferencedStaged(next);
   };
 
   const handleMoveBlock = (index: number, direction: "up" | "down") => {
@@ -406,14 +415,12 @@ export function ArticleEditor({
       );
 
       if (pendingUploads.length > 0) {
-        const results = await Promise.all(
+        await Promise.all(
           pendingUploads.map(async ([filename, staged]) => {
             const path = await uploadArticleImage(firebaseApp, projectId, staged.file, filename);
             uploadedPaths.push(path);
-            return path;
           })
         );
-        void results;
       }
 
       // 2. Persist Firestore document conforming to isValidArticle()
@@ -483,7 +490,7 @@ export function ArticleEditor({
   }, [handleSaveDoc]);
 
   const handleConfirmDelete = async () => {
-    if (loadFailed) return;
+    if (loadFailed || deleting || saving) return;
     setDeleting(true);
     setErrorBanner(null);
     try {

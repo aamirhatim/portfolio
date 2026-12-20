@@ -159,9 +159,12 @@ export async function updateDocument(
   await updateDoc(doc(db, collectionName, docId), data);
 }
 
+const MAX_BATCH_WRITES = 500;
+
 /**
  * Atomically applies partial field updates to multiple documents in one Firestore batch.
  * Used for inline reordering so list order changes either all succeed or all fail together.
+ * Throws if `updates.length` exceeds Firestore's 500-write atomic batch limit.
  */
 export async function batchUpdateDocuments(
   firebaseApp: FirebaseApp,
@@ -169,6 +172,11 @@ export async function batchUpdateDocuments(
   updates: Array<{ id: string; data: object }>
 ): Promise<void> {
   if (updates.length === 0) return;
+  if (updates.length > MAX_BATCH_WRITES) {
+    throw new Error(
+      `Cannot atomically update ${updates.length} documents (Firestore batch limit is ${MAX_BATCH_WRITES}).`
+    );
+  }
   const db = getFirestore(firebaseApp);
   const batch = writeBatch(db);
   for (const entry of updates) {
@@ -372,11 +380,15 @@ export async function uploadArticleImage(
 
 /**
  * Removes an uploaded article image from Firebase Storage (used for rollback on failed saves).
+ * Defense-in-depth: only permits paths scoped under `proj_img/` without traversal segments.
  */
 export async function deleteArticleImage(
   firebaseApp: FirebaseApp,
   storagePath: string
 ): Promise<void> {
+  if (!storagePath.startsWith("proj_img/") || storagePath.includes("..")) {
+    throw new Error("Refusing to delete Storage object outside proj_img/.");
+  }
   const storage = getStorage(firebaseApp);
   await deleteObject(ref(storage, storagePath));
 }

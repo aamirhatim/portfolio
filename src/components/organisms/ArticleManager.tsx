@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BookCheck,
   BookDashed,
@@ -23,6 +23,8 @@ import {
 } from "../../lib/adminLib";
 import { getDocumentsFromCollection } from "../../lib/firestoreLib";
 import { invalidateQuery } from "../../lib/hooks/useCachedQuery";
+import { useStatusNotice } from "../../lib/hooks/useStatusNotice";
+import { compareProjectOrder } from "../../lib/portfolioQueries";
 import { SearchInput } from "../molecules/SearchInput";
 import {
   ArticleStatus,
@@ -47,10 +49,9 @@ export function ArticleManager({ onDirtyChange }: ArticleManagerProps) {
   const [loading, setLoading] = useState(true);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<{ title: string; message: string } | null>(null);
-  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const { statusNotice, showNotice } = useStatusNotice();
   const [searchQuery, setSearchQuery] = useState("");
   const [refreshTrigger, setRefreshTrigger] = useState(0);
-  const noticeTimerRef = useRef<number | undefined>(undefined);
 
   const [activeEditor, setActiveEditor] = useState<{
     projectId: string;
@@ -64,22 +65,8 @@ export function ArticleManager({ onDirtyChange }: ArticleManagerProps) {
   useEffect(() => {
     return () => {
       onDirtyChange?.(false);
-      if (noticeTimerRef.current !== undefined) {
-        window.clearTimeout(noticeTimerRef.current);
-      }
     };
   }, [onDirtyChange]);
-
-  const showNotice = useCallback((message: string) => {
-    setStatusNotice(message);
-    if (noticeTimerRef.current !== undefined) {
-      window.clearTimeout(noticeTimerRef.current);
-    }
-    noticeTimerRef.current = window.setTimeout(() => {
-      noticeTimerRef.current = undefined;
-      setStatusNotice(null);
-    }, 3000);
-  }, []);
 
   const triggerRefresh = useCallback(() => {
     setLoading(true);
@@ -101,9 +88,7 @@ export function ArticleManager({ onDirtyChange }: ArticleManagerProps) {
 
         const parsedProjects = projectDocs
           .map((doc) => ({ id: doc.id, ...doc.data }) as ProjectType)
-          .sort((a, b) =>
-            String(b.publishDate ?? "").localeCompare(String(a.publishDate ?? ""))
-          );
+          .sort(compareProjectOrder);
         setProjects(parsedProjects);
         setArticlesMap(nextArticles);
         setActionError(null);
@@ -167,7 +152,7 @@ export function ArticleManager({ onDirtyChange }: ArticleManagerProps) {
   );
 
   const handleConfirmDelete = async () => {
-    if (!pendingDelete) return;
+    if (!pendingDelete || isDeleting) return;
     setIsDeleting(true);
     setActionError(null);
     try {
