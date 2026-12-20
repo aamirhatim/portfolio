@@ -12,6 +12,7 @@ export type ProjectType = {
     video?: string,
     spotlight?: boolean,
     archived?: boolean,
+    order?: number,
 }
 
 export type BaseArticleBlock = {

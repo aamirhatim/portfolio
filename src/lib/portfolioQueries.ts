@@ -17,15 +17,41 @@ export const QUERY_KEYS = {
   education: "experience:education",
 } as const;
 
+function getOptionalOrder(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
 /**
- * Fetches all projects ordered by publish date descending.
+ * Orders projects by numeric `order` ascending (lower numbers appear first).
+ * Projects without an `order` come after ordered projects, sorted by `publishDate` descending.
+ * Shared across `/`, `/projects`, and the Admin Projects tab so ordering stays identical.
+ */
+export function compareProjectOrder(
+  a: { order?: unknown; publishDate?: unknown },
+  b: { order?: unknown; publishDate?: unknown }
+): number {
+  const orderA = getOptionalOrder(a.order);
+  const orderB = getOptionalOrder(b.order);
+  if (orderA !== null && orderB !== null && orderA !== orderB) {
+    return orderA - orderB;
+  }
+  if (orderA !== null && orderB === null) return -1;
+  if (orderA === null && orderB !== null) return 1;
+  return String(b.publishDate ?? "").localeCompare(String(a.publishDate ?? ""));
+}
+
+/**
+ * Fetches all projects ordered by optional `order` ascending, then `publishDate` descending.
+ * Sorts client-side so projects missing `order` are never dropped by Firestore `orderBy`.
  * Throws on Firestore errors so `useCachedQuery` never caches transient failures as empty lists.
  */
 export async function fetchAllProjects(app: FirebaseApp): Promise<ProjectType[]> {
   const docs = await getDocumentsFromCollection(app, "projects", [
     orderBy("publishDate", "desc"),
   ]);
-  return docs.map((d) => ({ id: d.id, ...d.data }) as ProjectType);
+  return docs
+    .map((d) => ({ id: d.id, ...d.data }) as ProjectType)
+    .sort(compareProjectOrder);
 }
 
 /**

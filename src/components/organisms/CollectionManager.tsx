@@ -1,9 +1,20 @@
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  FormEvent,
+  PointerEvent as ReactPointerEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
+import { deleteField } from "firebase/firestore";
 import {
   ListChevronsDownUp,
   ListChevronsUpDown,
   Plus,
   RefreshCw,
+  Save,
 } from "lucide-react";
 import { useFirebaseAppContext } from "../../context/firebaseAppContext";
 import { FirestoreDocType } from "../../data/datatypes";
@@ -14,7 +25,12 @@ import {
   IconButton,
   Skeleton,
 } from "../../design/components";
-import { createDocument, deleteDocument, updateDocument } from "../../lib/adminLib";
+import {
+  batchUpdateDocuments,
+  createDocument,
+  deleteDocument,
+  updateDocument,
+} from "../../lib/adminLib";
 import { getFieldValue, setFieldValue } from "../../lib/fieldUtils";
 import { getDocumentsFromCollection } from "../../lib/firestoreLib";
 import { invalidateQueriesByPrefix, invalidateQuery } from "../../lib/hooks/useCachedQuery";
@@ -22,6 +38,15 @@ import { QUERY_KEYS } from "../../lib/portfolioQueries";
 import { SearchInput } from "../molecules/SearchInput";
 import { CollectionForm, FieldConfig } from "../molecules/collection-manager/CollectionForm";
 import { CollectionListItem } from "../molecules/collection-manager/CollectionListItem";
+
+interface ActiveDragState {
+  id: string;
+  left: number;
+  width: number;
+  height: number;
+  initialTop: number;
+  pointerOffsetY: number;
+}
 
 export type { FieldConfig };
 
@@ -31,6 +56,8 @@ export interface CollectionManagerProps {
   disableAdd?: boolean;
   showDetails?: boolean;
   enableSearch?: boolean;
+  enableReorder?: boolean;
+  enableSpotlightToggle?: boolean;
   sortDocs?: (a: FirestoreDocType, b: FirestoreDocType) => number;
   /** Reports whether an edit form currently has unsaved changes to parent tab guards. */
   onDirtyChange?: (dirty: boolean) => void;
@@ -85,6 +112,8 @@ export function CollectionManager({
   disableAdd = false,
   showDetails = true,
   enableSearch = false,
+  enableReorder = false,
+  enableSpotlightToggle = false,
   sortDocs,
   onDirtyChange,
 }: CollectionManagerProps) {
@@ -107,11 +136,16 @@ export function CollectionManager({
   const [searchQuery, setSearchQuery] = useState("");
   const [pendingDelete, setPendingDelete] = useState<{ id: string; label: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [pendingOrderIds, setPendingOrderIds] = useState<string[] | null>(null);
+  const [dragState, setDragState] = useState<ActiveDragState | null>(null);
+  const [dragPreviewIds, setDragPreviewIds] = useState<string[] | null>(null);
+  const [isSavingOrder, setIsSavingOrder] = useState(false);
+  const [togglingSpotlightId, setTogglingSpotlightId] = useState<string | null>(null);
   const noticeTimerRef = useRef<number | undefined>(undefined);
-
-  useEffect(() => {
-    onDirtyChange?.(isEditing && isDirty);
-  }, [isDirty, isEditing, onDirtyChange]);
+  const listContainerRef = useRef<HTMLDivElement | null>(null);
+  const dragOverlayRef = useRef<HTMLDivElement | null>(null);
+  const dragPreviewIdsRef = useRef<string[] | null>(null);
+  const lastPointerYRef = useRef<number>(0);
 
   useEffect(() => {
     return () => {
@@ -165,20 +199,47 @@ export function CollectionManager({
     return [...documents].sort(sortDocs);
   }, [documents, sortDocs]);
 
+  const orderedDocuments = useMemo(() => {
+    if (!pendingOrderIds) return sortedDocuments;
+    const byId = new Map(sortedDocuments.map((doc) => [doc.id, doc]));
+    const staged: FirestoreDocType[] = [];
+    for (const id of pendingOrderIds) {
+      const doc = byId.get(id);
+      if (doc) {
+        staged.push(doc);
+        byId.delete(id);
+      }
+    }
+    for (const doc of byId.values()) {
+      staged.push(doc);
+    }
+    return staged;
+  }, [pendingOrderIds, sortedDocuments]);
+
+  const hasPendingOrder = useMemo(() => {
+    if (!pendingOrderIds) return false;
+    if (orderedDocuments.length !== sortedDocuments.length) return true;
+    return orderedDocuments.some((doc, index) => doc.id !== sortedDocuments[index]?.id);
+  }, [orderedDocuments, pendingOrderIds, sortedDocuments]);
+
+  useEffect(() => {
+    onDirtyChange?.((isEditing && isDirty) || hasPendingOrder);
+  }, [hasPendingOrder, isDirty, isEditing, onDirtyChange]);
+
   // Precompute lowercase value-only search index so keystrokes avoid JSON.stringify
   const searchIndex = useMemo(() => {
     const map = new Map<string, string>();
-    for (const doc of sortedDocuments) {
+    for (const doc of orderedDocuments) {
       map.set(doc.id, `${doc.id.toLowerCase()} ${extractSearchText(doc.data)}`);
     }
     return map;
-  }, [sortedDocuments]);
+  }, [orderedDocuments]);
 
   const filteredDocuments = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    if (!query) return sortedDocuments;
-    return sortedDocuments.filter((doc) => (searchIndex.get(doc.id) ?? "").includes(query));
-  }, [searchIndex, searchQuery, sortedDocuments]);
+    if (!query) return orderedDocuments;
+    return orderedDocuments.filter((doc) => (searchIndex.get(doc.id) ?? "").includes(query));
+  }, [orderedDocuments, searchIndex, searchQuery]);
 
   const summaryField = useMemo(
     () =>
@@ -201,12 +262,14 @@ export function CollectionManager({
   const handleRefresh = () => {
     setLoading(true);
     setActionError(null);
+    setPendingOrderIds(null);
     setRefreshTrigger((prev) => prev + 1);
   };
 
   const handleAddNew = () => {
     let defaultData: Record<string, unknown> = {};
     for (const field of fields) {
+      if (field.type === "number" && !field.required) continue;
       let defaultVal: unknown = "";
       if (field.type === "array") defaultVal = [];
       else if (field.type === "boolean") defaultVal = false;
@@ -268,17 +331,31 @@ export function CollectionManager({
     setIsSaving(true);
     setSaveError(null);
     try {
+      const cleanData: Record<string, unknown> = {};
+      for (const [key, val] of Object.entries(formData)) {
+        if (val !== undefined) {
+          cleanData[key] = val;
+        }
+      }
+
       if (currentDocId) {
-        await updateDocument(firebaseApp, collectionName, currentDocId, formData);
+        const originalData = documents.find((doc) => doc.id === currentDocId)?.data ?? {};
+        const updatePayload: Record<string, unknown> = { ...cleanData };
+        for (const [key, val] of Object.entries(formData)) {
+          if (val === undefined && Object.hasOwn(originalData, key)) {
+            updatePayload[key] = deleteField();
+          }
+        }
+        await updateDocument(firebaseApp, collectionName, currentDocId, updatePayload);
         invalidateCacheForCollection(collectionName, currentDocId);
         setDocuments((prev) =>
-          prev.map((doc) => (doc.id === currentDocId ? { ...doc, data: formData } : doc))
+          prev.map((doc) => (doc.id === currentDocId ? { ...doc, data: cleanData } : doc))
         );
         showNotice("Document updated.");
       } else {
-        const createdId = await createDocument(firebaseApp, collectionName, formData);
+        const createdId = await createDocument(firebaseApp, collectionName, cleanData);
         invalidateCacheForCollection(collectionName, createdId);
-        setDocuments((prev) => [{ id: createdId, data: formData }, ...prev]);
+        setDocuments((prev) => [{ id: createdId, data: cleanData }, ...prev]);
         showNotice("Document created.");
       }
       setIsDirty(false);
@@ -298,11 +375,260 @@ export function CollectionManager({
   ) => {
     let parsedValue = value;
     if (type === "number") {
-      const numeric = value === "" ? 0 : Number(value);
-      parsedValue = Number.isFinite(numeric) ? numeric : 0;
+      const fieldConfig = fields.find((field) => field.name === fieldName);
+      const isRequired = Boolean(fieldConfig?.required);
+      if (value === "") {
+        parsedValue = isRequired ? 0 : undefined;
+      } else {
+        const numeric = Number(value);
+        parsedValue = Number.isFinite(numeric) ? numeric : isRequired ? 0 : undefined;
+      }
     }
     setIsDirty(true);
     setFormData((prev) => setFieldValue(prev, fieldName, parsedValue));
+  };
+
+  const handleToggleSpotlight = async (doc: FirestoreDocType) => {
+    if (togglingSpotlightId) return;
+    const nextSpotlight = !doc.data.spotlight;
+    const label = getSummaryText(doc);
+    setTogglingSpotlightId(doc.id);
+    setActionError(null);
+    try {
+      await updateDocument(firebaseApp, collectionName, doc.id, {
+        spotlight: nextSpotlight,
+      });
+      invalidateCacheForCollection(collectionName, doc.id);
+      setDocuments((prev) =>
+        prev.map((item) =>
+          item.id === doc.id
+            ? { ...item, data: { ...item.data, spotlight: nextSpotlight } }
+            : item
+        )
+      );
+      showNotice(
+        nextSpotlight
+          ? `Featured "${label}" in Selected Work.`
+          : `Removed "${label}" from Selected Work.`
+      );
+    } catch (error) {
+      console.error("Spotlight toggle error:", error);
+      setActionError({
+        title: "Could not update spotlight",
+        message: "Failed to update Selected Work status. Please verify your permissions and try again.",
+      });
+    } finally {
+      setTogglingSpotlightId(null);
+    }
+  };
+
+  const commitStagedOrder = useCallback(
+    (nextIds: string[]) => {
+      const baselineIds = sortedDocuments.map((doc) => doc.id);
+      const matchesBaseline =
+        nextIds.length === baselineIds.length &&
+        nextIds.every((id, idx) => id === baselineIds[idx]);
+      setPendingOrderIds(matchesBaseline ? null : nextIds);
+    },
+    [sortedDocuments]
+  );
+
+  const handleDragHandlePointerDown = (
+    docId: string,
+    event: ReactPointerEvent<HTMLButtonElement>
+  ) => {
+    if (!enableReorder || isSavingOrder || searchQuery.trim()) return;
+    const rowEl = event.currentTarget.closest("[data-doc-id]") as HTMLElement | null;
+    if (!rowEl) return;
+
+    event.preventDefault();
+    const rowRect = rowEl.getBoundingClientRect();
+    const headerEl = rowEl.firstElementChild as HTMLElement | null;
+    const compactHeight = headerEl ? headerEl.getBoundingClientRect().height : rowRect.height;
+    const initialIds = orderedDocuments.map((doc) => doc.id);
+
+    lastPointerYRef.current = event.clientY;
+    dragPreviewIdsRef.current = initialIds;
+    setDragPreviewIds(initialIds);
+    setDragState({
+      id: docId,
+      left: rowRect.left,
+      width: rowRect.width,
+      height: compactHeight,
+      initialTop: rowRect.top,
+      pointerOffsetY: Math.min(event.clientY - rowRect.top, compactHeight / 2),
+    });
+  };
+
+  useEffect(() => {
+    if (!dragState) return undefined;
+
+    let rafId = 0;
+
+    const updateOverlayAndSlot = (clientY: number) => {
+      const overlay = dragOverlayRef.current;
+      if (overlay) {
+        const deltaY = clientY - dragState.pointerOffsetY - dragState.initialTop;
+        overlay.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+      }
+
+      const container = listContainerRef.current;
+      const currentIds = dragPreviewIdsRef.current;
+      if (!container || !currentIds) return;
+
+      const dragCenterY = clientY - dragState.pointerOffsetY + dragState.height / 2;
+      const nonDraggedEls = Array.from(
+        container.querySelectorAll<HTMLElement>("[data-doc-id]")
+      ).filter((el) => el.dataset.docId !== dragState.id);
+
+      let insertIndex = 0;
+      for (const el of nonDraggedEls) {
+        const rect = el.getBoundingClientRect();
+        if (dragCenterY > rect.top + rect.height / 2) {
+          insertIndex += 1;
+        }
+      }
+
+      const currentIndex = currentIds.indexOf(dragState.id);
+      if (currentIndex === -1 || currentIndex === insertIndex) return;
+
+      const nextIds = [...currentIds];
+      nextIds.splice(currentIndex, 1);
+      nextIds.splice(insertIndex, 0, dragState.id);
+      dragPreviewIdsRef.current = nextIds;
+      setDragPreviewIds(nextIds);
+    };
+
+    const tickAutoScroll = () => {
+      const pointerY = lastPointerYRef.current;
+      const edgeThreshold = 72;
+      let scrollDelta = 0;
+      if (pointerY < edgeThreshold) {
+        scrollDelta = -Math.ceil(((edgeThreshold - pointerY) / edgeThreshold) * 14);
+      } else if (pointerY > window.innerHeight - edgeThreshold) {
+        const dist = pointerY - (window.innerHeight - edgeThreshold);
+        scrollDelta = Math.ceil((dist / edgeThreshold) * 14);
+      }
+      if (scrollDelta !== 0) {
+        window.scrollBy({ top: scrollDelta });
+        updateOverlayAndSlot(pointerY);
+      }
+      rafId = window.requestAnimationFrame(tickAutoScroll);
+    };
+
+    const clearDrag = () => {
+      dragPreviewIdsRef.current = null;
+      setDragPreviewIds(null);
+      setDragState(null);
+    };
+
+    const handlePointerMove = (event: PointerEvent) => {
+      lastPointerYRef.current = event.clientY;
+      updateOverlayAndSlot(event.clientY);
+    };
+
+    const handlePointerUp = () => {
+      const finalIds = dragPreviewIdsRef.current;
+      if (finalIds) {
+        commitStagedOrder(finalIds);
+      }
+      clearDrag();
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        clearDrag();
+      }
+    };
+
+    const prevUserSelect = document.body.style.userSelect;
+    const prevCursor = document.body.style.cursor;
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "grabbing";
+
+    // Sync initial overlay transform immediately on drag start
+    updateOverlayAndSlot(lastPointerYRef.current);
+    rafId = window.requestAnimationFrame(tickAutoScroll);
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", clearDrag);
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      document.body.style.userSelect = prevUserSelect;
+      document.body.style.cursor = prevCursor;
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", clearDrag);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [commitStagedOrder, dragState]);
+
+  const handleKeyboardMove = (docId: string, direction: -1 | 1) => {
+    if (isSavingOrder || searchQuery.trim()) return;
+    const currentIds = orderedDocuments.map((doc) => doc.id);
+    const fromIndex = currentIds.indexOf(docId);
+    const targetIndex = fromIndex + direction;
+    if (fromIndex < 0 || targetIndex < 0 || targetIndex >= currentIds.length) return;
+
+    const nextIds = [...currentIds];
+    [nextIds[fromIndex], nextIds[targetIndex]] = [nextIds[targetIndex], nextIds[fromIndex]];
+    commitStagedOrder(nextIds);
+  };
+
+  const handleDiscardOrder = () => {
+    setPendingOrderIds(null);
+    setActionError(null);
+  };
+
+  const handleSaveOrder = async () => {
+    if (!hasPendingOrder || isSavingOrder) return;
+    const updates: Array<{ id: string; order: number }> = [];
+    orderedDocuments.forEach((doc, idx) => {
+      const nextOrder = idx + 1;
+      if (doc.data.order !== nextOrder) {
+        updates.push({ id: doc.id, order: nextOrder });
+      }
+    });
+
+    if (updates.length === 0) {
+      setPendingOrderIds(null);
+      return;
+    }
+
+    const nextOrders = new Map(updates.map((u) => [u.id, u.order]));
+    setIsSavingOrder(true);
+    setActionError(null);
+    try {
+      await batchUpdateDocuments(
+        firebaseApp,
+        collectionName,
+        updates.map((u) => ({ id: u.id, data: { order: u.order } }))
+      );
+      invalidateCacheForCollection(collectionName);
+      setDocuments((prev) =>
+        prev.map((doc) => {
+          const nextOrder = nextOrders.get(doc.id);
+          return nextOrder !== undefined
+            ? { ...doc, data: { ...doc.data, order: nextOrder } }
+            : doc;
+        })
+      );
+      setPendingOrderIds(null);
+      showNotice(
+        `Saved order for ${updates.length} ${updates.length === 1 ? "item" : "items"}.`
+      );
+    } catch (error) {
+      console.error("Save order error:", error);
+      setActionError({
+        title: "Could not save order",
+        message: "Failed to save the new order. Your changes are still staged—please try again.",
+      });
+    } finally {
+      setIsSavingOrder(false);
+    }
   };
 
   const handleExpandAll = () => {
@@ -416,34 +742,108 @@ export function CollectionManager({
           </span>
         </div>
 
-        {enableSearch && (
-          <SearchInput
-            label="Search documents"
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder={`Search ${collectionName}...`}
-          />
-        )}
+        <div className="flex flex-wrap items-center gap-2 ml-auto">
+          {hasPendingOrder && (
+            <div
+              role="region"
+              aria-label="Unsaved order changes"
+              className="flex items-center gap-2 shrink-0"
+            >
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={isSavingOrder}
+                onClick={handleDiscardOrder}
+              >
+                Discard
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                leadingIcon={<Save size={15} />}
+                isLoading={isSavingOrder}
+                onClick={() => void handleSaveOrder()}
+              >
+                Save Order
+              </Button>
+            </div>
+          )}
+
+          {enableSearch && (
+            <SearchInput
+              label="Search documents"
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder={`Search ${collectionName}...`}
+            />
+          )}
+        </div>
       </div>
 
-      <div className="flex flex-col gap-2.5">
-        {filteredDocuments.map((doc) => {
-          const summaryText = getSummaryText(doc);
-          return (
-            <CollectionListItem
-              key={doc.id}
-              doc={doc}
-              summaryText={summaryText}
-              isExpanded={Boolean(expandedDocs[doc.id])}
-              showDetails={showDetails}
-              onToggleExpand={() =>
-                setExpandedDocs((prev) => ({ ...prev, [doc.id]: !prev[doc.id] }))
-              }
-              onEdit={() => handleEdit(doc)}
-              onDelete={() => setPendingDelete({ id: doc.id, label: summaryText })}
-            />
-          );
-        })}
+      <div ref={listContainerRef} className="flex flex-col gap-2.5">
+        {(() => {
+          const isSearching = Boolean(searchQuery.trim());
+          const docsById = new Map(filteredDocuments.map((doc) => [doc.id, doc]));
+          const displayList =
+            dragState && dragPreviewIds && !isSearching
+              ? dragPreviewIds
+                  .map((id) => docsById.get(id))
+                  .filter((doc): doc is FirestoreDocType => Boolean(doc))
+              : filteredDocuments;
+          const showPreviewNumbers = (hasPendingOrder || Boolean(dragState)) && !isSearching;
+
+          return displayList.map((doc, index) => {
+            const summaryText = getSummaryText(doc);
+            const stagedOrder = showPreviewNumbers ? index + 1 : undefined;
+            const isOrderChanged = stagedOrder !== undefined && doc.data.order !== stagedOrder;
+
+            if (dragState && doc.id === dragState.id) {
+              return (
+                <div
+                  key={doc.id}
+                  data-doc-id={doc.id}
+                  data-drag-placeholder=""
+                  aria-hidden="true"
+                  style={{ height: `${dragState.height}px` }}
+                  className="flex items-center justify-between gap-3 rounded-[var(--ds-radius-sm)] border-2 border-dashed border-(--ds-accent-solid) bg-(--ds-accent-soft)/45 px-4 transition-colors duration-150"
+                >
+                  <span className="ds-font-mono text-[11px] uppercase tracking-[0.12em] text-(--ds-accent-text)">
+                    Drop at position #{index + 1}
+                  </span>
+                </div>
+              );
+            }
+
+            return (
+              <CollectionListItem
+                key={doc.id}
+                doc={doc}
+                summaryText={summaryText}
+                isExpanded={Boolean(expandedDocs[doc.id])}
+                showDetails={showDetails}
+                showReorder={enableReorder}
+                canReorder={enableReorder && !isSearching && !isSavingOrder}
+                reorderDisabledReason={
+                  isSearching ? `Clear search to reorder ${collectionName}` : undefined
+                }
+                isSavingOrder={isSavingOrder}
+                previewOrder={stagedOrder}
+                isOrderChanged={isOrderChanged}
+                isTogglingSpotlight={togglingSpotlightId === doc.id}
+                onToggleExpand={() =>
+                  setExpandedDocs((prev) => ({ ...prev, [doc.id]: !prev[doc.id] }))
+                }
+                onDragHandlePointerDown={handleDragHandlePointerDown}
+                onKeyboardMove={handleKeyboardMove}
+                onToggleSpotlight={
+                  enableSpotlightToggle ? () => void handleToggleSpotlight(doc) : undefined
+                }
+                onEdit={() => handleEdit(doc)}
+                onDelete={() => setPendingDelete({ id: doc.id, label: summaryText })}
+              />
+            );
+          });
+        })()}
 
         {filteredDocuments.length === 0 && (
           <div className="rounded-[var(--ds-radius-sm)] border border-dashed border-(--ds-border-strong) p-8 text-center ds-font-sans text-sm text-(--ds-ink-muted)">
@@ -453,6 +853,48 @@ export function CollectionManager({
           </div>
         )}
       </div>
+
+      {dragState &&
+        (() => {
+          const draggedDoc = orderedDocuments.find((doc) => doc.id === dragState.id);
+          if (!draggedDoc) return null;
+          const draggedIndex = dragPreviewIds ? dragPreviewIds.indexOf(dragState.id) : -1;
+          const previewOrder = draggedIndex >= 0 ? draggedIndex + 1 : undefined;
+          return createPortal(
+            <div
+              ref={dragOverlayRef}
+              aria-hidden="true"
+              style={{
+                position: "fixed",
+                top: `${dragState.initialTop}px`,
+                left: `${dragState.left}px`,
+                width: `${dragState.width}px`,
+                zIndex: 60,
+                pointerEvents: "none",
+                willChange: "transform",
+              }}
+            >
+              <CollectionListItem
+                doc={draggedDoc}
+                summaryText={getSummaryText(draggedDoc)}
+                isExpanded={false}
+                showDetails={showDetails}
+                showReorder={enableReorder}
+                canReorder={false}
+                isOverlay
+                previewOrder={previewOrder}
+                isOrderChanged={
+                  previewOrder !== undefined && draggedDoc.data.order !== previewOrder
+                }
+                onToggleExpand={() => undefined}
+                onToggleSpotlight={enableSpotlightToggle ? () => undefined : undefined}
+                onEdit={() => undefined}
+                onDelete={() => undefined}
+              />
+            </div>,
+            document.body
+          );
+        })()}
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}

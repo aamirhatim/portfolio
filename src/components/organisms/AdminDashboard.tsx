@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { FirestoreDocType } from "../../data/datatypes";
 import { ConfirmDialog, PaperSheet, TabItem, Tabs } from "../../design/components";
+import { compareProjectOrder } from "../../lib/portfolioQueries";
 import { ArticleManager } from "./ArticleManager";
 import { CollectionManager, FieldConfig } from "./CollectionManager";
 
@@ -24,6 +25,10 @@ export interface CollectionConfig {
   disableAdd?: boolean;
   /** Enables client-side value search input. */
   enableSearch?: boolean;
+  /** Enables inline Move Up / Move Down ordering controls backed by numeric `order`. */
+  enableReorder?: boolean;
+  /** Enables an inline star toggle button for the `spotlight` flag. */
+  enableSpotlightToggle?: boolean;
   /** Optional comparator ordering documents to match public site order. */
   sortDocs?: (a: FirestoreDocType, b: FirestoreDocType) => number;
 }
@@ -51,9 +56,6 @@ const byNumberFieldDesc = (field: string) => (a: FirestoreDocType, b: FirestoreD
 
 const byNumberFieldAsc = (field: string) => (a: FirestoreDocType, b: FirestoreDocType) =>
   toFiniteNumber(a.data[field]) - toFiniteNumber(b.data[field]);
-
-const byStringFieldDesc = (field: string) => (a: FirestoreDocType, b: FirestoreDocType) =>
-  String(b.data[field] ?? "").localeCompare(String(a.data[field] ?? ""));
 
 const bySkillTypeAndName = (a: FirestoreDocType, b: FirestoreDocType) => {
   const typeCmp = String(a.data.type ?? "").localeCompare(String(b.data.type ?? ""));
@@ -185,11 +187,20 @@ const ADMIN_TABS: AdminTabConfig[] = [
     collection: {
       name: "projects",
       enableSearch: true,
-      sortDocs: byStringFieldDesc("publishDate"),
+      enableReorder: true,
+      enableSpotlightToggle: true,
+      sortDocs: (a, b) => compareProjectOrder(a.data, b.data),
       fields: [
         { name: "title", label: "Title", type: "string" },
         { name: "subtitle", label: "Subtitle", type: "string" },
         { name: "publishDate", label: "Publish Date (YYYY-MM-DD)", type: "string" },
+        {
+          name: "order",
+          label: "Order",
+          type: "number",
+          required: false,
+          hint: "Optional sort position (lower numbers appear first; unset projects follow by publish date)",
+        },
         { name: "img", label: "Image Path", type: "string", required: false },
         { name: "code", label: "Code URL", type: "url", required: false },
         { name: "video", label: "Video URL", type: "url", required: false },
@@ -323,6 +334,8 @@ export function AdminDashboard() {
               fields={activeTab.collection.fields}
               disableAdd={activeTab.collection.disableAdd}
               enableSearch={activeTab.collection.enableSearch}
+              enableReorder={activeTab.collection.enableReorder}
+              enableSpotlightToggle={activeTab.collection.enableSpotlightToggle}
               sortDocs={activeTab.collection.sortDocs}
               onDirtyChange={handleDirtyChange}
             />

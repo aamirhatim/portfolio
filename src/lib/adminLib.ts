@@ -15,6 +15,7 @@ import {
   getFirestore,
   setDoc,
   updateDoc,
+  writeBatch,
 } from "firebase/firestore";
 import { deleteObject, getStorage, listAll, ref, uploadBytes } from "firebase/storage";
 import { ArticleType } from "../data/datatypes";
@@ -156,6 +157,24 @@ export async function updateDocument(
 ): Promise<void> {
   const db = getFirestore(firebaseApp);
   await updateDoc(doc(db, collectionName, docId), data);
+}
+
+/**
+ * Atomically applies partial field updates to multiple documents in one Firestore batch.
+ * Used for inline reordering so list order changes either all succeed or all fail together.
+ */
+export async function batchUpdateDocuments(
+  firebaseApp: FirebaseApp,
+  collectionName: string,
+  updates: Array<{ id: string; data: object }>
+): Promise<void> {
+  if (updates.length === 0) return;
+  const db = getFirestore(firebaseApp);
+  const batch = writeBatch(db);
+  for (const entry of updates) {
+    batch.update(doc(db, collectionName, entry.id), entry.data);
+  }
+  await batch.commit();
 }
 
 /**
