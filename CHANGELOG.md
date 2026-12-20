@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.2.0] - 2026-12-19 23:21:38
+
+### Added
+- Implemented Firebase Analytics (`src/lib/analytics.ts`) using dynamic `import("firebase/analytics")` (code-split into its own chunk), gated to production builds with `VITE_FIREBASE_MEASUREMENT_ID` and `isSupported()`, and initialized with `send_page_view: false` to avoid double-counting the initial load.
+- Added `AnalyticsTracker` (`src/components/atoms/AnalyticsTracker.tsx`) inside `<BrowserRouter>` in `src/App.tsx` to log explicit GA4 `page_view` events on SPA route changes while excluding `/admin` routes.
+
+### Security
+- Updated the enforced `Content-Security-Policy` in `firebase.json` to allow `https://www.googletagmanager.com` in `script-src` and `https://*.google-analytics.com`, `https://*.analytics.google.com`, and `https://www.googletagmanager.com` in `connect-src`.
+
+
 ## [10.1.2] - 2026-12-19 23:10:38
 
 ### Changed
