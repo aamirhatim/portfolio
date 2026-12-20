@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.1.1] - 2026-12-19 23:06:24
+
+### Fixed
+- Portaled `CustomCursor` directly to `document.body` so `z-index: 10000` stays visible above portaled menus, dialogs, and drag overlays (resolving the disappearing cursor inside the Admin **Move to** category menu).
+- Added `[role="menuitemradio"]` to `CustomCursor`'s `CLICKABLE_SELECTOR` and `data-cursor-surface="paper"` to the portaled `CategoryMenuButton` menu and `CollectionManager` drag overlay to preserve high-contrast paper cursor polarity.
+
+
 ## [10.1.0] - 2026-12-19 22:56:47
 
 ### Added
