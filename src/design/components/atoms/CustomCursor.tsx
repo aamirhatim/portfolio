@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 
 const CLICKABLE_SELECTOR = [
   "a[href]",
@@ -7,6 +8,7 @@ const CLICKABLE_SELECTOR = [
   '[role="link"]',
   '[role="tab"]',
   '[role="menuitem"]',
+  '[role="menuitemradio"]',
   '[role="switch"]',
   "summary",
   "select",
@@ -179,7 +181,7 @@ export function CustomCursor({
     };
   }, [clickableSelector, surface]);
 
-  return (
+  const cursorNode = (
     <div
       ref={cursorRef}
       aria-hidden="true"
@@ -191,4 +193,7 @@ export function CustomCursor({
       <div className="ds-cursor-dot" />
     </div>
   );
+
+  // Portal to document.body so z-index: 10000 stays above portaled menus, dialogs, and drag overlays
+  return typeof document !== "undefined" ? createPortal(cursorNode, document.body) : null;
 }

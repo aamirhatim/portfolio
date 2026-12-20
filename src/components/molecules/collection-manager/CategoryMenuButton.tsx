@@ -171,6 +171,7 @@ export function CategoryMenuButton({
             ref={menuRef}
             id={menuId}
             role="menu"
+            data-cursor-surface="paper"
             aria-label={`Move ${itemLabel} to category`}
             onKeyDown={handleMenuKeyDown}
             style={{

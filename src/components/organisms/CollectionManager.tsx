@@ -709,6 +709,7 @@ export function CollectionManager({
           <div
             ref={dragOverlayRef}
             aria-hidden="true"
+            data-cursor-surface="paper"
             style={{
               position: "fixed",
               top: `${dragState.initialTop}px`,
