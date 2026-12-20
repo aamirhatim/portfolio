@@ -91,12 +91,17 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
   );
 
   const activeTab: ProjectTabId =
-    selectedTab ?? (selectedProject?.archived ? "archive" : "projects");
+    selectedTab ??
+    (selectedProject?.archived
+      ? "archive"
+      : selectedProject?.spotlight
+        ? "selected"
+        : "projects");
 
   const categorizedProjects = useMemo(
     () => ({
       selected: spotlightProjects,
-      projects: allProjects.filter((p) => !p.archived),
+      projects: allProjects.filter((p) => !p.archived && !p.spotlight),
       archive: allProjects.filter((p) => Boolean(p.archived)),
     }),
     [allProjects, spotlightProjects]
