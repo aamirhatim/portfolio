@@ -1,7 +1,8 @@
 import { KeyboardEvent, PointerEvent, useMemo } from "react";
-import { ChevronDown, ChevronRight, GripVertical, Pencil, Star, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, GripVertical, Pencil, Trash2 } from "lucide-react";
 import { FirestoreDocType } from "../../../data/datatypes";
 import { Badge, IconButton, Table } from "../../../design/components";
+import { CategoryMenuButton, CategoryOption } from "./CategoryMenuButton";
 
 export interface CollectionListItemProps {
   doc: FirestoreDocType;
@@ -18,11 +19,15 @@ export interface CollectionListItemProps {
   previewOrder?: number;
   /** True when the staged preview order differs from the persisted Firestore `order`. */
   isOrderChanged?: boolean;
-  isTogglingSpotlight?: boolean;
+  /** Category options for the inline Move-to dropdown menu. */
+  categoryOptions?: CategoryOption[];
+  /** Currently assigned category ID for this row. */
+  currentCategoryId?: string;
+  isMovingCategory?: boolean;
   onToggleExpand: () => void;
   onDragHandlePointerDown?: (docId: string, event: PointerEvent<HTMLButtonElement>) => void;
   onKeyboardMove?: (docId: string, direction: -1 | 1) => void;
-  onToggleSpotlight?: () => void;
+  onMoveCategory?: (categoryId: string) => void;
   onEdit: () => void;
   onDelete: () => void;
 }
@@ -57,17 +62,19 @@ export function CollectionListItem({
   isSavingOrder = false,
   previewOrder,
   isOrderChanged = false,
-  isTogglingSpotlight = false,
+  categoryOptions,
+  currentCategoryId,
+  isMovingCategory = false,
   onToggleExpand,
   onDragHandlePointerDown,
   onKeyboardMove,
-  onToggleSpotlight,
+  onMoveCategory,
   onEdit,
   onDelete,
 }: CollectionListItemProps) {
-  const isSpotlight = Boolean(doc.data.spotlight);
   const isArchived = Boolean(doc.data.archived);
   const isCurrent = Boolean(doc.data.isCurrent);
+  const hasCategoryMenu = Boolean(categoryOptions && currentCategoryId && onMoveCategory);
   const savedOrder =
     typeof doc.data.order === "number" && Number.isFinite(doc.data.order)
       ? doc.data.order
@@ -163,7 +170,7 @@ export function CollectionListItem({
               {summaryText}
             </span>
 
-            {isArchived && (
+            {isArchived && !hasCategoryMenu && (
               <Badge variant="outline" size="sm">
                 Archived
               </Badge>
@@ -177,23 +184,13 @@ export function CollectionListItem({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          {onToggleSpotlight && (
-            <IconButton
-              icon={<Star size={15} fill={isSpotlight ? "currentColor" : "none"} />}
-              label={
-                isSpotlight
-                  ? `Remove ${summaryText} from Selected Work`
-                  : `Feature ${summaryText} in Selected Work`
-              }
-              variant="ghost"
-              pressed={isSpotlight}
-              isLoading={isTogglingSpotlight}
-              className={
-                isSpotlight
-                  ? "text-(--ds-accent-text) hover:bg-(--ds-accent-soft)!"
-                  : "text-(--ds-ink-muted)"
-              }
-              onClick={onToggleSpotlight}
+          {hasCategoryMenu && categoryOptions && currentCategoryId && onMoveCategory && (
+            <CategoryMenuButton
+              itemLabel={summaryText}
+              options={categoryOptions}
+              currentCategoryId={currentCategoryId}
+              isLoading={isMovingCategory}
+              onSelect={onMoveCategory}
             />
           )}
           <IconButton

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
+  Archive,
   Award,
   BadgeInfo,
   BriefcaseBusiness,
@@ -9,12 +10,17 @@ import {
   FolderOpenDot,
   GraduationCap,
   PocketKnife,
+  Star,
 } from "lucide-react";
 import { FirestoreDocType } from "../../data/datatypes";
 import { ConfirmDialog, PaperSheet, TabItem, Tabs } from "../../design/components";
 import { compareProjectOrder } from "../../lib/portfolioQueries";
 import { ArticleManager } from "./ArticleManager";
-import { CollectionManager, FieldConfig } from "./CollectionManager";
+import {
+  CollectionCategoriesConfig,
+  CollectionManager,
+  FieldConfig,
+} from "./CollectionManager";
 
 export interface CollectionConfig {
   /** Firestore collection name. */
@@ -25,10 +31,10 @@ export interface CollectionConfig {
   disableAdd?: boolean;
   /** Enables client-side value search input. */
   enableSearch?: boolean;
-  /** Enables inline Move Up / Move Down ordering controls backed by numeric `order`. */
+  /** Enables inline drag-and-drop ordering controls backed by numeric `order`. */
   enableReorder?: boolean;
-  /** Enables an inline star toggle button for the `spotlight` flag. */
-  enableSpotlightToggle?: boolean;
+  /** Optional mutually exclusive category tabs and row move menu. */
+  categories?: CollectionCategoriesConfig;
   /** Optional comparator ordering documents to match public site order. */
   sortDocs?: (a: FirestoreDocType, b: FirestoreDocType) => number;
 }
@@ -61,6 +67,24 @@ const bySkillTypeAndName = (a: FirestoreDocType, b: FirestoreDocType) => {
   const typeCmp = String(a.data.type ?? "").localeCompare(String(b.data.type ?? ""));
   if (typeCmp !== 0) return typeCmp;
   return String(a.data.name ?? "").localeCompare(String(b.data.name ?? ""));
+};
+
+const PROJECT_CATEGORIES: CollectionCategoriesConfig = {
+  ariaLabel: "Filter projects by display section",
+  items: [
+    { id: "selected", label: "Selected Work", icon: <Star size={14} /> },
+    { id: "projects", label: "Projects", icon: <FolderOpenDot size={14} /> },
+    { id: "archive", label: "Archive", icon: <Archive size={14} /> },
+  ],
+  getCategory: (data) => {
+    if (data.archived) return "archive";
+    if (data.spotlight) return "selected";
+    return "projects";
+  },
+  getCategoryPatch: (categoryId) => ({
+    spotlight: categoryId === "selected",
+    archived: categoryId === "archive",
+  }),
 };
 
 const ADMIN_TABS: AdminTabConfig[] = [
@@ -188,7 +212,7 @@ const ADMIN_TABS: AdminTabConfig[] = [
       name: "projects",
       enableSearch: true,
       enableReorder: true,
-      enableSpotlightToggle: true,
+      categories: PROJECT_CATEGORIES,
       sortDocs: (a, b) => compareProjectOrder(a.data, b.data),
       fields: [
         { name: "title", label: "Title", type: "string" },
@@ -335,7 +359,7 @@ export function AdminDashboard() {
               disableAdd={activeTab.collection.disableAdd}
               enableSearch={activeTab.collection.enableSearch}
               enableReorder={activeTab.collection.enableReorder}
-              enableSpotlightToggle={activeTab.collection.enableSpotlightToggle}
+              categories={activeTab.collection.categories}
               sortDocs={activeTab.collection.sortDocs}
               onDirtyChange={handleDirtyChange}
             />
