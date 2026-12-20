@@ -6,6 +6,7 @@ import { getFirebaseApp } from "./lib/firebaseApp";
 import { RootLayout } from "./components/templates/RootLayout";
 import { HomeSplitLayout } from "./components/templates/HomeSplitLayout";
 import { AdminLayout } from "./components/templates/AdminLayout";
+import { AnalyticsTracker } from "./components/atoms/AnalyticsTracker";
 import { HomePage } from "./components/pages/HomePage";
 import { AboutPage } from "./components/pages/AboutPage";
 import { ExperiencePage } from "./components/pages/ExperiencePage";
@@ -24,6 +25,7 @@ export function App() {
   return (
     <FirebaseAppContext.Provider value={firebaseApp}>
       <BrowserRouter>
+        <AnalyticsTracker />
         <Routes>
           <Route element={<RootLayout />}>
             <Route element={<HomeSplitLayout />}>
