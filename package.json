@@ -1,7 +1,7 @@
 {
   "name": "portfolio",
   "private": true,
-  "version": "10.0.0",
+  "version": "10.1.0",
   "type": "module",
   "homepage": "https://aamirhusain.me",
   "scripts": {

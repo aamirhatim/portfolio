@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.1.0] - 2026-12-19 22:56:47
+
+### Added
+- Added optional `projects.order` support end-to-end (`ProjectType`, shared `compareProjectOrder` helper used by `/`, `/projects`, `/admin?tab=projects`, and `/admin?tab=articles`), gracefully placing projects without an `order` after ordered ones sorted by `publishDate` descending.
+- Added pointer-based drag-and-drop project reordering (`useDragReorder`) with a floating cursor overlay, dashed landing placeholder, `rAF` edge auto-scroll, `scroll`/`blur`/`Escape` handling, keyboard `ArrowUp`/`ArrowDown` reordering with live status announcements, and a staged **Discard** / **Save Order** inline toolbar flow persisted atomically via `batchUpdateDocuments`.
+- Grouped the Admin **Projects** tab into mutually exclusive **Selected Work**, **Projects**, and **Archive** tabs (no `"All"` tab) with an accessible portaled `CategoryMenuButton` dropdown menu replacing the spotlight chip/star toggle.
+- Extracted `CollectionToolbar`, `useCollectionBuckets`, and `useStatusNotice` (shared with `ArticleManager`) to modularize `CollectionManager.tsx` (`1,133` → `775` lines).
+
+### Changed
+- Rearranged the categorized Projects toolbar with category tabs on the left (no bottom divider rule), compact Add/Refresh/Expand/Collapse icon buttons to the right of the search bar, and inline **Discard** / **Save Order** buttons to the left of the search bar when reorders are staged.
+- Moved `#N` order badges immediately to the right of each row's drag handle (`tabular-nums`).
+- Removed the visible **Admin Portal** heading, subtitle, and collection/studio label from `AdminDashboard.tsx` (keeping a `.visually-hidden` `<h1>` for accessibility), removed unused `AdminTabConfig.description`, and trimmed the stale header skeleton in `AdminPage.tsx`.
+- Fixed React 19 state-updater purity in `ArticleEditor.tsx` (moving `pruneUnreferencedStaged` and `URL.revokeObjectURL` outside `setEntries`/`setStagedImages`), pruned deleted/moved IDs from staged bucket orders (preventing phantom unsaved reorders), added a `ConfirmDialog` guard on Refresh when order changes are unsaved, cross-guarded `isSavingOrder` against concurrent mutations, and aligned `selectSpotlightProjects` to exclude `archived` projects.
+- Improved `CategoryMenuButton` accessibility (`role="presentation"` on the menu header, closing on `Tab`).
+
+### Security
+- Added Firestore's 500-write atomic batch limit guard to `batchUpdateDocuments` and a `proj_img/` + `..` traversal check to `deleteArticleImage` in `src/lib/adminLib.ts`.
+
+
 ## [10.0.0] - 2026-12-19 17:47:50
 
 ### Added
