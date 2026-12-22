@@ -14,6 +14,8 @@ export interface DialogProps {
   eyebrow?: string;
   /** Hides the visible header bar and divider while keeping a visually hidden heading and close button. */
   hideHeader?: boolean;
+  /** Optional controls rendered immediately to the left of the close button when `hideHeader` is true. */
+  headerActions?: ReactNode;
   /** Optional surface grain intensity. Defaults to `"off"`. */
   grain?: GrainLevel;
   /** Prevents Escape, backdrop click, and close button dismissal (e.g. while saving). */
@@ -33,6 +35,7 @@ export function Dialog({
   title,
   eyebrow,
   hideHeader = false,
+  headerActions,
   grain = "off",
   disableDismiss = false,
   footer,
@@ -113,6 +116,7 @@ export function Dialog({
       label="Close dialog"
       disabled={disableDismiss}
       onClick={() => dialogRef.current?.close()}
+      className="[@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11"
     />
   );
 
@@ -136,7 +140,10 @@ export function Dialog({
           <h2 id={titleId} className="visually-hidden">
             {title}
           </h2>
-          <div className="flex justify-end px-3 pt-3 -mb-3 shrink-0">{closeButton}</div>
+          <div className="flex items-center justify-end gap-2 px-3 pt-3 -mb-3 shrink-0">
+            {headerActions}
+            {closeButton}
+          </div>
         </>
       ) : (
         <header className="px-5 py-4 border-b border-(--ds-border-subtle) flex items-start justify-between gap-4 shrink-0">

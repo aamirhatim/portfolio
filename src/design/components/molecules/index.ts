@@ -46,3 +46,10 @@ export type {
   EducationCredentialRowProps,
   EducationCredentialSkeletonProps,
 } from "./EducationCredentialRow";
+
+export { ThemeToggle } from "./ThemeToggle";
+export type {
+  ThemeMode,
+  ThemeToggleProps,
+  ThemeToggleSurface,
+} from "./ThemeToggle";

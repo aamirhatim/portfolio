@@ -1,6 +1,7 @@
 import { MouseEvent, useEffect, useState } from "react";
 import { Menu } from "lucide-react";
-import { ActionLink, Dialog, Divider } from "../../design/components";
+import { ActionLink, Dialog, Divider, ThemeToggle } from "../../design/components";
+import { useColorScheme } from "../../lib/hooks/useColorScheme";
 import { EXTERNAL_LINKS, INTERNAL_LINKS, isNavLinkActive } from "../../lib/siteNavigation";
 
 export interface MobileNavModalProps {
@@ -25,6 +26,7 @@ export function MobileNavModal({
 }: MobileNavModalProps) {
   const [open, setOpen] = useState(false);
   const [prevPath, setPrevPath] = useState(currentPath);
+  const [colorScheme, setColorScheme] = useColorScheme();
 
   // Close automatically on browser Back/Forward navigation without cascading effect renders
   if (prevPath !== currentPath) {
@@ -74,6 +76,13 @@ export function MobileNavModal({
         onClose={() => setOpen(false)}
         title="Navigation"
         hideHeader
+        headerActions={
+          <ThemeToggle
+            value={colorScheme}
+            onChange={setColorScheme}
+            surface="paper"
+          />
+        }
       >
         <nav aria-label="Mobile navigation" className="flex flex-col gap-5">
           <ul className="list-none m-0 p-0 flex flex-col divide-y divide-(--ds-border-subtle)">

@@ -1,5 +1,7 @@
 import { MouseEvent, useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
+import { ThemeToggle } from "../../design/components";
+import { useColorScheme } from "../../lib/hooks/useColorScheme";
 import {
   getHomeSplitTransition,
   navigateWithViewTransition,
@@ -34,6 +36,7 @@ export function HomeSplitLayout() {
   const closeTimerRef = useRef<number | undefined>(undefined);
 
   const [isClosingArticle, setIsClosingArticle] = useState(false);
+  const [colorScheme, setColorScheme] = useColorScheme();
 
   const clearPendingCloseTimer = () => {
     if (closeTimerRef.current !== undefined) {
@@ -140,6 +143,16 @@ export function HomeSplitLayout() {
         isProjectsArea={isProjectsArea}
         onNavigate={handleNavigate}
       />
+
+      {/* Subtle desktop top-right color-scheme toggle */}
+      <div className="hidden lg:inline-flex fixed top-5 right-6 xl:right-8 z-40">
+        <ThemeToggle
+          value={colorScheme}
+          onChange={setColorScheme}
+          surface="accent"
+          subtle
+        />
+      </div>
 
       {/* Persistent masthead & nav overlay kept mounted in a single slot across every route */}
       <div className="lg:absolute lg:inset-0 w-full lg:pointer-events-none z-30">
