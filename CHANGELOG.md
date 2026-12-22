@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.3.0] - 2026-12-22 01:51:15
+
+### Added
+- Added a persistent upper-right mobile/tablet (`< lg`) navigation trigger and editorial `MobileNavModal` (`src/components/molecules/MobileNavModal.tsx`) reusing `Dialog` (with new optional `hideHeader` prop) and backed by shared `src/lib/siteNavigation.ts` (`INTERNAL_LINKS`, `EXTERNAL_LINKS`, `isNavLinkActive`). Auto-closes on link click, browser Back/Forward navigation, and resizing to `lg+`.
+- Added opt-in `fullBleedMobile` prop on `PaperSheet` (applied to About, Experience, Project Article, and Article skeleton views) so cards span edge-to-edge below `lg` while keeping Storybook specimens and `/admin` previews framed.
+- Added `viewport-fit=cover` in `index.html` and `@layer components` safe-area inset helpers in `src/design/styles/base.css` covering the layout shell, fixed mobile menu trigger, `BrandWordmark`, `PaperSheet`, `ProjectsPage` rail, `AdminLayout`, `ErrorBoundary`, `RootLayout` skip link, and `Dialog`.
+
+### Changed
+- Enlarged the mobile `SiteMasthead` display heading (`clamp(3.35rem, 2.2rem + 6.5vw, 6.25rem)`), hid the inline `<nav>` below `lg`, kept the `/about` portrait at resting scale behind the AH mark on mobile (preserving the `lg+` zoom-forward effect), and increased spacing above project lists on `/` and `/projects` (`mb-24 sm:mb-28 lg:mb-0`).
+- Removed the fixed-height inner scroll box from the `ProjectsPage` list rail below `lg` so the list scrolls naturally with the page, and scoped horizontal-slide View Transitions and delayed article entry (`ds-sheet-enter-delayed`) to `lg+`.
+- Wrapped `.ds-project-highlight:hover` inside `@media (hover: hover)`, displayed project subtitles at rest under `@media (hover: none)`, and enlarged coarse-pointer touch targets (`min-h-11` on `ActionLink` and `CareerTimelineItem` `"Show details"` button).
+- Removed the `"Current"` status badge from `CareerTimelineItem` while retaining the `— Present` label and highlighted active timeline node.
+- Extracted optional `sizeClassName` on `ActionLink` (eliminating Tailwind rule-order collisions with `min-h-11`/`text-sm` in `MobileNavModal`), deduplicated `closeButton` in `Dialog`, and switched `Dialog`'s scrollable body to `flex-1 min-h-0 overflow-y-auto` for landscape safe-area fit.
+
+### Fixed
+- Fixed overlapping small and large `BrandWordmark` instances on mobile `/projects/:projectId` by extracting `displayClassName` and collapsing both instances in `HomeSplitLayout` into one responsive component.
+- Removed `m-0` from `BrandWordmark` (preventing Tailwind utility override of `.ds-safe-wordmark` left safe-area margin) and added `whitespace-nowrap` with `1.625rem` mobile text sizing so the wordmark stays on a single line at `320px`.
+- Removed `-mb-px` from `Tabs` buttons (replacing the bottom hairline with an inset shadow and adding `showBorder={false}` on `/projects`), eliminating the `1px` vertical scrollbar on the project category tab bar.
+
+
 ## [10.2.0] - 2026-12-19 23:21:38
 
 ### Added
