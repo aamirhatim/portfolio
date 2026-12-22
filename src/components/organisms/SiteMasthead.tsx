@@ -98,11 +98,11 @@ export function SiteMasthead({
               >
                 <LogoCircleMark
                   sizeClassName="h-[0.66em] w-[0.66em]"
-                  className={isAbout ? "z-0" : "z-10"}
+                  className={isAbout ? "z-10 lg:z-0" : "z-10"}
                 />
                 <span
                   className={`relative -ml-[0.14em] translate-y-[0.14em] inline-block h-[0.78em] w-[0.78em] shrink-0 rounded-full overflow-hidden bg-(--ds-raw-bg-canvas-dark)/20 origin-center motion-safe:transition-[scale] motion-safe:duration-500 motion-safe:ease-[var(--ds-ease-out)] ${
-                    isAbout ? "z-10 scale-[1.7] lg:scale-[2.4]" : "z-0 scale-[1.2]"
+                    isAbout ? "z-0 lg:z-10 scale-[1.2] lg:scale-[2.4]" : "z-0 scale-[1.2]"
                   }`}
                 >
                   <img

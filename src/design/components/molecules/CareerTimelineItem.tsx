@@ -57,12 +57,6 @@ export function CareerTimelineItem({
           <span className="ds-font-mono ds-tabular text-[11px] uppercase tracking-[0.12em] text-(--ds-ink-muted)">
             {periodText}
           </span>
-
-          {job.isCurrent && (
-            <Badge variant="accent" size="sm" dot>
-              Current
-            </Badge>
-          )}
         </div>
 
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
