@@ -33,6 +33,7 @@ export function HomeSplitLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const stageRef = useRef<HTMLDivElement>(null);
+  const themeToggleRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<number | undefined>(undefined);
 
   const [isClosingArticle, setIsClosingArticle] = useState(false);
@@ -66,6 +67,36 @@ export function HomeSplitLayout() {
       stageRef.current?.scrollTo({ top: 0, behavior: "instant" });
     }
   }, [isSheetRoute, normalizedPath]);
+
+  // Keep desktop ThemeToggle clickable above transparent top padding when resting,
+  // and drop it to z-0 as soon as an overlapping panel scrolls so content passes in front.
+  useEffect(() => {
+    const toggleEl = themeToggleRef.current;
+    if (toggleEl) {
+      toggleEl.style.zIndex = "";
+    }
+
+    const handleScroll = (event: Event) => {
+      const toggle = themeToggleRef.current;
+      const target = event.target;
+      if (!toggle || !(target instanceof HTMLElement)) return;
+
+      const toggleRect = toggle.getBoundingClientRect();
+      if (toggleRect.width === 0 || toggleRect.height === 0) return;
+
+      const targetRect = target.getBoundingClientRect();
+      const overlapsHorizontally =
+        targetRect.left < toggleRect.right && targetRect.right > toggleRect.left;
+      if (!overlapsHorizontally) return;
+
+      toggle.style.zIndex = target.scrollTop > 0 ? "0" : "";
+    };
+
+    window.addEventListener("scroll", handleScroll, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll, { capture: true });
+    };
+  }, [normalizedPath]);
 
   const focusStageAfterTransition = (targetPath: string) => {
     if (targetPath === "/about" || targetPath === "/experience") {
@@ -144,8 +175,11 @@ export function HomeSplitLayout() {
         onNavigate={handleNavigate}
       />
 
-      {/* Subtle desktop top-right color-scheme toggle */}
-      <div className="hidden lg:inline-flex fixed top-5 right-6 xl:right-8 z-40">
+      {/* Subtle desktop top-right color-scheme toggle: clickable at rest, drops behind content on scroll */}
+      <div
+        ref={themeToggleRef}
+        className="hidden lg:inline-flex lg:absolute lg:top-5 lg:right-2 z-30"
+      >
         <ThemeToggle
           value={colorScheme}
           onChange={setColorScheme}
@@ -202,7 +236,7 @@ export function HomeSplitLayout() {
 
       {/* Right-hand route stage */}
       {isSheetRoute ? (
-        <div className="flex-1 w-full grid grid-cols-1 lg:grid-cols-12 lg:gap-10 xl:gap-14 lg:h-full">
+        <div className="relative z-10 flex-1 w-full grid grid-cols-1 lg:grid-cols-12 lg:gap-10 xl:gap-14 lg:h-full">
           <div
             ref={stageRef}
             tabIndex={-1}
