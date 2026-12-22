@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.3.1] - 2026-12-22 17:32:50
+
+### Changed
+- Lowered `MAX_SPOTLIGHT_PROJECTS` from `6` to `5` (`src/lib/portfolioQueries.ts`) so **Selected Work** on `/` and `/projects` displays only the first `5` retrieved spotlight projects when more than `5` are marked.
+- Updated the home page loading skeleton count (`src/components/pages/ProjectsPage.tsx`) from `4` to `MAX_SPOTLIGHT_PROJECTS` (`5`).
+- Added generic `maxItems` category cap enforcement in the Admin Portal (`useCollectionBuckets`, `CategoryMenuButton`, `CollectionManager`, `AdminDashboard`) capping **Selected Work** at `5`: disables the **Move to → Selected Work** option (`Full (5/5)`) with arrow-key skipping, guards Move/Create/Edit saves (while allowing in-place edits of existing selected items), defaults **Add New** to the first non-full category when **Selected Work** is full, and notes `(max 5)` on the `Spotlight` field hint.
+
+
 ## [10.3.0] - 2026-12-22 01:51:15
 
 ### Added
