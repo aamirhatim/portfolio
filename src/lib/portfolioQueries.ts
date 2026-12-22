@@ -5,7 +5,7 @@ import { getDocumentsFromCollection } from "./firestoreLib";
 import { prefetchQuery } from "./hooks/useCachedQuery";
 
 /** Maximum number of spotlight projects displayed on the Home rail. */
-export const MAX_SPOTLIGHT_PROJECTS = 6;
+export const MAX_SPOTLIGHT_PROJECTS = 5;
 
 /** Shared cache keys for public Firestore queries. */
 export const QUERY_KEYS = {

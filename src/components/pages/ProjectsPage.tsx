@@ -223,7 +223,7 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
               <ProjectHighlightList
                 surface="accent"
                 isLoading={isLoading}
-                skeletonCount={highlightsOnly ? 4 : 6}
+                skeletonCount={highlightsOnly ? MAX_SPOTLIGHT_PROJECTS : 6}
                 items={projectItems}
                 activeId={projectId}
                 ariaLabel={highlightsOnly ? "Selected Work" : currentTabLabel}

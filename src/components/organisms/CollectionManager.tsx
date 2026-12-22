@@ -164,6 +164,7 @@ export function CollectionManager({
     activeBucketKey,
     activeCategoryLabel,
     activeDocuments,
+    baselineBuckets,
     baselineIndexById,
     canonicalOrderedDocuments,
     hasPendingOrder,
@@ -172,6 +173,45 @@ export function CollectionManager({
     pruneDocFromPendingOrders,
     resetPendingOrders,
   } = useCollectionBuckets(sortedDocuments, categories);
+
+  const getCategoryLimit = useCallback(
+    (categoryId: string): number | undefined => categories?.maxItems?.[categoryId],
+    [categories]
+  );
+
+  const isCategoryFull = useCallback(
+    (categoryId: string, excludeDocId?: string): boolean => {
+      const limit = getCategoryLimit(categoryId);
+      if (limit === undefined) return false;
+      const bucket = baselineBuckets[categoryId] ?? [];
+      const count = excludeDocId
+        ? bucket.filter((doc) => doc.id !== excludeDocId).length
+        : bucket.length;
+      return count >= limit;
+    },
+    [baselineBuckets, getCategoryLimit]
+  );
+
+  const getCategoryLimitMessage = useCallback(
+    (categoryId: string): string => {
+      const limit = getCategoryLimit(categoryId);
+      const label =
+        categories?.items.find((item) => item.id === categoryId)?.label ?? categoryId;
+      return `${label} can contain at most ${limit} items. Move another item out first.`;
+    },
+    [categories, getCategoryLimit]
+  );
+
+  const menuCategoryOptions = useMemo<CategoryOption[] | undefined>(() => {
+    if (!categories) return undefined;
+    return categories.items.map((item) => {
+      const limit = categories.maxItems?.[item.id];
+      const count = (baselineBuckets[item.id] ?? []).length;
+      return limit !== undefined && count >= limit
+        ? { ...item, disabledReason: `Full (${count}/${limit})` }
+        : item;
+    });
+  }, [baselineBuckets, categories]);
 
   useEffect(() => {
     onDirtyChange?.((isEditing && isDirty) || hasPendingOrder);
@@ -276,7 +316,10 @@ export function CollectionManager({
       defaultData = setFieldValue(defaultData, field.name, defaultVal);
     }
     if (categories) {
-      const categoryPatch = categories.getCategoryPatch(activeBucketKey);
+      const defaultCategoryId = isCategoryFull(activeBucketKey)
+        ? (categories.items.find((item) => !isCategoryFull(item.id))?.id ?? activeBucketKey)
+        : activeBucketKey;
+      const categoryPatch = categories.getCategoryPatch(defaultCategoryId);
       for (const [key, val] of Object.entries(categoryPatch)) {
         defaultData = setFieldValue(defaultData, key, val);
       }
@@ -349,6 +392,14 @@ export function CollectionManager({
 
       if (currentDocId) {
         const originalData = documents.find((doc) => doc.id === currentDocId)?.data ?? {};
+        if (categories) {
+          const originalCategory = categories.getCategory(originalData);
+          const nextCategory = categories.getCategory(cleanData);
+          if (originalCategory !== nextCategory && isCategoryFull(nextCategory, currentDocId)) {
+            setSaveError(getCategoryLimitMessage(nextCategory));
+            return;
+          }
+        }
         const updatePayload: Record<string, unknown> = { ...cleanData };
         for (const [key, val] of Object.entries(formData)) {
           if (val === undefined && Object.hasOwn(originalData, key)) {
@@ -368,6 +419,13 @@ export function CollectionManager({
         );
         showNotice("Document updated.");
       } else {
+        if (categories) {
+          const nextCategory = categories.getCategory(cleanData);
+          if (isCategoryFull(nextCategory)) {
+            setSaveError(getCategoryLimitMessage(nextCategory));
+            return;
+          }
+        }
         const createdId = await createDocument(firebaseApp, collectionName, cleanData);
         invalidateCacheForCollection(collectionName, createdId);
         setDocuments((prev) => [{ id: createdId, data: cleanData }, ...prev]);
@@ -407,6 +465,16 @@ export function CollectionManager({
     if (!categories || isCollectionBusy) return;
     const currentCategoryId = categories.getCategory(doc.data);
     if (currentCategoryId === targetCategoryId) return;
+
+    if (isCategoryFull(targetCategoryId, doc.id)) {
+      const targetLabel =
+        categories.items.find((item) => item.id === targetCategoryId)?.label ?? targetCategoryId;
+      setActionError({
+        title: `${targetLabel} limit reached`,
+        message: getCategoryLimitMessage(targetCategoryId),
+      });
+      return;
+    }
 
     const patch = categories.getCategoryPatch(targetCategoryId);
     const label = getSummaryText(doc);
@@ -673,7 +741,7 @@ export function CollectionManager({
               isSavingOrder={isSavingOrder}
               previewOrder={stagedOrder}
               isOrderChanged={isOrderChanged}
-              categoryOptions={categories?.items}
+              categoryOptions={menuCategoryOptions}
               currentCategoryId={currentCatId}
               isMovingCategory={movingCategoryId === doc.id}
               onToggleExpand={() =>

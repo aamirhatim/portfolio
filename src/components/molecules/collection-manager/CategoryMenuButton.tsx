@@ -10,6 +10,8 @@ export interface CategoryOption {
   label: string;
   /** Optional leading icon rendered inside the menu option. */
   icon?: ReactNode;
+  /** Disables selecting this option when provided (displayed as a short hint). */
+  disabledReason?: string;
 }
 
 export interface CategoryMenuButtonProps {
@@ -72,7 +74,7 @@ export function CategoryMenuButton({
 
     const focusIdx = Math.max(
       0,
-      options.findIndex((opt) => opt.id === currentCategoryId)
+      options.findIndex((opt) => opt.id === currentCategoryId && !opt.disabledReason)
     );
     const frameId = window.requestAnimationFrame(() => {
       itemRefs.current[focusIdx]?.focus({ preventScroll: true });
@@ -116,31 +118,39 @@ export function CategoryMenuButton({
   }, [currentCategoryId, open, options]);
 
   const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const enabledIndexes = options
+      .map((opt, idx) => (!opt.disabledReason || opt.id === currentCategoryId ? idx : -1))
+      .filter((idx) => idx >= 0);
+    if (enabledIndexes.length === 0) return;
+
     const activeIndex = itemRefs.current.findIndex((el) => el === document.activeElement);
+    const currentPos = enabledIndexes.indexOf(activeIndex);
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      const next = (activeIndex + 1) % options.length;
-      itemRefs.current[next]?.focus();
+      const nextIdx = enabledIndexes[(currentPos + 1) % enabledIndexes.length];
+      itemRefs.current[nextIdx]?.focus();
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      const prev = (activeIndex - 1 + options.length) % options.length;
-      itemRefs.current[prev]?.focus();
+      const prevIdx =
+        enabledIndexes[(currentPos - 1 + enabledIndexes.length) % enabledIndexes.length];
+      itemRefs.current[prevIdx]?.focus();
     } else if (event.key === "Home") {
       event.preventDefault();
-      itemRefs.current[0]?.focus();
+      itemRefs.current[enabledIndexes[0]]?.focus();
     } else if (event.key === "End") {
       event.preventDefault();
-      itemRefs.current[options.length - 1]?.focus();
+      itemRefs.current[enabledIndexes[enabledIndexes.length - 1]]?.focus();
     } else if (event.key === "Tab") {
       setOpen(false);
     }
   };
 
-  const handleChoose = (categoryId: string) => {
+  const handleChoose = (opt: CategoryOption) => {
+    if (opt.disabledReason && opt.id !== currentCategoryId) return;
     setOpen(false);
     triggerRef.current?.focus({ preventScroll: true });
-    if (categoryId !== currentCategoryId) {
-      onSelect(categoryId);
+    if (opt.id !== currentCategoryId) {
+      onSelect(opt.id);
     }
   };
 
@@ -192,6 +202,7 @@ export function CategoryMenuButton({
             </div>
             {options.map((opt, idx) => {
               const isCurrent = opt.id === currentCategoryId;
+              const isDisabled = Boolean(opt.disabledReason) && !isCurrent;
               return (
                 <button
                   key={opt.id}
@@ -201,11 +212,16 @@ export function CategoryMenuButton({
                   type="button"
                   role="menuitemradio"
                   aria-checked={isCurrent}
-                  onClick={() => handleChoose(opt.id)}
-                  className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left ds-font-sans text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-(--ds-bg-subtle) ${
-                    isCurrent
-                      ? "text-(--ds-accent-text) font-medium bg-(--ds-accent-soft)/45"
-                      : "text-(--ds-ink-primary) hover:bg-(--ds-bg-subtle)"
+                  aria-disabled={isDisabled || undefined}
+                  disabled={isDisabled}
+                  title={isDisabled ? opt.disabledReason : undefined}
+                  onClick={() => handleChoose(opt)}
+                  className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left ds-font-sans text-sm transition-colors focus-visible:outline-none focus-visible:bg-(--ds-bg-subtle) ${
+                    isDisabled
+                      ? "text-(--ds-ink-muted) opacity-60 cursor-not-allowed"
+                      : isCurrent
+                        ? "text-(--ds-accent-text) font-medium bg-(--ds-accent-soft)/45 cursor-pointer"
+                        : "text-(--ds-ink-primary) hover:bg-(--ds-bg-subtle) cursor-pointer"
                   }`}
                 >
                   <span className="flex items-center gap-2 min-w-0">
@@ -216,9 +232,11 @@ export function CategoryMenuButton({
                     )}
                     <span className="truncate">{opt.label}</span>
                   </span>
-                  {isCurrent && (
+                  {isCurrent ? (
                     <Check size={14} className="shrink-0" aria-hidden="true" />
-                  )}
+                  ) : isDisabled ? (
+                    <span className="ds-font-mono text-[10px] shrink-0">{opt.disabledReason}</span>
+                  ) : null}
                 </button>
               );
             })}

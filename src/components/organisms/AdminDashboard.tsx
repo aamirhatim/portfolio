@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { FirestoreDocType } from "../../data/datatypes";
 import { ConfirmDialog, PaperSheet, TabItem, Tabs } from "../../design/components";
-import { compareProjectOrder } from "../../lib/portfolioQueries";
+import { compareProjectOrder, MAX_SPOTLIGHT_PROJECTS } from "../../lib/portfolioQueries";
 import { ArticleManager } from "./ArticleManager";
 import {
   CollectionCategoriesConfig,
@@ -83,6 +83,9 @@ const PROJECT_CATEGORIES: CollectionCategoriesConfig = {
     spotlight: categoryId === "selected",
     archived: categoryId === "archive",
   }),
+  maxItems: {
+    selected: MAX_SPOTLIGHT_PROJECTS,
+  },
 };
 
 const ADMIN_TABS: AdminTabConfig[] = [
@@ -224,7 +227,7 @@ const ADMIN_TABS: AdminTabConfig[] = [
           label: "Spotlight",
           type: "boolean",
           required: false,
-          hint: "Features this project in Selected Work on / and /projects",
+          hint: `Features this project in Selected Work on / and /projects (max ${MAX_SPOTLIGHT_PROJECTS})`,
         },
         {
           name: "archived",

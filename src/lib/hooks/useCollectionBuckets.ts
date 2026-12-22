@@ -11,6 +11,8 @@ export interface CollectionCategoriesConfig {
   getCategory: (data: Record<string, unknown>) => string;
   /** Returns Firestore fields to update when moving a document to `categoryId`. */
   getCategoryPatch: (categoryId: string) => Record<string, unknown>;
+  /** Optional per-category item caps preventing new additions or moves once reached. */
+  maxItems?: Partial<Record<string, number>>;
 }
 
 const ALL_BUCKET_KEY = "__all__";
@@ -176,6 +178,7 @@ export function useCollectionBuckets(
     activeBucketKey,
     activeCategoryLabel,
     activeDocuments,
+    baselineBuckets,
     baselineIndexById,
     canonicalOrderedDocuments,
     hasPendingOrder,
