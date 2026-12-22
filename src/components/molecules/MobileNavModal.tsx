@@ -1,7 +1,7 @@
 import { MouseEvent, useEffect, useState } from "react";
 import { Menu } from "lucide-react";
 import { ActionLink, Dialog, Divider } from "../../design/components";
-import { EXTERNAL_LINKS, INTERNAL_LINKS } from "../../lib/siteNavigation";
+import { EXTERNAL_LINKS, INTERNAL_LINKS, isNavLinkActive } from "../../lib/siteNavigation";
 
 export interface MobileNavModalProps {
   currentPath: string;
@@ -24,6 +24,15 @@ export function MobileNavModal({
   onNavigate,
 }: MobileNavModalProps) {
   const [open, setOpen] = useState(false);
+  const [prevPath, setPrevPath] = useState(currentPath);
+
+  // Close automatically on browser Back/Forward navigation without cascading effect renders
+  if (prevPath !== currentPath) {
+    setPrevPath(currentPath);
+    if (open) {
+      setOpen(false);
+    }
+  }
 
   // Close automatically if the viewport crosses into the desktop split-screen breakpoint
   useEffect(() => {
@@ -69,10 +78,7 @@ export function MobileNavModal({
         <nav aria-label="Mobile navigation" className="flex flex-col gap-5">
           <ul className="list-none m-0 p-0 flex flex-col divide-y divide-(--ds-border-subtle)">
             {MOBILE_INTERNAL_LINKS.map((link) => {
-              const isActive =
-                link.href === "/projects"
-                  ? isProjectsArea
-                  : currentPath === link.href;
+              const isActive = isNavLinkActive(link.href, currentPath, isProjectsArea);
               return (
                 <li key={link.href}>
                   <ActionLink
@@ -81,7 +87,8 @@ export function MobileNavModal({
                     href={link.href}
                     active={isActive}
                     onClick={(event) => handleInternalClick(event, link.href)}
-                    className="w-full justify-between min-h-12 py-2.5 ds-font-serif text-xl font-medium tracking-tight"
+                    sizeClassName="min-h-12 ds-font-serif text-xl font-medium tracking-tight"
+                    className="w-full justify-between py-2.5"
                   >
                     {link.label}
                   </ActionLink>
@@ -101,7 +108,7 @@ export function MobileNavModal({
                   href={link.href}
                   external
                   onClick={() => setOpen(false)}
-                  className="min-h-11 ds-font-mono text-xs uppercase tracking-[0.1em]"
+                  sizeClassName="min-h-11 ds-font-mono text-xs font-medium uppercase tracking-[0.1em]"
                 >
                   {link.label}
                 </ActionLink>

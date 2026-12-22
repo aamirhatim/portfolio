@@ -917,12 +917,12 @@ html[data-vt-to="projects"]::view-transition-new(all-project-9) { animation: ds-
     }
   }
 
-  .ds-safe-sheet-default {
-    padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
-    padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
-    padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  .ds-safe-skip-link:focus {
+    top: max(0.75rem, env(safe-area-inset-top, 0px));
+    left: max(0.75rem, env(safe-area-inset-left, 0px));
   }
 
+  .ds-safe-sheet-default,
   .ds-safe-sheet-editorial {
     padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
     padding-right: max(1.5rem, env(safe-area-inset-right, 0px));

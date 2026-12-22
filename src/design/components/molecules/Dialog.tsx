@@ -107,6 +107,15 @@ export function Dialog({
     onClose();
   };
 
+  const closeButton = (
+    <IconButton
+      icon={<X size={18} />}
+      label="Close dialog"
+      disabled={disableDismiss}
+      onClick={() => dialogRef.current?.close()}
+    />
+  );
+
   return (
     <dialog
       ref={dialogRef}
@@ -127,17 +136,10 @@ export function Dialog({
           <h2 id={titleId} className="visually-hidden">
             {title}
           </h2>
-          <div className="flex justify-end px-3 pt-3 -mb-3">
-            <IconButton
-              icon={<X size={18} />}
-              label="Close dialog"
-              disabled={disableDismiss}
-              onClick={() => dialogRef.current?.close()}
-            />
-          </div>
+          <div className="flex justify-end px-3 pt-3 -mb-3 shrink-0">{closeButton}</div>
         </>
       ) : (
-        <header className="px-5 py-4 border-b border-(--ds-border-subtle) flex items-start justify-between gap-4">
+        <header className="px-5 py-4 border-b border-(--ds-border-subtle) flex items-start justify-between gap-4 shrink-0">
           <div className="flex flex-col gap-0.5">
             {eyebrow && (
               <span className="ds-font-mono text-[11px] uppercase tracking-[0.12em] text-(--ds-accent-text)">
@@ -151,21 +153,16 @@ export function Dialog({
               {title}
             </h2>
           </div>
-          <IconButton
-            icon={<X size={18} />}
-            label="Close dialog"
-            disabled={disableDismiss}
-            onClick={() => dialogRef.current?.close()}
-          />
+          {closeButton}
         </header>
       )}
 
-      <div className="p-5 text-sm text-(--ds-ink-secondary) leading-relaxed overflow-y-auto max-h-[65dvh]">
+      <div className="flex-1 min-h-0 p-5 text-sm text-(--ds-ink-secondary) leading-relaxed overflow-y-auto">
         {children}
       </div>
 
       {footer && (
-        <footer className="px-5 py-3.5 border-t border-(--ds-border-subtle) bg-(--ds-bg-subtle)/50 flex items-center justify-end gap-2.5">
+        <footer className="shrink-0 px-5 py-3.5 border-t border-(--ds-border-subtle) bg-(--ds-bg-subtle)/50 flex items-center justify-end gap-2.5">
           {footer}
         </footer>
       )}

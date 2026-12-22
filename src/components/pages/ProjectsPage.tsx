@@ -194,7 +194,7 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
             {highlightsOnly ? (
               <div
                 style={{ viewTransitionName: "home-project-header" }}
-                className="mb-3 flex items-center pb-px"
+                className="mb-3 flex items-center"
               >
                 <span className="py-2 border-b-2 border-transparent ds-font-mono text-[11px] uppercase tracking-[0.14em] text-(--ds-on-accent-muted) font-medium">
                   Selected Work

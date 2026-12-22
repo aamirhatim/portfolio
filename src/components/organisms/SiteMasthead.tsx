@@ -3,7 +3,7 @@ import { useFirebaseAppContext } from "../../context/firebaseAppContext";
 import { ActionLink } from "../../design/components";
 import { loadImgIntoCache } from "../../lib/firestoreLib";
 import { prefetchRouteData } from "../../lib/portfolioQueries";
-import { EXTERNAL_LINKS, INTERNAL_LINKS } from "../../lib/siteNavigation";
+import { EXTERNAL_LINKS, INTERNAL_LINKS, isNavLinkActive } from "../../lib/siteNavigation";
 import { LogoCircleMark } from "../atoms/LogoCircleMark";
 
 export interface SiteMastheadProps {
@@ -18,7 +18,7 @@ export interface SiteMastheadProps {
 
 /**
  * Primary left-column masthead featuring the overlapping AH cutout logo, portrait,
- * and internal/external navigation links.
+ * and desktop-only (`lg+`) internal/external navigation links (mobile uses `MobileNavModal`).
  */
 export function SiteMasthead({
   currentPath,
@@ -133,10 +133,7 @@ export function SiteMasthead({
       >
         <ul className="list-none m-0 p-0 flex flex-col items-start gap-1.5">
           {INTERNAL_LINKS.map((link) => {
-            const isActive =
-              link.href === "/projects"
-                ? isProjectsArea
-                : currentPath === link.href;
+            const isActive = isNavLinkActive(link.href, currentPath, isProjectsArea);
             return (
               <li key={link.href}>
                 <ActionLink

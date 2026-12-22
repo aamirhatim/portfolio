@@ -35,7 +35,7 @@ export function RootLayout() {
 
       <a
         href="#main-content"
-        className="visually-hidden focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-[var(--ds-radius-sm)] focus:bg-(--ds-raw-bg-canvas-dark) focus:text-(--ds-on-accent-ink) text-sm font-medium"
+        className="visually-hidden focus:fixed ds-safe-skip-link focus:z-50 focus:px-3 focus:py-2 focus:rounded-[var(--ds-radius-sm)] focus:bg-(--ds-raw-bg-canvas-dark) focus:text-(--ds-on-accent-ink) text-sm font-medium"
       >
         Skip to content
       </a>
