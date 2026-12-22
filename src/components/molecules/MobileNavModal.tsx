@@ -66,9 +66,9 @@ export function MobileNavModal({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="fixed ds-safe-nav-trigger z-40 inline-flex items-center justify-center h-11 w-11 rounded-[var(--ds-radius-sm)] border border-(--ds-border-strong) bg-(--ds-bg-surface)/92 backdrop-blur-sm text-(--ds-ink-primary) shadow-[var(--ds-shadow-paper)] cursor-pointer transition-colors duration-150 hover:bg-(--ds-bg-hover) active:scale-95 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-accent-solid)"
+        className="fixed ds-safe-nav-trigger z-40 inline-flex items-center justify-center h-11 w-11 rounded-[var(--ds-radius-sm)] border border-(--ds-border-subtle)/60 bg-(--ds-bg-surface)/55 backdrop-blur-md text-(--ds-ink-primary)/80 opacity-80 hover:opacity-100 hover:bg-(--ds-bg-surface)/85 focus-visible:opacity-100 cursor-pointer transition-[opacity,background-color] duration-150 active:scale-95 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-accent-solid)"
       >
-        <Menu size={20} aria-hidden="true" />
+        <Menu size={19} strokeWidth={1.75} aria-hidden="true" />
       </button>
 
       <Dialog
