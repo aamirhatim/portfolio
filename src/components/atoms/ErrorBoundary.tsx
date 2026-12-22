@@ -32,7 +32,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="py-12 w-full flex justify-center">
+        <div className="py-12 px-4 sm:px-8 lg:px-0 w-full flex justify-center">
           <PaperSheet as="section" padding="editorial" className="max-w-lg w-full">
             <div className="flex flex-col gap-5">
               <Callout

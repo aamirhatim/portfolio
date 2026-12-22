@@ -122,7 +122,8 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
       return undefined;
     }
 
-    const focusDelay = staggerEnter ? 430 : 40;
+    const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
+    const focusDelay = isDesktop && staggerEnter ? 430 : 40;
     const focusTimer = window.setTimeout(() => {
       articleHeadingRef.current?.focus({ preventScroll: true });
     }, focusDelay);
@@ -183,19 +184,19 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
         <div
           ref={listRailRef}
           data-testid="projects-list-rail"
-          className={`pointer-events-auto h-[calc(100dvh-24rem)] min-h-[16rem] overflow-y-auto overscroll-contain pr-2 ds-scroll-accent lg:transition-[translate,width,margin-top,height] lg:duration-[450ms] lg:ease-[var(--ds-ease-out)] motion-reduce:transition-none ${
+          className={`pointer-events-auto ds-safe-x lg:overflow-y-auto lg:overscroll-contain lg:pr-2 ds-scroll-accent lg:transition-[translate,width,margin-top,height] lg:duration-[450ms] lg:ease-[var(--ds-ease-out)] motion-reduce:transition-none ${
             isArticleOpen
               ? "lg:mt-24 lg:h-[calc(100dvh-6rem)] lg:w-[35%] lg:translate-x-0"
               : "lg:mt-0 lg:h-dvh lg:w-[calc(50%-1.5rem)] xl:w-[calc(50%-2rem)] lg:translate-x-[calc(100%+3rem)] xl:translate-x-[calc(100%+4rem)]"
           }`}
         >
-          <div className={isArticleOpen ? "lg:pt-[12vh] pb-8" : "lg:pt-[24vh] pb-8"}>
+          <div className={isArticleOpen ? "lg:pt-[12vh] ds-safe-bottom" : "lg:pt-[24vh] ds-safe-bottom"}>
             {highlightsOnly ? (
               <div
                 style={{ viewTransitionName: "home-project-header" }}
                 className="mb-3 flex items-center pb-px"
               >
-                <span className="py-2 border-b-2 border-transparent -mb-px ds-font-mono text-[11px] uppercase tracking-[0.14em] text-(--ds-on-accent-muted) font-medium">
+                <span className="py-2 border-b-2 border-transparent ds-font-mono text-[11px] uppercase tracking-[0.14em] text-(--ds-on-accent-muted) font-medium">
                   Selected Work
                 </span>
               </div>
@@ -208,8 +209,9 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
                 surface="accent"
                 selectionMode="automatic"
                 idPrefix={baseId}
+                showBorder={false}
                 style={isArticleOpen ? undefined : { viewTransitionName: "projects-tabs" }}
-                className="mb-3 border-b-0"
+                className="mb-3"
               />
             )}
 
@@ -250,7 +252,7 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
           }`}
         >
           <div className="w-full flex-1 flex flex-col lg:flex-none lg:min-h-full pt-2 pb-0 lg:pt-[calc(1.5rem+4vh)] lg:pb-0">
-            <Suspense fallback={<ArticleSheetSkeleton showHeader showFooter />}>
+            <Suspense fallback={<ArticleSheetSkeleton showHeader showFooter fullBleedMobile />}>
               <ProjectArticlePanel
                 projectId={projectId}
                 initialProject={selectedProject}

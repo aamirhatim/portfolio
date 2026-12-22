@@ -77,8 +77,9 @@ export function navigateWithViewTransition(
   const prefersReducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   ).matches;
+  const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
 
-  if (!startViewTransition || prefersReducedMotion) {
+  if (!startViewTransition || prefersReducedMotion || !isDesktop) {
     navigate(to);
     // Defer focus callback until after React commits the new route
     window.requestAnimationFrame(() => {

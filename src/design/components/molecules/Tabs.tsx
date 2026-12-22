@@ -28,6 +28,8 @@ export interface TabsProps<T extends string = string> {
   idPrefix?: string;
   /** Optional panel ID suffix for `aria-controls` (defaults to `${idPrefix}-panel-${id}` when `idPrefix` is set). */
   controlsPanelId?: (id: T) => string;
+  /** Shows the bottom hairline rule beneath the tablist. Defaults to `true`. */
+  showBorder?: boolean;
   style?: CSSProperties;
   className?: string;
 }
@@ -45,6 +47,7 @@ export function Tabs<T extends string = string>({
   selectionMode = "automatic",
   idPrefix,
   controlsPanelId,
+  showBorder = true,
   style,
   className = "",
 }: TabsProps<T>) {
@@ -98,10 +101,13 @@ export function Tabs<T extends string = string>({
     }
   };
 
-  const containerBorder =
-    surface === "accent"
-      ? "border-b border-(--ds-on-accent-rule)"
-      : "border-b border-(--ds-border-subtle)";
+  // Use an inset bottom shadow instead of `-mb-px` on tabs so `overflow-x-auto`
+  // never causes a 1px vertical overflow / scrollbar.
+  const containerBorder = showBorder
+    ? surface === "accent"
+      ? "shadow-[inset_0_-1px_0_var(--ds-on-accent-rule)]"
+      : "shadow-[inset_0_-1px_0_var(--ds-border-subtle)]"
+    : "";
 
   const activeClasses =
     surface === "accent"
@@ -151,7 +157,7 @@ export function Tabs<T extends string = string>({
             tabIndex={isTabbable ? 0 : -1}
             onClick={() => onChange(item.id)}
             onKeyDown={(event) => handleKeyDown(event, idx)}
-            className={`relative shrink-0 snap-start inline-flex items-center gap-2 py-2.5 px-0.5 bg-transparent border-0 border-b-2 -mb-px ds-font-mono text-[11px] font-medium uppercase tracking-[0.12em] whitespace-nowrap cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${focusOutline} ${
+            className={`relative shrink-0 snap-start inline-flex items-center gap-2 py-2.5 px-0.5 bg-transparent border-0 border-b-2 ds-font-mono text-[11px] font-medium uppercase tracking-[0.12em] whitespace-nowrap cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${focusOutline} ${
               isSelected ? activeClasses : inactiveClasses
             } ${item.hiddenClassName ?? ""}`}
           >

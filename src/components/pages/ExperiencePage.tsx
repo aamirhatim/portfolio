@@ -41,6 +41,7 @@ export function ExperiencePage() {
       isLoadingJobs={isLoadingJobs}
       isLoadingPatents={isLoadingPatents}
       isLoadingEducation={isLoadingEducation}
+      fullBleedMobile
       className="ds-home-experience"
     />
   );

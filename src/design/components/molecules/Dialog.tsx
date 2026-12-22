@@ -12,6 +12,8 @@ export interface DialogProps {
   title: string;
   /** Optional uppercase monospace eyebrow displayed above the title. */
   eyebrow?: string;
+  /** Hides the visible header bar and divider while keeping a visually hidden heading and close button. */
+  hideHeader?: boolean;
   /** Optional surface grain intensity. Defaults to `"off"`. */
   grain?: GrainLevel;
   /** Prevents Escape, backdrop click, and close button dismissal (e.g. while saving). */
@@ -30,6 +32,7 @@ export function Dialog({
   onClose,
   title,
   eyebrow,
+  hideHeader = false,
   grain = "off",
   disableDismiss = false,
   footer,
@@ -119,27 +122,43 @@ export function Dialog({
       className={`ds-dialog ${grainClass}`}
       {...({ closedby: disableDismiss ? "none" : "any" } as Record<string, string>)}
     >
-      <header className="px-5 py-4 border-b border-(--ds-border-subtle) flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-0.5">
-          {eyebrow && (
-            <span className="ds-font-mono text-[11px] uppercase tracking-[0.12em] text-(--ds-accent-text)">
-              {eyebrow}
-            </span>
-          )}
-          <h2
-            id={titleId}
-            className="ds-font-serif text-xl font-semibold text-(--ds-ink-primary) m-0"
-          >
+      {hideHeader ? (
+        <>
+          <h2 id={titleId} className="visually-hidden">
             {title}
           </h2>
-        </div>
-        <IconButton
-          icon={<X size={18} />}
-          label="Close dialog"
-          disabled={disableDismiss}
-          onClick={() => dialogRef.current?.close()}
-        />
-      </header>
+          <div className="flex justify-end px-3 pt-3 -mb-3">
+            <IconButton
+              icon={<X size={18} />}
+              label="Close dialog"
+              disabled={disableDismiss}
+              onClick={() => dialogRef.current?.close()}
+            />
+          </div>
+        </>
+      ) : (
+        <header className="px-5 py-4 border-b border-(--ds-border-subtle) flex items-start justify-between gap-4">
+          <div className="flex flex-col gap-0.5">
+            {eyebrow && (
+              <span className="ds-font-mono text-[11px] uppercase tracking-[0.12em] text-(--ds-accent-text)">
+                {eyebrow}
+              </span>
+            )}
+            <h2
+              id={titleId}
+              className="ds-font-serif text-xl font-semibold text-(--ds-ink-primary) m-0"
+            >
+              {title}
+            </h2>
+          </div>
+          <IconButton
+            icon={<X size={18} />}
+            label="Close dialog"
+            disabled={disableDismiss}
+            onClick={() => dialogRef.current?.close()}
+          />
+        </header>
+      )}
 
       <div className="p-5 text-sm text-(--ds-ink-secondary) leading-relaxed overflow-y-auto max-h-[65dvh]">
         {children}

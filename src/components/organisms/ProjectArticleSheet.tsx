@@ -28,6 +28,8 @@ export interface ProjectArticleSheetProps {
   imagePreviewUrls?: Record<string, string>;
   /** Optional editor preview banner indicating whether the article is visible to the public. */
   previewStatus?: "published" | "unpublished";
+  /** Removes top corner radius and side borders below `lg` for edge-to-edge mobile sheets. */
+  fullBleedMobile?: boolean;
   className?: string;
 }
 
@@ -47,6 +49,7 @@ export function ProjectArticleSheet({
   emptyBlocksCallout,
   imagePreviewUrls,
   previewStatus,
+  fullBleedMobile = false,
   className = "",
 }: ProjectArticleSheetProps) {
   const sortedBlocks = useMemo(() => {
@@ -65,6 +68,7 @@ export function ProjectArticleSheet({
         grain={grain}
         showHeader
         showFooter
+        fullBleedMobile={fullBleedMobile}
         className={className}
       />
     );
@@ -76,6 +80,7 @@ export function ProjectArticleSheet({
       aria-labelledby={titleId}
       grain={grain}
       padding="editorial"
+      fullBleedMobile={fullBleedMobile}
       className={className}
     >
       <div className="mx-auto w-full ds-prose-width flex flex-col gap-6">

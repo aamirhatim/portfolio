@@ -58,6 +58,8 @@ export interface ArticleSheetSkeletonProps {
   grain?: GrainLevel;
   showHeader?: boolean;
   showFooter?: boolean;
+  /** Removes top corner radius and side borders below `lg` for edge-to-edge mobile sheets. */
+  fullBleedMobile?: boolean;
   className?: string;
 }
 
@@ -69,6 +71,7 @@ export function ArticleSheetSkeleton({
   grain = "low",
   showHeader = true,
   showFooter = true,
+  fullBleedMobile = false,
   className = "",
 }: ArticleSheetSkeletonProps) {
   return (
@@ -78,6 +81,7 @@ export function ArticleSheetSkeleton({
       aria-label="Loading project article"
       grain={grain}
       padding="editorial"
+      fullBleedMobile={fullBleedMobile}
       className={className}
     >
       <div

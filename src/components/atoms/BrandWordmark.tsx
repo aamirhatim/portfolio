@@ -12,6 +12,8 @@ export interface BrandWordmarkProps {
   logoSizeClassName?: string;
   /** Optional wordmark typography size class. Defaults to `"text-2xl sm:text-[2rem]"`. */
   textSizeClassName?: string;
+  /** Responsive display utility. Defaults to `"inline-flex"`. Pass display overrides here so `hidden` is not overridden by Tailwind rule order. */
+  displayClassName?: string;
   /** Optional `data-testid` for automated checks. */
   testId?: string;
   ariaHidden?: boolean;
@@ -29,12 +31,13 @@ export function BrandWordmark({
   ariaLabel,
   logoSizeClassName = "h-10 w-10",
   textSizeClassName = "text-2xl sm:text-[2rem]",
+  displayClassName = "inline-flex",
   testId,
   ariaHidden,
   tabIndex,
   className = "",
 }: BrandWordmarkProps) {
-  const sharedClasses = `group/navlogo inline-flex items-center gap-3 no-underline rounded-[var(--ds-radius-xs)] p-0 m-0 bg-transparent border-0 shadow-none appearance-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ds-on-accent-ink) ${className}`;
+  const sharedClasses = `group/navlogo ${displayClassName} items-center gap-3 no-underline rounded-[var(--ds-radius-xs)] p-0 bg-transparent border-0 shadow-none appearance-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ds-on-accent-ink) ${className}`;
 
   const content = (
     <>
@@ -43,7 +46,7 @@ export function BrandWordmark({
         groupHoverClassName="group-hover/navlogo:rotate-0"
       />
       <span
-        className={`ds-font-serif ${textSizeClassName} font-semibold leading-none tracking-tight text-(--ds-on-accent-ink) translate-y-[0.06em]`}
+        className={`ds-font-serif ${textSizeClassName} font-semibold leading-none tracking-tight text-(--ds-on-accent-ink) translate-y-[0.06em] whitespace-nowrap`}
       >
         Aamir Husain
       </span>

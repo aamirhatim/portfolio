@@ -5,6 +5,7 @@ import {
   navigateWithViewTransition,
 } from "../../lib/viewTransitions";
 import { BrandWordmark } from "../atoms/BrandWordmark";
+import { MobileNavModal } from "../molecules/MobileNavModal";
 import { SiteMasthead } from "../organisms/SiteMasthead";
 
 export interface HomeSplitOutletContext {
@@ -58,6 +59,7 @@ export function HomeSplitLayout() {
 
   useEffect(() => {
     if (isSheetRoute) {
+      window.scrollTo({ top: 0, behavior: "instant" });
       stageRef.current?.scrollTo({ top: 0, behavior: "instant" });
     }
   }, [isSheetRoute, normalizedPath]);
@@ -130,27 +132,43 @@ export function HomeSplitLayout() {
       aria-label={
         isProjectsArea ? "Projects and article viewer" : "Introduction and highlights"
       }
-      className="flex-1 flex flex-col w-full relative pt-12 pb-0 lg:py-0 lg:h-dvh lg:overflow-x-visible lg:overflow-y-clip"
+      className="flex-1 flex flex-col w-full relative ds-safe-top-section pb-0 lg:py-0 lg:h-dvh lg:overflow-x-visible lg:overflow-y-clip"
     >
+      {/* Persistent mobile/tablet upper-right menu toggle + modal */}
+      <MobileNavModal
+        currentPath={normalizedPath}
+        isProjectsArea={isProjectsArea}
+        onNavigate={handleNavigate}
+      />
+
       {/* Persistent masthead & nav overlay kept mounted in a single slot across every route */}
       <div className="lg:absolute lg:inset-0 w-full lg:pointer-events-none z-30">
-        {isProjectArticle && (
-          <div className="flex lg:hidden items-center mb-6">
-            <BrandWordmark
-              ariaLabel="Back to projects and navigation"
-              logoSizeClassName="h-11 w-11"
-              textSizeClassName="text-[2rem]"
-              onClick={handleBackToProjects}
-            />
-          </div>
-        )}
+        <BrandWordmark
+          testId="projects-logo-back-btn"
+          ariaLabel="Back to projects and navigation"
+          ariaHidden={!showLogoButton}
+          tabIndex={showLogoButton ? 0 : -1}
+          logoSizeClassName="h-11 w-11 lg:h-12 lg:w-12"
+          textSizeClassName="text-[1.625rem] sm:text-[2rem] lg:text-[2.5rem]"
+          displayClassName={isProjectArticle ? "inline-flex" : "hidden lg:inline-flex"}
+          onClick={handleBackToProjects}
+          className={`relative mb-6 ds-safe-wordmark lg:mb-0 lg:absolute lg:top-6 lg:left-0 z-30 ${
+            showLogoButton
+              ? "lg:opacity-100 lg:scale-100 lg:pointer-events-auto lg:transition-[opacity,scale] lg:duration-250 lg:delay-[180ms] lg:ease-[var(--ds-ease-out)] motion-reduce:transition-none"
+              : "lg:opacity-0 lg:scale-90 lg:pointer-events-none lg:transition-[opacity,scale] lg:duration-200 lg:ease-[var(--ds-ease-out)] motion-reduce:transition-none"
+          }`}
+        />
 
         <div
           aria-hidden={isProjectArticle}
           inert={isProjectArticle || undefined}
           className={`${
-            isProjectArticle ? "hidden lg:grid" : "grid mb-20 sm:mb-24 lg:mb-0"
-          } grid-cols-1 lg:grid-cols-12 items-center lg:gap-10 xl:gap-14 lg:h-full`}
+            isProjectArticle
+              ? "hidden lg:grid"
+              : isSheetRoute
+                ? "grid mb-6 sm:mb-8 lg:mb-0"
+                : "grid mb-24 sm:mb-28 lg:mb-0"
+          } ds-safe-x grid-cols-1 lg:grid-cols-12 items-center lg:gap-10 xl:gap-14 lg:h-full`}
         >
           <div
             className={`lg:col-span-5 lg:self-center ${
@@ -167,21 +185,6 @@ export function HomeSplitLayout() {
             />
           </div>
         </div>
-
-        <BrandWordmark
-          testId="projects-logo-back-btn"
-          ariaLabel="Back to projects and navigation"
-          ariaHidden={!showLogoButton}
-          tabIndex={showLogoButton ? 0 : -1}
-          logoSizeClassName="h-12 w-12"
-          textSizeClassName="text-[2.5rem]"
-          onClick={handleBackToProjects}
-          className={`hidden lg:inline-flex absolute top-6 left-0 z-30 ${
-            showLogoButton
-              ? "opacity-100 scale-100 pointer-events-auto transition-[opacity,scale] duration-250 delay-[180ms] ease-[var(--ds-ease-out)] motion-reduce:transition-none"
-              : "opacity-0 scale-90 pointer-events-none transition-[opacity,scale] duration-200 ease-[var(--ds-ease-out)] motion-reduce:transition-none"
-          }`}
-        />
       </div>
 
       {/* Right-hand route stage */}

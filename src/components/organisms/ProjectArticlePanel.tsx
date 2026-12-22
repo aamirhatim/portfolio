@@ -61,6 +61,7 @@ export function ProjectArticlePanel({
       isLoadingProject={isLoadingProject}
       isLoadingArticle={isLoadingArticle}
       headingRef={headingRef}
+      fullBleedMobile
     />
   );
 }

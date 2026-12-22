@@ -85,7 +85,7 @@ export function CareerTimelineItem({
               aria-expanded={expanded}
               aria-controls={detailId}
               onClick={() => setExpanded((prev) => !prev)}
-              className="inline-flex items-center gap-1 bg-transparent border-0 p-0 ds-font-mono text-[11px] uppercase tracking-[0.1em] cursor-pointer rounded-[var(--ds-radius-xs)] text-(--ds-accent-text) hover:text-(--ds-accent-text-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-accent-solid) transition-colors"
+              className="inline-flex items-center gap-1 min-h-7 [@media(pointer:coarse)]:min-h-11 bg-transparent border-0 py-1 px-0 ds-font-mono text-[11px] uppercase tracking-[0.1em] cursor-pointer rounded-[var(--ds-radius-xs)] text-(--ds-accent-text) hover:text-(--ds-accent-text-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-accent-solid) transition-colors"
             >
               <span>{expanded ? "Hide details" : "Show details"}</span>
               <ChevronDown

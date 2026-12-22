@@ -24,6 +24,8 @@ export interface ExperienceDossierProps {
   isLoadingEducation?: boolean;
   grain?: GrainLevel;
   title?: string;
+  /** Removes top corner radius and side borders below `lg` for edge-to-edge mobile sheets. */
+  fullBleedMobile?: boolean;
   className?: string;
 }
 
@@ -40,6 +42,7 @@ export function ExperienceDossier({
   isLoadingEducation = false,
   grain = "low",
   title = "Experience",
+  fullBleedMobile = false,
   className = "",
 }: ExperienceDossierProps) {
   return (
@@ -47,6 +50,7 @@ export function ExperienceDossier({
       as="section"
       aria-label="Experience dossier"
       grain={grain}
+      fullBleedMobile={fullBleedMobile}
       className={className}
     >
       <div className="w-full flex flex-col gap-5">

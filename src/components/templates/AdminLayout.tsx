@@ -14,8 +14,8 @@ export interface AdminLayoutProps {
  */
 export function AdminLayout({ userEmail, onSignOut, children }: AdminLayoutProps) {
   return (
-    <div className="flex-1 flex flex-col w-full">
-      <header className="py-5 sm:py-6 flex flex-wrap items-center justify-between gap-4">
+    <div className="flex-1 flex flex-col w-full ds-safe-x">
+      <header className="ds-safe-top-admin pb-5 sm:pb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3 sm:gap-4 min-w-0">
           <BrandWordmark to="/" ariaLabel="Aamir Husain — Return to portfolio" />
 

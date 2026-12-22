@@ -43,7 +43,7 @@ export function RootLayout() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="relative z-10 flex-1 flex flex-col w-full mx-auto max-w-(--ds-max-width) px-4 sm:px-8"
+        className="relative z-10 flex-1 flex flex-col w-full mx-auto max-w-(--ds-max-width) lg:px-8"
       >
         <ErrorBoundary>
           <Outlet />

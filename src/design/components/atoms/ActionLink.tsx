@@ -46,8 +46,8 @@ export function ActionLink({
 
   const baseVariantClasses: Record<ActionLinkVariant, string> = {
     inline: "inline items-baseline underline decoration-1 underline-offset-4 transition-colors duration-150",
-    cta: "group inline-flex items-center gap-1.5 min-h-8 text-sm font-medium transition-colors duration-150",
-    nav: "inline-flex items-center min-h-8 px-1 py-1 text-sm font-medium tracking-wide border-b-2 transition-colors duration-150 no-underline",
+    cta: "group inline-flex items-center gap-1.5 min-h-8 [@media(pointer:coarse)]:min-h-11 text-sm font-medium transition-colors duration-150",
+    nav: "inline-flex items-center min-h-8 [@media(pointer:coarse)]:min-h-11 px-1 py-1 text-sm font-medium tracking-wide border-b-2 transition-colors duration-150 no-underline",
   };
 
   const toneClasses: Record<ActionLinkVariant, string> =
