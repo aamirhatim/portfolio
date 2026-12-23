@@ -192,14 +192,18 @@ export function CollectionManager({
     [baselineBuckets, getCategoryLimit]
   );
 
+  const getCategoryLabel = useCallback(
+    (categoryId: string): string =>
+      categories?.items.find((item) => item.id === categoryId)?.label ?? categoryId,
+    [categories]
+  );
+
   const getCategoryLimitMessage = useCallback(
     (categoryId: string): string => {
       const limit = getCategoryLimit(categoryId);
-      const label =
-        categories?.items.find((item) => item.id === categoryId)?.label ?? categoryId;
-      return `${label} can contain at most ${limit} items. Move another item out first.`;
+      return `${getCategoryLabel(categoryId)} can contain at most ${limit} items. Move another item out first.`;
     },
-    [categories, getCategoryLimit]
+    [getCategoryLabel, getCategoryLimit]
   );
 
   const menuCategoryOptions = useMemo<CategoryOption[] | undefined>(() => {
@@ -467,8 +471,7 @@ export function CollectionManager({
     if (currentCategoryId === targetCategoryId) return;
 
     if (isCategoryFull(targetCategoryId, doc.id)) {
-      const targetLabel =
-        categories.items.find((item) => item.id === targetCategoryId)?.label ?? targetCategoryId;
+      const targetLabel = getCategoryLabel(targetCategoryId);
       setActionError({
         title: `${targetLabel} limit reached`,
         message: getCategoryLimitMessage(targetCategoryId),

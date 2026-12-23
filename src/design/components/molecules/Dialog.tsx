@@ -116,7 +116,6 @@ export function Dialog({
       label="Close dialog"
       disabled={disableDismiss}
       onClick={() => dialogRef.current?.close()}
-      className="[@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11"
     />
   );
 

@@ -18,11 +18,20 @@ import {
   QUERY_KEYS,
   selectSpotlightProjects,
 } from "../../lib/portfolioQueries";
+import { isModifiedClick } from "../../lib/siteNavigation";
 import { ArticleSheetSkeleton } from "../organisms/ArticleSheetSkeleton";
 import type { ArticleNavLink } from "../organisms/ProjectArticleSheet";
 import type { HomeSplitOutletContext } from "../templates/HomeSplitLayout";
 
 type ProjectTabId = "selected" | "projects" | "archive";
+
+function getProjectBucket(
+  project?: { archived?: boolean; spotlight?: boolean }
+): ProjectTabId {
+  if (project?.archived) return "archive";
+  if (project?.spotlight) return "selected";
+  return "projects";
+}
 
 const PROJECT_TABS: TabItem<ProjectTabId>[] = [
   { id: "selected", label: "Selected Work" },
@@ -91,13 +100,7 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
     [allProjects, projectId]
   );
 
-  const activeTab: ProjectTabId =
-    selectedTab ??
-    (selectedProject?.archived
-      ? "archive"
-      : selectedProject?.spotlight
-        ? "selected"
-        : "projects");
+  const activeTab: ProjectTabId = selectedTab ?? getProjectBucket(selectedProject);
 
   const categorizedProjects = useMemo(
     () => ({
@@ -147,13 +150,7 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
           subtitle: project.subtitle,
           href,
           onClick: (event) => {
-            if (
-              event.button !== 0 ||
-              event.metaKey ||
-              event.ctrlKey ||
-              event.shiftKey ||
-              event.altKey
-            ) {
+            if (isModifiedClick(event)) {
               return;
             }
             event.preventDefault();
@@ -179,12 +176,7 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
       return { previousProject: null, nextProject: null };
     }
 
-    const bucket: ProjectTabId = selectedProject?.archived
-      ? "archive"
-      : selectedProject?.spotlight
-        ? "selected"
-        : "projects";
-    const orderedList = categorizedProjects[bucket];
+    const orderedList = categorizedProjects[getProjectBucket(selectedProject)];
     const currentIdx = orderedList.findIndex((p) => p.id === projectId);
     if (currentIdx === -1) {
       return { previousProject: null, nextProject: null };
@@ -197,13 +189,7 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
         title: target.title,
         href,
         onClick: (event) => {
-          if (
-            event.button !== 0 ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey
-          ) {
+          if (isModifiedClick(event)) {
             return;
           }
           event.preventDefault();

@@ -2,6 +2,7 @@ import { MouseEvent, useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { ThemeToggle } from "../../design/components";
 import { useColorScheme } from "../../lib/hooks/useColorScheme";
+import { isModifiedClick } from "../../lib/siteNavigation";
 import {
   getHomeSplitTransition,
   navigateWithViewTransition,
@@ -19,10 +20,6 @@ const ROUTE_TITLES: Record<string, string> = {
   "/experience": "Aamir Husain | Experience",
   "/projects": "Aamir Husain | Projects",
 };
-
-function isModifiedClick(event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>): boolean {
-  return event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-}
 
 /**
  * Shared split-screen layout for `/`, `/about`, `/experience`, `/projects`, and `/projects/:projectId`.
@@ -80,6 +77,8 @@ export function HomeSplitLayout() {
       const toggle = themeToggleRef.current;
       const target = event.target;
       if (!toggle || !(target instanceof HTMLElement)) return;
+      // Ignore horizontal-only scroll containers (e.g. code blocks/tables) so they cannot reset z-index
+      if (target.scrollHeight <= target.clientHeight) return;
 
       const toggleRect = toggle.getBoundingClientRect();
       if (toggleRect.width === 0 || toggleRect.height === 0) return;

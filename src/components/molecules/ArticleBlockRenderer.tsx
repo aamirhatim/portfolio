@@ -1,5 +1,15 @@
 import "katex/dist/katex.min.css";
-import { lazy, memo, ReactNode, Suspense, useContext, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  memo,
+  ReactNode,
+  Suspense,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import katex from "katex";
 import ReactMarkdown, { Components } from "react-markdown";
 import rehypeKatex from "rehype-katex";
@@ -305,6 +315,43 @@ const IMAGE_SIZE_CLASSES: Record<NonNullable<ImageBlockType["size"]>, string> = 
   xl: "max-w-[560px]",
 };
 
+const MOBILE_MEDIA_QUERY = "(max-width: 1023.98px)";
+const mobileMediaListeners = new Set<() => void>();
+let mobileMediaQueryList: MediaQueryList | null = null;
+
+function notifyMobileMediaListeners() {
+  for (const listener of mobileMediaListeners) {
+    listener();
+  }
+}
+
+function subscribeIsMobile(listener: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  if (!mobileMediaQueryList) {
+    mobileMediaQueryList = window.matchMedia(MOBILE_MEDIA_QUERY);
+    mobileMediaQueryList.addEventListener("change", notifyMobileMediaListeners);
+  }
+  mobileMediaListeners.add(listener);
+  return () => {
+    mobileMediaListeners.delete(listener);
+    if (mobileMediaListeners.size === 0 && mobileMediaQueryList) {
+      mobileMediaQueryList.removeEventListener("change", notifyMobileMediaListeners);
+      mobileMediaQueryList = null;
+    }
+  };
+}
+
+function getIsMobileSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  return mobileMediaQueryList
+    ? mobileMediaQueryList.matches
+    : window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+}
+
+function useIsMobile(): boolean {
+  return useSyncExternalStore(subscribeIsMobile, getIsMobileSnapshot, () => false);
+}
+
 const ArticleImageBlock = memo(function ArticleImageBlock({
   block,
   imagePreviewUrls,
@@ -328,22 +375,16 @@ const ArticleImageBlock = memo(function ArticleImageBlock({
     url: string;
     status: "loaded" | "error";
   } | null>(null);
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== "undefined" ? window.matchMedia("(max-width: 1023.98px)").matches : false
-  );
+  const isMobile = useIsMobile();
+  const [prevIsMobile, setPrevIsMobile] = useState(isMobile);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 1023.98px)");
-    const handleChange = (event: MediaQueryListEvent) => {
-      setIsMobile(event.matches);
-      if (!event.matches) {
-        setIsLightboxOpen(false);
-      }
-    };
-    mq.addEventListener("change", handleChange);
-    return () => mq.removeEventListener("change", handleChange);
-  }, []);
+  if (prevIsMobile !== isMobile) {
+    setPrevIsMobile(isMobile);
+    if (!isMobile && isLightboxOpen) {
+      setIsLightboxOpen(false);
+    }
+  }
 
   useEffect(() => {
     if (!imgPath || directUrl || !firebaseAppContext) return;
@@ -392,7 +433,7 @@ const ArticleImageBlock = memo(function ArticleImageBlock({
       className={
         isImageDownloading
           ? "absolute inset-0 w-full h-full object-contain opacity-0 pointer-events-none"
-          : `${widthClass} h-auto rounded-[var(--ds-radius-xs)] border border-(--ds-border-subtle) object-contain block`
+          : `${canEnlarge ? "w-full" : widthClass} h-auto rounded-[var(--ds-radius-xs)] border border-(--ds-border-subtle) object-contain block`
       }
     />
   ) : null;

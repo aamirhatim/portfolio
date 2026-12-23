@@ -1,3 +1,5 @@
+import { MouseEvent } from "react";
+
 export interface NavLinkEntry {
   label: string;
   href: string;
@@ -23,4 +25,13 @@ export function isNavLinkActive(
   isProjectsArea: boolean
 ): boolean {
   return href === "/projects" ? isProjectsArea : currentPath === href;
+}
+
+/**
+ * Returns true when a click should be left to the browser (non-primary button or modifier key).
+ */
+export function isModifiedClick(
+  event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>
+): boolean {
+  return event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 }

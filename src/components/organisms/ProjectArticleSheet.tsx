@@ -216,6 +216,7 @@ export function ProjectArticleSheet({
                 onClick={previousProject.onClick}
                 className="group inline-flex items-start gap-2 min-h-11 min-w-0 max-w-[48%] no-underline text-left rounded-[var(--ds-radius-xs)] py-1 pr-1 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-accent-solid)"
               >
+                {/* Fixed offset keeps both carets horizontally level across 1-line and 2-line titles */}
                 <ChevronLeft
                   size={16}
                   aria-hidden="true"
