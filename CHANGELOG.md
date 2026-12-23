@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.4.0] - 2026-12-22 20:38:36
+
+### Added
+- Added a `ThemeToggle` segmented control molecule (`src/design/components/molecules/ThemeToggle.tsx`) and `useColorScheme` hook (`src/lib/hooks/useColorScheme.ts`) backed by `useSyncExternalStore`, supporting **Light**, **Dark**, and **System** (default) with `localStorage("ds-color-scheme")` persistence, `<meta name="color-scheme">` updates, and cross-tab sync.
+- Mounted a subtle desktop top-right `ThemeToggle` in `HomeSplitLayout` aligned with the right content panel (`lg:top-5 lg:right-2`), staying clickable at `z-30` while resting and dropping to `z-0` via a passive capture-phase scroll listener when an overlapping panel scrolls (with `relative z-10` on the `isSheetRoute` wrapper).
+- Added optional `headerActions` prop to `Dialog` and rendered the icon-only `ThemeToggle` vertically centered to the left of the close button inside `MobileNavModal` (`44×44px` hit targets on coarse pointers).
+
+### Changed
+- Softened the persistent upper-right `MobileNavModal` menu trigger button with a translucent backdrop-blur surface, lower resting opacity (full on hover/focus), and lighter `Menu` stroke while preserving its `44×44px` touch target.
+- Lowered the directional View Transitions breakpoint in `src/lib/viewTransitions.ts` from `1024px` to `640px` so transitions remain active on tablets and narrow desktop/split-screen windows while staying skipped on portrait phones.
+- Enforced `44px` minimum touch targets on coarse pointers (`@media (pointer: coarse)`) for `IconButton` (`sm` and `md`, covering `CodeBlock` copy buttons), `Tabs`, and `PatentRecordCard`'s `USPTO Patent Document` link (switched from `variant="inline"` to `variant="cta"` with `↗` icon, raising desktop height from `16px` to `32px` and mobile touch height to `44px`).
+
+### Fixed
+- Fixed `LogoCircleMark` rendering as a blank white circle on physical iOS/WebKit mobile devices by replacing the fragment-ID SVG `<mask>` on an HTML `<span>` with a self-contained inline `<svg>` using a single `fillRule="evenodd"` path combining the outer circle and `AH` mark cutout (removing `.ds-paper-grain-red` since `::before` does not render on `<svg>`).
+
+
 ## [10.3.1] - 2026-12-22 17:32:50
 
 ### Changed
