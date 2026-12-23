@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.4.2] - 2026-12-22 22:19:25
+
+### Changed
+- Hid scrollbars globally (`scrollbar-width: none`, `-ms-overflow-style: none`, `::-webkit-scrollbar { display: none; width: 0; height: 0; }`) in `src/design/styles/base.css` while preserving native scroll behavior (documented as an intentional accessibility override requested by the site owner).
+- Adjusted desktop project article top padding in `src/components/pages/ProjectsPage.tsx` from `lg:pt-[calc(1.5rem+4vh)]` to `lg:pt-[14vh]` to align with the **About** and **Experience** sheets.
+- Updated `.ds-project-highlight` (`src/design/styles/base.css` and `ProjectHighlightItem.tsx`) so project titles stay raised and subtitles are always visible at rest across desktop and mobile (`opacity: 0.92`, brightening to `1` on hover/focus/active).
+- Lowered `"Aamir"` in `src/components/organisms/SiteMasthead.tsx` from `z-20` to `z-0` so the portrait/`LogoCircleMark` group (`z-10`) layers above `"Aamir"` and below `"Husain"` (`z-20`).
+
+
 ## [10.4.1] - 2026-12-22 21:48:09
 
 ### Added
