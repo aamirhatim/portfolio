@@ -200,47 +200,31 @@ p {
 }
 
 /* ==========================================================================
-   Thin Theme-Aware Scrollbars
+   Hidden Scrollbars (Intentional Accessibility Override)
+   Scrollbars are intentionally hidden everywhere while preserving native
+   scroll behavior. This is an accepted accessibility tradeoff requested by
+   the site owner so future reviews do not re-enable visible scrollbars.
    ========================================================================== */
 * {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--ds-border-strong) 70%, transparent) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 *::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-*::-webkit-scrollbar-thumb {
-  background-color: color-mix(in oklab, var(--ds-border-strong) 65%, transparent);
-  border-radius: 9999px;
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background-color: var(--ds-ink-muted);
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .ds-scroll-accent {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--ds-on-accent-ink) 45%, transparent) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-.ds-scroll-accent::-webkit-scrollbar-thumb {
-  background-color: color-mix(in oklab, var(--ds-on-accent-ink) 42%, transparent);
-  border-radius: 9999px;
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-
-.ds-scroll-accent::-webkit-scrollbar-thumb:hover {
-  background-color: color-mix(in oklab, var(--ds-on-accent-ink) 72%, transparent);
+.ds-scroll-accent::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* ==========================================================================
@@ -633,14 +617,12 @@ html.ds-custom-cursor-active :where(:disabled, [aria-disabled="true"]) {
    ========================================================================== */
 .ds-project-highlight {
   --ds-ph-title-shift: -0.6875rem;
-  --ds-ph-subtitle-rest: 0.85rem;
   --ds-ph-subtitle-active: 0.4375rem;
 }
 
 @media (min-width: 640px) {
   .ds-project-highlight {
     --ds-ph-title-shift: -0.75rem;
-    --ds-ph-subtitle-rest: 0.95rem;
     --ds-ph-subtitle-active: 0.5rem;
   }
 }
@@ -653,45 +635,24 @@ html.ds-custom-cursor-active :where(:disabled, [aria-disabled="true"]) {
   position: absolute;
   inset-inline: 0;
   top: 50%;
-  opacity: 0;
-  translate: 0 var(--ds-ph-subtitle-rest);
+  opacity: 0.92;
+  translate: 0 var(--ds-ph-subtitle-active);
   pointer-events: none;
 }
 
-.ds-project-highlight[data-has-subtitle="true"]:is(:focus-visible, [data-active="true"])
-  .ds-project-highlight-title {
+.ds-project-highlight[data-has-subtitle="true"] .ds-project-highlight-title {
   translate: 0 var(--ds-ph-title-shift);
 }
 
 .ds-project-highlight[data-has-subtitle="true"]:is(:focus-visible, [data-active="true"])
   .ds-project-highlight-subtitle {
   opacity: 1;
-  translate: 0 var(--ds-ph-subtitle-active);
 }
 
 @media (hover: hover) {
   .ds-project-highlight[data-has-subtitle="true"]:hover
-    .ds-project-highlight-title {
-    translate: 0 var(--ds-ph-title-shift);
-  }
-
-  .ds-project-highlight[data-has-subtitle="true"]:hover
     .ds-project-highlight-subtitle {
     opacity: 1;
-    translate: 0 var(--ds-ph-subtitle-active);
-  }
-}
-
-@media (hover: none) {
-  .ds-project-highlight[data-has-subtitle="true"]
-    .ds-project-highlight-title {
-    translate: 0 var(--ds-ph-title-shift);
-  }
-
-  .ds-project-highlight[data-has-subtitle="true"]
-    .ds-project-highlight-subtitle {
-    opacity: 0.92;
-    translate: 0 var(--ds-ph-subtitle-active);
   }
 }
 

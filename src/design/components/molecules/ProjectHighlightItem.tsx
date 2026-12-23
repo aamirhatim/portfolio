@@ -22,8 +22,8 @@ export interface ProjectHighlightItemProps {
 
 /**
  * Minimalist constant-height project highlight row.
- * Resting state shows the large left-aligned index number and title; hover/focus
- * raises the title and reveals the subtitle without changing row height.
+ * Shows the large left-aligned index number, raised title, and subtitle at rest
+ * when a subtitle is present.
  */
 export function ProjectHighlightItem({
   index,

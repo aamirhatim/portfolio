@@ -90,7 +90,7 @@ export function SiteMasthead({
           className="group/masthead inline-block no-underline rounded-[var(--ds-radius-xs)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ds-on-accent-ink)"
         >
           <h1 className="ds-font-serif text-[clamp(3.35rem,2.2rem+6.5vw,6.25rem)] font-semibold text-(--ds-on-accent-ink) m-0 leading-[0.76] tracking-tight flex flex-col items-start">
-            <span className="relative z-20">Aamir</span>
+            <span className="relative z-0">Aamir</span>
             <span className="inline-flex items-baseline gap-[0.12em]">
               <span
                 aria-hidden="true"
