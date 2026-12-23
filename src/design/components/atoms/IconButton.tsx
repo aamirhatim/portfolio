@@ -23,12 +23,13 @@ export interface IconButtonProps
 }
 
 const SIZE_CLASSES: Record<IconButtonSize, string> = {
-  sm: "min-h-8 min-w-8 p-1.5",
-  md: "min-h-10 min-w-10 p-2",
+  sm: "min-h-8 min-w-8 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11 p-1.5",
+  md: "min-h-10 min-w-10 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11 p-2",
 };
 
 /**
- * Compact icon-only action button enforcing accessible labels and >=32px target sizes.
+ * Compact icon-only action button enforcing accessible labels, >=32px desktop targets,
+ * and >=44px touch targets on coarse pointers.
  */
 export function IconButton({
   icon,

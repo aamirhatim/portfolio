@@ -64,9 +64,10 @@ export function PatentRecordCard({ patent, className = "" }: PatentRecordCardPro
           <ActionLink
             href={safeUrl}
             external
-            variant="inline"
+            variant="cta"
             surface="paper"
-            className="text-xs ds-font-mono uppercase tracking-[0.08em]"
+            sizeClassName="min-h-8 [@media(pointer:coarse)]:min-h-11 text-xs font-medium"
+            className="ds-font-mono uppercase tracking-[0.08em]"
           >
             USPTO Patent Document
           </ActionLink>

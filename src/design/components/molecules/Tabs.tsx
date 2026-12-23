@@ -157,7 +157,7 @@ export function Tabs<T extends string = string>({
             tabIndex={isTabbable ? 0 : -1}
             onClick={() => onChange(item.id)}
             onKeyDown={(event) => handleKeyDown(event, idx)}
-            className={`relative shrink-0 snap-start inline-flex items-center gap-2 py-2.5 px-0.5 bg-transparent border-0 border-b-2 ds-font-mono text-[11px] font-medium uppercase tracking-[0.12em] whitespace-nowrap cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${focusOutline} ${
+            className={`relative shrink-0 snap-start inline-flex items-center gap-2 py-2.5 [@media(pointer:coarse)]:min-h-11 px-0.5 bg-transparent border-0 border-b-2 ds-font-mono text-[11px] font-medium uppercase tracking-[0.12em] whitespace-nowrap cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${focusOutline} ${
               isSelected ? activeClasses : inactiveClasses
             } ${item.hiddenClassName ?? ""}`}
           >
