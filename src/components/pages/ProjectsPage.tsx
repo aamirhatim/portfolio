@@ -19,6 +19,7 @@ import {
   selectSpotlightProjects,
 } from "../../lib/portfolioQueries";
 import { ArticleSheetSkeleton } from "../organisms/ArticleSheetSkeleton";
+import type { ArticleNavLink } from "../organisms/ProjectArticleSheet";
 import type { HomeSplitOutletContext } from "../templates/HomeSplitLayout";
 
 type ProjectTabId = "selected" | "projects" | "archive";
@@ -170,6 +171,55 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
     [highlightsOnly, isArticleOpen, navigate, projectId, visibleProjects]
   );
 
+  const { previousProject, nextProject } = useMemo<{
+    previousProject: ArticleNavLink | null;
+    nextProject: ArticleNavLink | null;
+  }>(() => {
+    if (!projectId) {
+      return { previousProject: null, nextProject: null };
+    }
+
+    const bucket: ProjectTabId = selectedProject?.archived
+      ? "archive"
+      : selectedProject?.spotlight
+        ? "selected"
+        : "projects";
+    const orderedList = categorizedProjects[bucket];
+    const currentIdx = orderedList.findIndex((p) => p.id === projectId);
+    if (currentIdx === -1) {
+      return { previousProject: null, nextProject: null };
+    }
+
+    const buildNavLink = (target: (typeof orderedList)[number] | undefined): ArticleNavLink | null => {
+      if (!target) return null;
+      const href = `/projects/${encodeURIComponent(target.id)}`;
+      return {
+        title: target.title,
+        href,
+        onClick: (event) => {
+          if (
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          ) {
+            return;
+          }
+          event.preventDefault();
+          navigate(href, {
+            state: { staggerEnter: false } satisfies ProjectNavLocationState,
+          });
+        },
+      };
+    };
+
+    return {
+      previousProject: buildNavLink(orderedList[currentIdx - 1]),
+      nextProject: buildNavLink(orderedList[currentIdx + 1]),
+    };
+  }, [categorizedProjects, navigate, projectId, selectedProject]);
+
   const enterClass = staggerEnter ? "ds-sheet-enter-delayed" : "ds-sheet-enter-quick";
   const currentTabLabel = PROJECT_TABS.find((t) => t.id === activeTab)?.label ?? "Projects";
 
@@ -257,6 +307,8 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
                 projectId={projectId}
                 initialProject={selectedProject}
                 headingRef={articleHeadingRef}
+                previousProject={previousProject}
+                nextProject={nextProject}
               />
             </Suspense>
           </div>

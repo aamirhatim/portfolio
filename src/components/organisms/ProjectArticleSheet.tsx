@@ -1,4 +1,5 @@
-import { RefObject, useMemo } from "react";
+import { MouseEvent, RefObject, useMemo } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ArticleType, ProjectType } from "../../data/datatypes";
 import {
   ActionLink,
@@ -13,6 +14,12 @@ import { GrainLevel } from "../../design/tokens/grain";
 import { getSafeExternalUrl } from "../../lib/urlUtils";
 import { ArticleBlockRenderer } from "../molecules/ArticleBlockRenderer";
 import { ArticleBodySkeleton, ArticleSheetSkeleton } from "./ArticleSheetSkeleton";
+
+export interface ArticleNavLink {
+  title: string;
+  href: string;
+  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+}
 
 export interface ProjectArticleSheetProps {
   project: ProjectType | null;
@@ -30,6 +37,10 @@ export interface ProjectArticleSheetProps {
   previewStatus?: "published" | "unpublished";
   /** Removes top corner radius and side borders below `lg` for edge-to-edge mobile sheets. */
   fullBleedMobile?: boolean;
+  /** Optional previous article link rendered on the bottom-left. */
+  previousProject?: ArticleNavLink | null;
+  /** Optional next article link rendered on the bottom-right. */
+  nextProject?: ArticleNavLink | null;
   className?: string;
 }
 
@@ -50,6 +61,8 @@ export function ProjectArticleSheet({
   imagePreviewUrls,
   previewStatus,
   fullBleedMobile = false,
+  previousProject = null,
+  nextProject = null,
   className = "",
 }: ProjectArticleSheetProps) {
   const sortedBlocks = useMemo(() => {
@@ -193,6 +206,59 @@ export function ProjectArticleSheet({
               <span>{project.title}</span>
             </div>
           </footer>
+        )}
+
+        {(previousProject || nextProject) && (
+          <nav
+            aria-label="Article navigation"
+            className="pt-5 mt-2 border-t border-(--ds-border-subtle) flex items-start justify-between gap-4"
+          >
+            {previousProject ? (
+              <a
+                href={previousProject.href}
+                onClick={previousProject.onClick}
+                className="group inline-flex items-start gap-2 min-h-11 min-w-0 max-w-[48%] no-underline text-left rounded-[var(--ds-radius-xs)] py-1 pr-1 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-accent-solid)"
+              >
+                <ChevronLeft
+                  size={16}
+                  aria-hidden="true"
+                  className="shrink-0 mt-3.5 text-(--ds-ink-muted) group-hover:text-(--ds-accent-text) transition-[color,translate] duration-150 motion-reduce:transition-none group-hover:-translate-x-0.5"
+                />
+                <span className="flex flex-col min-w-0 gap-0.5">
+                  <span className="ds-font-mono text-[11px] uppercase tracking-[0.12em] text-(--ds-ink-muted) group-hover:text-(--ds-accent-text) transition-colors">
+                    Previous
+                  </span>
+                  <span className="ds-font-serif text-sm sm:text-[0.95rem] font-medium leading-snug text-(--ds-ink-primary) group-hover:text-(--ds-accent-text) transition-colors line-clamp-2">
+                    {previousProject.title}
+                  </span>
+                </span>
+              </a>
+            ) : (
+              <span />
+            )}
+
+            {nextProject && (
+              <a
+                href={nextProject.href}
+                onClick={nextProject.onClick}
+                className="group inline-flex items-start justify-end gap-2 ml-auto min-h-11 min-w-0 max-w-[48%] no-underline text-right rounded-[var(--ds-radius-xs)] py-1 pl-1 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-accent-solid)"
+              >
+                <span className="flex flex-col min-w-0 gap-0.5 items-end">
+                  <span className="ds-font-mono text-[11px] uppercase tracking-[0.12em] text-(--ds-ink-muted) group-hover:text-(--ds-accent-text) transition-colors">
+                    Next
+                  </span>
+                  <span className="ds-font-serif text-sm sm:text-[0.95rem] font-medium leading-snug text-(--ds-ink-primary) group-hover:text-(--ds-accent-text) transition-colors line-clamp-2 max-w-full">
+                    {nextProject.title}
+                  </span>
+                </span>
+                <ChevronRight
+                  size={16}
+                  aria-hidden="true"
+                  className="shrink-0 mt-3.5 text-(--ds-ink-muted) group-hover:text-(--ds-accent-text) transition-[color,translate] duration-150 motion-reduce:transition-none group-hover:translate-x-0.5"
+                />
+              </a>
+            )}
+          </nav>
         )}
       </div>
     </PaperSheet>

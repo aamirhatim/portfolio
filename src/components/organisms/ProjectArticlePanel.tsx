@@ -3,12 +3,14 @@ import { useFirebaseAppContext } from "../../context/firebaseAppContext";
 import { ArticleType, ProjectType } from "../../data/datatypes";
 import { getDocumentFromId } from "../../lib/firestoreLib";
 import { useCachedQuery } from "../../lib/hooks/useCachedQuery";
-import { ProjectArticleSheet } from "./ProjectArticleSheet";
+import { ArticleNavLink, ProjectArticleSheet } from "./ProjectArticleSheet";
 
 export interface ProjectArticlePanelProps {
   projectId: string;
   initialProject?: ProjectType;
   headingRef?: RefObject<HTMLHeadingElement | null>;
+  previousProject?: ArticleNavLink | null;
+  nextProject?: ArticleNavLink | null;
 }
 
 /**
@@ -20,6 +22,8 @@ export function ProjectArticlePanel({
   projectId,
   initialProject,
   headingRef,
+  previousProject = null,
+  nextProject = null,
 }: ProjectArticlePanelProps) {
   const firebaseAppContext = useFirebaseAppContext();
 
@@ -62,6 +66,8 @@ export function ProjectArticlePanel({
       isLoadingArticle={isLoadingArticle}
       headingRef={headingRef}
       fullBleedMobile
+      previousProject={previousProject}
+      nextProject={nextProject}
     />
   );
 }
