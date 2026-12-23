@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.4.1] - 2026-12-22 21:48:09
+
+### Added
+- Added a mobile tap-to-enlarge `ImageLightbox` molecule (`src/components/molecules/ImageLightbox.tsx`) using native `<dialog>` (`showModal()`, `closedby="any"`, `overscroll-behavior: contain`, safe-area padding, floating `44×44px` close button, bottom caption, and painted-pixel hit-testing via `isPointInsideRenderedImage` so letterbox taps dismiss). Wired into `ArticleImageBlock` below `lg` while keeping desktop images non-interactive.
+- Added **Previous** and **Next** navigation links with `ChevronLeft` / `ChevronRight` carets below the article footer (`ProjectArticleSheet`, `ProjectArticlePanel`, `ProjectsPage`), top-aligned (`items-start`) with horizontally level carets (`mt-3.5`) and `line-clamp-2` serif titles ordered by the project's owning category bucket.
+
+### Changed
+- Removed the duplicate current-article title colophon line (and extra hairline divider) from the `ProjectArticleSheet` keywords footer.
+- Shared `isModifiedClick` in `src/lib/siteNavigation.ts`, extracted `getProjectBucket` (`ProjectsPage`) and `getCategoryLabel` (`CollectionManager`), replaced per-image `matchMedia` listeners in `ArticleBlockRenderer` with a shared `useIsMobile` hook (`useSyncExternalStore`), removed the redundant coarse-pointer override on `Dialog`'s close button, and documented the fixed caret offset.
+
+### Fixed
+- Guarded the desktop `ThemeToggle` capture-phase scroll listener in `HomeSplitLayout` against non-vertical scroll containers (`scrollHeight <= clientHeight`) so scrolling nested horizontal elements (e.g. code blocks or tables) cannot reset `z-index` on top of scrolled content.
+
+
 ## [10.4.0] - 2026-12-22 20:38:36
 
 ### Added
