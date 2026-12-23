@@ -202,9 +202,6 @@ export function ProjectArticleSheet({
                 </Badge>
               ))}
             </div>
-            <div className="pt-3 border-t border-(--ds-border-subtle) flex flex-wrap items-center gap-2 ds-font-mono text-[11px] uppercase tracking-[0.12em] text-(--ds-ink-muted)">
-              <span>{project.title}</span>
-            </div>
           </footer>
         )}
 
