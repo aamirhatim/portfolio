@@ -293,6 +293,78 @@ dialog.ds-dialog::backdrop {
 }
 
 /* ==========================================================================
+   Full-Viewport Native <dialog> Image Lightbox
+   ========================================================================== */
+dialog.ds-lightbox {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  background: transparent;
+  padding:
+    calc(4.5rem + env(safe-area-inset-top, 0px))
+    max(1rem, env(safe-area-inset-right, 0px))
+    calc(1.5rem + env(safe-area-inset-bottom, 0px))
+    max(1rem, env(safe-area-inset-left, 0px));
+}
+
+dialog.ds-lightbox[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+dialog.ds-lightbox:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.ds-lightbox::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgb(0 0 0 / 0.86);
+  backdrop-filter: blur(4px);
+}
+
+.ds-lightbox-close {
+  top: max(1rem, env(safe-area-inset-top, 0px));
+  right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.ds-lightbox[open] {
+    animation: ds-lightbox-in var(--ds-duration-base) var(--ds-ease-out);
+  }
+
+  dialog.ds-lightbox[open]::backdrop {
+    animation: ds-lightbox-backdrop-in var(--ds-duration-base) var(--ds-ease-out);
+  }
+
+  @keyframes ds-lightbox-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes ds-lightbox-backdrop-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* ==========================================================================
    Switch & Checkbox Controls
    ========================================================================== */
 .ds-switch-input {

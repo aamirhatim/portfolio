@@ -26,6 +26,7 @@ import {
 } from "../../design/components";
 import { loadImgIntoCache } from "../../lib/firestoreLib";
 import { getSafeLinkHref, isSafeStorageFilename } from "../../lib/urlUtils";
+import { ImageLightbox } from "./ImageLightbox";
 
 const LazyCodeBlock = lazy(() =>
   import("../../design/components/atoms/CodeBlock").then((m) => ({
@@ -327,6 +328,22 @@ const ArticleImageBlock = memo(function ArticleImageBlock({
     url: string;
     status: "loaded" | "error";
   } | null>(null);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 1023.98px)").matches : false
+  );
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1023.98px)");
+    const handleChange = (event: MediaQueryListEvent) => {
+      setIsMobile(event.matches);
+      if (!event.matches) {
+        setIsLightboxOpen(false);
+      }
+    };
+    mq.addEventListener("change", handleChange);
+    return () => mq.removeEventListener("change", handleChange);
+  }, []);
 
   useEffect(() => {
     if (!imgPath || directUrl || !firebaseAppContext) return;
@@ -361,6 +378,24 @@ const ArticleImageBlock = memo(function ArticleImageBlock({
     imgStatus.status === "error";
   const isLoading = isResolvingUrl || isImageDownloading;
   const widthClass = block.size ? `w-full ${IMAGE_SIZE_CLASSES[block.size]}` : "w-full";
+  const canEnlarge = isMobile && !isLoading && Boolean(resolvedUrl) && !hasImageError;
+  const altText = block.caption || "Article figure";
+
+  const imageEl = resolvedUrl && !hasImageError ? (
+    <img
+      src={resolvedUrl}
+      alt={altText}
+      loading="lazy"
+      decoding="async"
+      onLoad={() => setImgStatus({ url: resolvedUrl, status: "loaded" })}
+      onError={() => setImgStatus({ url: resolvedUrl, status: "error" })}
+      className={
+        isImageDownloading
+          ? "absolute inset-0 w-full h-full object-contain opacity-0 pointer-events-none"
+          : `${widthClass} h-auto rounded-[var(--ds-radius-xs)] border border-(--ds-border-subtle) object-contain block`
+      }
+    />
+  ) : null;
 
   return (
     <BlockBorderFrame border={block.border}>
@@ -373,20 +408,20 @@ const ArticleImageBlock = memo(function ArticleImageBlock({
           />
         )}
 
-        {resolvedUrl && !hasImageError ? (
-          <img
-            src={resolvedUrl}
-            alt={block.caption || "Article figure"}
-            loading="lazy"
-            decoding="async"
-            onLoad={() => setImgStatus({ url: resolvedUrl, status: "loaded" })}
-            onError={() => setImgStatus({ url: resolvedUrl, status: "error" })}
-            className={
-              isImageDownloading
-                ? "absolute inset-0 w-full h-full object-contain opacity-0 pointer-events-none"
-                : `${widthClass} h-auto rounded-[var(--ds-radius-xs)] border border-(--ds-border-subtle) object-contain block`
-            }
-          />
+        {imageEl ? (
+          canEnlarge ? (
+            <button
+              type="button"
+              aria-label={block.caption ? `Enlarge image: ${block.caption}` : "Enlarge image"}
+              aria-haspopup="dialog"
+              onClick={() => setIsLightboxOpen(true)}
+              className={`${widthClass} p-0 m-0 bg-transparent border-0 rounded-[var(--ds-radius-xs)] cursor-zoom-in block active:scale-[0.99] transition-transform duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-accent-solid)`}
+            >
+              {imageEl}
+            </button>
+          ) : (
+            imageEl
+          )
         ) : !isLoading ? (
           <div className="w-full py-6 px-4 text-center rounded-[var(--ds-radius-sm)] border border-(--ds-border-subtle) bg-(--ds-bg-surface) ds-font-mono text-xs text-(--ds-ink-muted)">
             {trimmedUrl ? `Image unavailable (${trimmedUrl})` : "No image selected"}
@@ -399,6 +434,16 @@ const ArticleImageBlock = memo(function ArticleImageBlock({
           </figcaption>
         )}
       </figure>
+
+      {resolvedUrl && !hasImageError && (
+        <ImageLightbox
+          open={isLightboxOpen}
+          onClose={() => setIsLightboxOpen(false)}
+          src={resolvedUrl}
+          alt={altText}
+          caption={block.caption}
+        />
+      )}
     </BlockBorderFrame>
   );
 });
