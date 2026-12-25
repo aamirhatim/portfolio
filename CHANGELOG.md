@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.5.0] - 2026-12-25 12:16:02
+
+### Added
+- Added a 2nd gen HTTPS Firebase Cloud Function (`functions/`) exposed at `/api/contact` via a Firebase Hosting rewrite (`firebase.json`), delivering private triage emails via Resend using Firebase Secret Manager (`TURNSTILE_SECRET`, `RESEND_API_KEY`, `CONTACT_TO`, `CONTACT_FROM`) with zero auto-replies and zero email addresses exposed client-side.
+- Added server-side anti-spam and abuse controls: Cloudflare Turnstile `siteverify`, hidden `company_website` honeypot and `started_at` timing checks (silent fake `200`), strict field validation (including `<= 2` URLs), `POST`-only enforcement, and a Firestore sliding-window per-IP rate limiter (`contactRateLimits`, 5 requests per 10 minutes, SHA-256 hashed IPs with `expiresAt` for TTL cleanup).
+- Added `TurnstileWidget`, `ContactForm`, `contactValidation`, and Storybook prototype **09 Contact** (`ContactSpecimen`), plus 13 unit tests in `functions/src/contact.test.ts` (0 vulnerabilities on `firebase-admin@^14.7.0` / `firebase-functions@^7.4.1`).
+- Integrated `/contact` (`ContactPage.tsx`) into the live site: added `Contact` to `INTERNAL_LINKS` (under **Projects** as an arrow link on desktop and inside `MobileNavModal` on mobile) with document title, full-bleed mobile `PaperSheet`, post-transition heading focus, and directional View Transitions.
+
+### Changed
+- Added an explicit `textSizeClassName` prop (default `"text-sm"`) to `formControlClasses`, `Input`, and `Textarea` to prevent Tailwind v4 rule-order collisions so `ContactForm` inputs render at `16px` (`text-base`) on mobile.
+- Made `Callout` `children` optional for single-line status confirmations.
+- Updated `firebase.json` CSP to allow `https://challenges.cloudflare.com` (`script-src`, `frame-src`, `connect-src`), added `functions` emulator port `5005`, proxied `/api/contact` in `vite.config.ts`, updated `eslint.config.js`/`.gitignore`/`.env.example`, and documented secret setup and TTL cleanup in `README.md`.
+
+### Fixed
+- Hardened `extractClientIp` in `functions/src/contactHandler.ts` to prefer `fastly-client-ip` and rightmost `x-forwarded-for` entries instead of spoofable leftmost values, added CR/LF and format validation for `CONTACT_TO`/`CONTACT_FROM`, removed failed Turnstile `<script>` tags on error so retries recover, and deferred Turnstile rendering until theme resolution completes so dark-mode loads mount once.
+
+
 ## [10.4.2] - 2026-12-22 22:19:25
 
 ### Changed
