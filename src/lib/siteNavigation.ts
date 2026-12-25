@@ -9,6 +9,7 @@ export const INTERNAL_LINKS: readonly NavLinkEntry[] = [
   { label: "About", href: "/about" },
   { label: "Experience", href: "/experience" },
   { label: "Projects", href: "/projects" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export const EXTERNAL_LINKS: readonly NavLinkEntry[] = [

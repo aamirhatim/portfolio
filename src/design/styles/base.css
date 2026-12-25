@@ -699,10 +699,16 @@ html.ds-custom-cursor-active :where(:disabled, [aria-disabled="true"]) {
   view-transition-name: home-experience;
 }
 
+.ds-home-contact {
+  view-transition-name: home-contact;
+}
+
 ::view-transition-old(home-about),
 ::view-transition-new(home-about),
 ::view-transition-old(home-experience),
 ::view-transition-new(home-experience),
+::view-transition-old(home-contact),
+::view-transition-new(home-contact),
 ::view-transition-old(home-project-header),
 ::view-transition-new(home-project-header),
 ::view-transition-old(projects-tabs),
@@ -742,7 +748,8 @@ html[data-vt-from="home"] {
   --ds-vt-enter-delay: 280ms;
 }
 html[data-vt-from="about"],
-html[data-vt-from="experience"] {
+html[data-vt-from="experience"],
+html[data-vt-from="contact"] {
   --ds-vt-enter-delay: 200ms;
 }
 html[data-vt-from="projects"] {
@@ -759,7 +766,8 @@ html[data-vt-from="home"]::view-transition-old(home-project-4) { animation: ds-v
 html[data-vt-from="home"]::view-transition-old(home-project-5) { animation: ds-vt-slide-out-right 220ms var(--ds-ease-out) 175ms both; }
 
 html[data-vt-from="about"]::view-transition-old(home-about),
-html[data-vt-from="experience"]::view-transition-old(home-experience) {
+html[data-vt-from="experience"]::view-transition-old(home-experience),
+html[data-vt-from="contact"]::view-transition-old(home-contact) {
   animation: ds-sheet-fade-down 240ms var(--ds-ease-out) 0ms both;
 }
 
@@ -785,7 +793,8 @@ html[data-vt-to="home"]::view-transition-new(home-project-4) { animation: ds-vt-
 html[data-vt-to="home"]::view-transition-new(home-project-5) { animation: ds-vt-slide-in-from-right 260ms var(--ds-ease-out) calc(var(--ds-vt-enter-delay) + 175ms) both; }
 
 html[data-vt-to="about"]::view-transition-new(home-about),
-html[data-vt-to="experience"]::view-transition-new(home-experience) {
+html[data-vt-to="experience"]::view-transition-new(home-experience),
+html[data-vt-to="contact"]::view-transition-new(home-contact) {
   animation: ds-sheet-fade-up 320ms var(--ds-ease-out) var(--ds-vt-enter-delay) both;
 }
 

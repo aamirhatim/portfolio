@@ -11,6 +11,7 @@ import { HomePage } from "./components/pages/HomePage";
 import { AboutPage } from "./components/pages/AboutPage";
 import { ExperiencePage } from "./components/pages/ExperiencePage";
 import { ProjectsPage } from "./components/pages/ProjectsPage";
+import { ContactPage } from "./components/pages/ContactPage";
 
 const AdminPage = lazy(() =>
   import("./components/pages/AdminPage").then((m) => ({ default: m.AdminPage }))
@@ -33,6 +34,7 @@ export function App() {
               <Route path="about" element={<AboutPage />} />
               <Route path="experience" element={<ExperiencePage />} />
               <Route path="projects/:projectId?" element={<ProjectsPage />} />
+              <Route path="contact" element={<ContactPage />} />
             </Route>
             <Route
               path="admin"

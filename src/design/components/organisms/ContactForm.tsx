@@ -228,7 +228,8 @@ export function ContactForm({
       <header className="flex flex-col gap-3">
         <h2
           id={headingId}
-          className="ds-font-serif text-3xl sm:text-4xl font-semibold tracking-tight m-0 text-(--ds-ink-primary)"
+          tabIndex={-1}
+          className="ds-font-serif text-3xl sm:text-4xl font-semibold tracking-tight m-0 text-(--ds-ink-primary) focus:outline-none focus-visible:outline-2 focus-visible:outline-(--ds-accent-solid) rounded-[var(--ds-radius-xs)] w-fit"
         >
           {title}
         </h2>

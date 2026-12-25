@@ -19,6 +19,7 @@ const ROUTE_TITLES: Record<string, string> = {
   "/about": "Aamir Husain | About",
   "/experience": "Aamir Husain | Experience",
   "/projects": "Aamir Husain | Projects",
+  "/contact": "Aamir Husain | Contact",
 };
 
 /**
@@ -50,7 +51,10 @@ export function HomeSplitLayout() {
 
   const isProjectsArea =
     normalizedPath === "/projects" || normalizedPath.startsWith("/projects/");
-  const isSheetRoute = normalizedPath === "/about" || normalizedPath === "/experience";
+  const isSheetRoute =
+    normalizedPath === "/about" ||
+    normalizedPath === "/experience" ||
+    normalizedPath === "/contact";
   const isProjectArticle = normalizedPath.startsWith("/projects/");
 
   useEffect(() => {
@@ -98,7 +102,11 @@ export function HomeSplitLayout() {
   }, [normalizedPath]);
 
   const focusStageAfterTransition = (targetPath: string) => {
-    if (targetPath === "/about" || targetPath === "/experience") {
+    if (
+      targetPath === "/about" ||
+      targetPath === "/experience" ||
+      targetPath === "/contact"
+    ) {
       const heading = stageRef.current?.querySelector("h2");
       if (heading instanceof HTMLElement) {
         heading.focus({ preventScroll: true });
