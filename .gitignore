@@ -28,6 +28,9 @@ illustrator/
 .env
 .env.local
 .env.*.local
+functions/.secret.local
+functions/lib/
+functions/node_modules/
 
 # Logs
 npm-debug.log*

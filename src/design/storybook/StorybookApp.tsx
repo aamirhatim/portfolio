@@ -11,6 +11,7 @@ import { TypographySpecimen } from "./components/TypographySpecimen";
 import { ComponentGallery } from "./components/ComponentGallery";
 import { ArticleSheetSpecimen } from "./components/ArticleSheetSpecimen";
 import { ExperienceSpecimen } from "./components/ExperienceSpecimen";
+import { ContactSpecimen } from "./components/ContactSpecimen";
 
 const NAV_ANCHORS = [
   { id: "colors", label: "01 Color" },
@@ -21,6 +22,7 @@ const NAV_ANCHORS = [
   { id: "specimens", label: "06 Specimens" },
   { id: "article-sheet", label: "07 Article Sheet" },
   { id: "experience", label: "08 Experience" },
+  { id: "contact", label: "09 Contact" },
 ];
 
 const GRAIN_OPTIONS: { id: GrainPresetId; label: string }[] = [
@@ -324,6 +326,16 @@ export function StorybookApp() {
           agentNote="Inspect Paper Sheet layout, role details toggle, track tabs, and geometric skeletons."
         >
           <ExperienceSpecimen themeMode={themeMode} />
+        </SpecimenSection>
+
+        <SpecimenSection
+          id="contact"
+          index="09"
+          title="Contact Form Prototype"
+          subtitle="Private triage contact form with inline post-interaction validation, hidden honeypot and mount timing fields, Cloudflare Turnstile widget, and accessible success/error states."
+          agentNote="Prototype only — not yet integrated into site routes. Zero email addresses or mailto: links."
+        >
+          <ContactSpecimen themeMode={themeMode} />
         </SpecimenSection>
 
         <footer className="pt-6 pb-10 border-t border-(--ds-border-subtle) flex flex-wrap items-center justify-between gap-3 ds-font-mono text-xs text-(--ds-ink-muted)">

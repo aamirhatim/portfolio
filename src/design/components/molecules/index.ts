@@ -53,3 +53,6 @@ export type {
   ThemeToggleProps,
   ThemeToggleSurface,
 } from "./ThemeToggle";
+
+export { TurnstileWidget } from "./TurnstileWidget";
+export type { TurnstileWidgetProps } from "./TurnstileWidget";

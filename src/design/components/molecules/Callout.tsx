@@ -15,7 +15,7 @@ export interface CalloutProps {
   /** Optional surface grain intensity. Defaults to 'off'. */
   grain?: GrainLevel;
   title: string;
-  children: ReactNode;
+  children?: ReactNode;
   className?: string;
 }
 
@@ -82,9 +82,11 @@ export function Callout({
         <p className="text-sm font-semibold text-(--ds-ink-primary) m-0">
           {title}
         </p>
-        <div className="text-sm text-(--ds-ink-secondary) leading-relaxed">
-          {children}
-        </div>
+        {children && (
+          <div className="text-sm text-(--ds-ink-secondary) leading-relaxed">
+            {children}
+          </div>
+        )}
       </div>
     </aside>
   );

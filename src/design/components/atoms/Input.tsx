@@ -15,6 +15,8 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   leadingIcon?: ReactNode;
   /** Optional interactive slot (e.g. password toggle, clear button) inside the right edge. */
   trailingSlot?: ReactNode;
+  /** Optional font-size utility overriding the default `"text-sm"` (avoids Tailwind v4 rule-order conflicts). */
+  textSizeClassName?: string;
   /** Optional classes applied to the outer field container. */
   containerClassName?: string;
   /** Optional forwarded input ref (React 19). */
@@ -34,6 +36,7 @@ export function Input({
   id,
   required,
   disabled,
+  textSizeClassName = "text-sm",
   containerClassName = "",
   className = "",
   ref,
@@ -73,7 +76,7 @@ export function Input({
           disabled={disabled}
           aria-invalid={error ? "true" : undefined}
           aria-describedby={describedBy}
-          className={`${getFormControlClasses(Boolean(error))} min-h-10 py-2 ${
+          className={`${getFormControlClasses(Boolean(error), textSizeClassName)} min-h-10 py-2 ${
             leadingIcon ? "pl-9" : "pl-3"
           } ${trailingSlot ? "pr-12" : "pr-3"} ${className}`}
         />

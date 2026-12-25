@@ -11,6 +11,8 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
   hint?: string;
   /** Optional validation error message (announced via `role="alert"`). */
   error?: string;
+  /** Optional font-size utility overriding the default `"text-sm"` (avoids Tailwind v4 rule-order conflicts). */
+  textSizeClassName?: string;
   /** Optional classes applied to the outer field container. */
   containerClassName?: string;
   /** Optional forwarded textarea ref (React 19). */
@@ -29,6 +31,7 @@ export function Textarea({
   required,
   disabled,
   rows = 3,
+  textSizeClassName = "text-sm",
   containerClassName = "",
   className = "",
   ref,
@@ -60,7 +63,7 @@ export function Textarea({
         disabled={disabled}
         aria-invalid={error ? "true" : undefined}
         aria-describedby={describedBy}
-        className={`${getFormControlClasses(Boolean(error))} px-3 py-2 ${className}`}
+        className={`${getFormControlClasses(Boolean(error), textSizeClassName)} px-3 py-2 ${className}`}
       />
     </FormField>
   );
