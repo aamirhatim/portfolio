@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.6.0] - 2026-12-27 16:57:12
+
+### Added
+- Added a minimalist, grain-free, mobile-only (`< lg`) `MobileFooter` molecule (`src/components/molecules/MobileFooter.tsx`) mounted in `RootLayout` after `<main>` on all non-`/admin` routes (`contentinfo` landmark), displaying two left-aligned `ActionLink` columns: internal navigation links (`Home`, `About`, `Experience`, `Projects`, `Contact`) and external links (`LinkedIn`, `GitHub`) on the flat `--ds-bg-canvas` background with a `1px` top border and wide safe-area padding (`.ds-safe-footer`).
+- Added deterministic post-commit route focus shifting (`h2[tabindex='-1']` on sheet routes, skipping the closed `MobileNavModal` `<dialog>` heading, or `#main-content` on `/` and `/projects`) and reduced-motion-aware same-route scroll-to-top to `MobileFooter`.
+
+### Changed
+- Shared `MOBILE_INTERNAL_LINKS`, `normalizePath`, and `isSheetRoute` from `src/lib/siteNavigation.ts`, deduplicating them across `MobileNavModal`, `RootLayout`, `HomeSplitLayout`, and `viewTransitions.ts`.
+- Increased `.ds-safe-bottom` padding on mobile/tablet (`6rem` / `sm: 7rem`, restoring `2rem` on `lg+`) so `/` and `/projects` get extra canvas breathing room above the footer while `PaperSheet` card routes meet the footer flush with zero canvas gap. Removed redundant `env(safe-area-inset-bottom)` from `.ds-safe-bottom` and `.ds-safe-sheet-*`.
+- Hardened `TurnstileWidget` (`src/design/components/molecules/TurnstileWidget.tsx`) by removing `overflow-hidden`, adding `min-w-0 shrink-0 leading-none overflow-visible`, and using a `ResizeObserver` to switch between `flexible` (`>= 300px`, `min-h-[65px]`) and `compact` (`< 300px`, `min-h-[140px]`) with stale token invalidation on size changes.
+
+
 ## [10.5.0] - 2026-12-25 12:16:02
 
 ### Added
