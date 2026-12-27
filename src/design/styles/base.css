@@ -949,13 +949,37 @@ html[data-vt-to="projects"]::view-transition-new(all-project-9) { animation: ds-
     }
   }
 
+  /* Canvas breathing room below `/` and `/projects` lists above the mobile footer */
   .ds-safe-bottom {
-    padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 6rem;
+  }
+
+  @media (min-width: 640px) {
+    .ds-safe-bottom {
+      padding-bottom: 7rem;
+    }
   }
 
   @media (min-width: 1024px) {
     .ds-safe-bottom {
       padding-bottom: 2rem;
+    }
+  }
+
+  /* No top margin so card routes (PaperSheet) meet the footer flush with zero canvas gap */
+  .ds-safe-footer {
+    padding-top: 2rem;
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  }
+
+  @media (min-width: 640px) {
+    .ds-safe-footer {
+      padding-top: 2.5rem;
+      padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+      padding-left: max(2rem, env(safe-area-inset-left, 0px));
+      padding-right: max(2rem, env(safe-area-inset-right, 0px));
     }
   }
 
@@ -968,7 +992,7 @@ html[data-vt-to="projects"]::view-transition-new(all-project-9) { animation: ds-
   .ds-safe-sheet-editorial {
     padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
     padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
-    padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 4rem;
   }
 
   @media (min-width: 640px) {

@@ -1,5 +1,6 @@
 import { flushSync } from "react-dom";
 import { NavigateFunction } from "react-router";
+import { normalizePath } from "./siteNavigation";
 
 export type SplitRouteKey = "home" | "about" | "experience" | "projects" | "contact";
 
@@ -20,10 +21,6 @@ const SPLIT_ROUTE_KEYS: Record<string, SplitRouteKey> = {
 };
 
 let activeTransitionSeq = 0;
-
-function normalizePath(path: string): string {
-  return path.length > 1 ? path.replace(/\/+$/, "") : path;
-}
 
 /**
  * Resolves directional View Transition metadata between `/`, `/about`, `/experience`, `/projects`, and `/contact`.

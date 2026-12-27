@@ -2,7 +2,11 @@ import { MouseEvent, useEffect, useState } from "react";
 import { Menu } from "lucide-react";
 import { ActionLink, Dialog, Divider, ThemeToggle } from "../../design/components";
 import { useColorScheme } from "../../lib/hooks/useColorScheme";
-import { EXTERNAL_LINKS, INTERNAL_LINKS, isNavLinkActive } from "../../lib/siteNavigation";
+import {
+  EXTERNAL_LINKS,
+  isNavLinkActive,
+  MOBILE_INTERNAL_LINKS,
+} from "../../lib/siteNavigation";
 
 export interface MobileNavModalProps {
   currentPath: string;
@@ -12,8 +16,6 @@ export interface MobileNavModalProps {
     href: string
   ) => void;
 }
-
-const MOBILE_INTERNAL_LINKS = [{ label: "Home", href: "/" }, ...INTERNAL_LINKS] as const;
 
 /**
  * Persistent mobile/tablet (`< lg`) menu trigger anchored in the upper-right corner,

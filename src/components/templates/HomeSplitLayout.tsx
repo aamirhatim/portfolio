@@ -2,7 +2,11 @@ import { MouseEvent, useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { ThemeToggle } from "../../design/components";
 import { useColorScheme } from "../../lib/hooks/useColorScheme";
-import { isModifiedClick } from "../../lib/siteNavigation";
+import {
+  isModifiedClick,
+  isSheetRoute as isSheetRoutePath,
+  normalizePath,
+} from "../../lib/siteNavigation";
 import {
   getHomeSplitTransition,
   navigateWithViewTransition,
@@ -46,15 +50,11 @@ export function HomeSplitLayout() {
 
   useEffect(() => clearPendingCloseTimer, []);
 
-  const normalizedPath =
-    location.pathname.length > 1 ? location.pathname.replace(/\/+$/, "") : location.pathname;
+  const normalizedPath = normalizePath(location.pathname);
 
   const isProjectsArea =
     normalizedPath === "/projects" || normalizedPath.startsWith("/projects/");
-  const isSheetRoute =
-    normalizedPath === "/about" ||
-    normalizedPath === "/experience" ||
-    normalizedPath === "/contact";
+  const isSheetRoute = isSheetRoutePath(normalizedPath);
   const isProjectArticle = normalizedPath.startsWith("/projects/");
 
   useEffect(() => {
@@ -102,11 +102,7 @@ export function HomeSplitLayout() {
   }, [normalizedPath]);
 
   const focusStageAfterTransition = (targetPath: string) => {
-    if (
-      targetPath === "/about" ||
-      targetPath === "/experience" ||
-      targetPath === "/contact"
-    ) {
+    if (isSheetRoutePath(targetPath)) {
       const heading = stageRef.current?.querySelector("h2");
       if (heading instanceof HTMLElement) {
         heading.focus({ preventScroll: true });

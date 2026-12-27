@@ -1,7 +1,9 @@
 import { useEffect } from "react";
-import { Outlet } from "react-router";
+import { Outlet, useLocation } from "react-router";
 import { CustomCursor } from "../../design/components";
+import { normalizePath } from "../../lib/siteNavigation";
 import { ErrorBoundary } from "../atoms/ErrorBoundary";
+import { MobileFooter } from "../molecules/MobileFooter";
 
 /**
  * Root layout shell:
@@ -9,6 +11,12 @@ import { ErrorBoundary } from "../atoms/ErrorBoundary";
  * - Dark mode: carbon e-ink canvas with stationary crimson grain.
  */
 export function RootLayout() {
+  const location = useLocation();
+  const normalizedPath = normalizePath(location.pathname);
+  const isAdminRoute = normalizedPath === "/admin";
+  const isProjectsArea =
+    normalizedPath === "/projects" || normalizedPath.startsWith("/projects/");
+
   // Stay in sync when color scheme is toggled across tabs (e.g., Storybook -> main site)
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -49,6 +57,10 @@ export function RootLayout() {
           <Outlet />
         </ErrorBoundary>
       </main>
+
+      {!isAdminRoute && (
+        <MobileFooter currentPath={normalizedPath} isProjectsArea={isProjectsArea} />
+      )}
     </div>
   );
 }

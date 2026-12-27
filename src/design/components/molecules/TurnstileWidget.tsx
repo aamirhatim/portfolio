@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
 const TURNSTILE_SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+// Cloudflare Turnstile's `flexible` mode enforces a 300px minimum width.
+const TURNSTILE_FLEXIBLE_MIN_WIDTH = 300;
+const TURNSTILE_MIN_HEIGHT_CLASS = {
+  flexible: "min-h-[65px]",
+  compact: "min-h-[140px]",
+} as const;
 
 interface TurnstileRenderOptions {
   sitekey: string;
@@ -114,12 +120,46 @@ export function TurnstileWidget({
   const widgetIdRef = useRef<string | null>(null);
   const onTokenChangeRef = useRef(onTokenChange);
   const prevResetKeyRef = useRef(resetKey);
+  const lastSizeRef = useRef<"flexible" | "compact" | null>(null);
   const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark" | null>(null);
+  const [widgetSize, setWidgetSize] = useState<"flexible" | "compact" | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     onTokenChangeRef.current = onTokenChange;
   }, [onTokenChange]);
+
+  // Switch to `compact` (150x140) when container is narrower than `flexible`'s 300px minimum.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const syncSize = (width: number) => {
+      if (width <= 0) return;
+      const nextSize: "flexible" | "compact" =
+        width < TURNSTILE_FLEXIBLE_MIN_WIDTH ? "compact" : "flexible";
+      if (lastSizeRef.current === nextSize) return;
+      if (lastSizeRef.current !== null) {
+        onTokenChangeRef.current("");
+      }
+      lastSizeRef.current = nextSize;
+      setWidgetSize(nextSize);
+    };
+
+    syncSize(container.getBoundingClientRect().width);
+
+    if (typeof ResizeObserver === "undefined") {
+      return undefined;
+    }
+
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        syncSize(entry.contentRect.width);
+      }
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
 
   // Track theme changes from scoped Storybook frames, <meta name="color-scheme">, or OS preference.
   useEffect(() => {
@@ -144,10 +184,10 @@ export function TurnstileWidget({
     };
   }, []);
 
-  // Render Turnstile explicitly and clean up on unmount or theme/siteKey change.
+  // Render Turnstile explicitly and clean up on unmount or theme/size/siteKey change.
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || !siteKey || !resolvedTheme) return;
+    if (!container || !siteKey || !resolvedTheme || !widgetSize) return;
 
     let cancelled = false;
 
@@ -169,7 +209,7 @@ export function TurnstileWidget({
         widgetIdRef.current = turnstile.render(containerRef.current, {
           sitekey: siteKey,
           theme: resolvedTheme,
-          size: "flexible",
+          size: widgetSize,
           appearance: "always",
           callback: (token) => onTokenChangeRef.current(token),
           "expired-callback": () => onTokenChangeRef.current(""),
@@ -195,7 +235,7 @@ export function TurnstileWidget({
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey, resolvedTheme]);
+  }, [siteKey, resolvedTheme, widgetSize]);
 
   // Reset single-use token when parent bumps `resetKey`.
   useEffect(() => {
@@ -215,7 +255,7 @@ export function TurnstileWidget({
     <div className={`flex flex-col gap-1.5 ${className}`}>
       <div
         ref={containerRef}
-        className="min-h-[65px] w-full rounded-[var(--ds-radius-sm)] overflow-hidden"
+        className={`${TURNSTILE_MIN_HEIGHT_CLASS[widgetSize ?? "flexible"]} w-full min-w-0 shrink-0 leading-none overflow-visible`}
         aria-label="Human verification challenge"
       />
       {loadFailed && (
