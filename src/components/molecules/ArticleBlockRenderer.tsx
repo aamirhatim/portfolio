@@ -4,18 +4,14 @@ import {
   memo,
   ReactNode,
   Suspense,
-  useContext,
   useEffect,
   useRef,
-  useState,
-  useSyncExternalStore,
 } from "react";
 import katex from "katex";
 import ReactMarkdown, { Components } from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import { FirebaseAppContext } from "../../context/firebaseAppContext";
 import {
   ArticleBlockType,
   CodeBlockType,
@@ -34,8 +30,9 @@ import {
   Table,
   TableColumn,
 } from "../../design/components";
-import { loadImgIntoCache } from "../../lib/firestoreLib";
-import { getSafeLinkHref, isSafeStorageFilename } from "../../lib/urlUtils";
+import { useResolvedArticleImage } from "../../lib/hooks/useResolvedArticleImage";
+import { getSafeLinkHref } from "../../lib/urlUtils";
+import { ArticleHeroImage } from "./ArticleHeroImage";
 import { ImageLightbox } from "./ImageLightbox";
 
 const LazyCodeBlock = lazy(() =>
@@ -47,29 +44,6 @@ const LazyCodeBlock = lazy(() =>
 // Lifted outside components so ReactMarkdown doesn't rebuild plugin pipelines on every render
 const REMARK_PLUGINS = [remarkGfm, remarkMath];
 const REHYPE_PLUGINS = [rehypeKatex];
-
-function isDirectImageUrl(url: string): boolean {
-  if (!url || url.startsWith("//")) return false;
-  if (url.startsWith("/")) return true;
-  return url.startsWith("https://");
-}
-
-function getPreviewOverride(
-  previewUrls: Record<string, string> | undefined,
-  key: string
-): string | null {
-  if (!previewUrls || !key || !Object.hasOwn(previewUrls, key)) return null;
-  const candidate = previewUrls[key];
-  if (typeof candidate !== "string") return null;
-  if (
-    candidate.startsWith("blob:") ||
-    candidate.startsWith("https://") ||
-    (candidate.startsWith("/") && !candidate.startsWith("//"))
-  ) {
-    return candidate;
-  }
-  return null;
-}
 
 const MARKDOWN_PARAGRAPH_COMPONENTS: Components = {
   a: ({ href, children }) => {
@@ -315,43 +289,6 @@ const IMAGE_SIZE_CLASSES: Record<NonNullable<ImageBlockType["size"]>, string> = 
   xl: "max-w-[560px]",
 };
 
-const MOBILE_MEDIA_QUERY = "(max-width: 1023.98px)";
-const mobileMediaListeners = new Set<() => void>();
-let mobileMediaQueryList: MediaQueryList | null = null;
-
-function notifyMobileMediaListeners() {
-  for (const listener of mobileMediaListeners) {
-    listener();
-  }
-}
-
-function subscribeIsMobile(listener: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  if (!mobileMediaQueryList) {
-    mobileMediaQueryList = window.matchMedia(MOBILE_MEDIA_QUERY);
-    mobileMediaQueryList.addEventListener("change", notifyMobileMediaListeners);
-  }
-  mobileMediaListeners.add(listener);
-  return () => {
-    mobileMediaListeners.delete(listener);
-    if (mobileMediaListeners.size === 0 && mobileMediaQueryList) {
-      mobileMediaQueryList.removeEventListener("change", notifyMobileMediaListeners);
-      mobileMediaQueryList = null;
-    }
-  };
-}
-
-function getIsMobileSnapshot(): boolean {
-  if (typeof window === "undefined") return false;
-  return mobileMediaQueryList
-    ? mobileMediaQueryList.matches
-    : window.matchMedia(MOBILE_MEDIA_QUERY).matches;
-}
-
-function useIsMobile(): boolean {
-  return useSyncExternalStore(subscribeIsMobile, getIsMobileSnapshot, () => false);
-}
-
 const ArticleImageBlock = memo(function ArticleImageBlock({
   block,
   imagePreviewUrls,
@@ -359,67 +296,24 @@ const ArticleImageBlock = memo(function ArticleImageBlock({
   block: ImageBlockType;
   imagePreviewUrls?: Record<string, string>;
 }) {
-  const firebaseAppContext = useContext(FirebaseAppContext);
-  const trimmedUrl = typeof block.url === "string" ? block.url.trim() : "";
-  const previewOverrideUrl = getPreviewOverride(imagePreviewUrls, trimmedUrl);
-  const directUrl = previewOverrideUrl ?? (isDirectImageUrl(trimmedUrl) ? trimmedUrl : null);
-  const validStorageFile = Boolean(trimmedUrl && isSafeStorageFilename(trimmedUrl));
-  const imgPath =
-    directUrl ?? (validStorageFile ? `proj_img/${block.projectId}/article/${trimmedUrl}` : "");
+  const {
+    trimmedUrl,
+    resolvedUrl,
+    isLoading,
+    isImageDownloading,
+    hasImageError,
+    canEnlarge,
+    isLightboxOpen,
+    setIsLightboxOpen,
+    markLoaded,
+    markError,
+  } = useResolvedArticleImage({
+    projectId: block.projectId,
+    url: block.url,
+    imagePreviewUrls,
+  });
 
-  const [loadedState, setLoadedState] = useState<{
-    path: string;
-    url: string | null;
-  } | null>(null);
-  const [imgStatus, setImgStatus] = useState<{
-    url: string;
-    status: "loaded" | "error";
-  } | null>(null);
-  const isMobile = useIsMobile();
-  const [prevIsMobile, setPrevIsMobile] = useState(isMobile);
-  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
-
-  if (prevIsMobile !== isMobile) {
-    setPrevIsMobile(isMobile);
-    if (!isMobile && isLightboxOpen) {
-      setIsLightboxOpen(false);
-    }
-  }
-
-  useEffect(() => {
-    if (!imgPath || directUrl || !firebaseAppContext) return;
-
-    let active = true;
-
-    loadImgIntoCache(firebaseAppContext, imgPath)
-      .then((url) => {
-        if (!active) return;
-        setLoadedState({ path: imgPath, url: url ?? null });
-      })
-      .catch(() => {
-        if (active) {
-          setLoadedState({ path: imgPath, url: null });
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [directUrl, firebaseAppContext, imgPath]);
-
-  const isResolvingUrl =
-    Boolean(imgPath) && !directUrl && Boolean(firebaseAppContext) && loadedState?.path !== imgPath;
-  const resolvedUrl =
-    directUrl ?? (loadedState?.path === imgPath ? loadedState.url : null);
-  const isImageDownloading =
-    Boolean(resolvedUrl) && imgStatus?.url !== resolvedUrl;
-  const hasImageError =
-    Boolean(resolvedUrl) &&
-    imgStatus?.url === resolvedUrl &&
-    imgStatus.status === "error";
-  const isLoading = isResolvingUrl || isImageDownloading;
   const widthClass = block.size ? `w-full ${IMAGE_SIZE_CLASSES[block.size]}` : "w-full";
-  const canEnlarge = isMobile && !isLoading && Boolean(resolvedUrl) && !hasImageError;
   const altText = block.caption || "Article figure";
 
   const imageEl = resolvedUrl && !hasImageError ? (
@@ -428,8 +322,8 @@ const ArticleImageBlock = memo(function ArticleImageBlock({
       alt={altText}
       loading="lazy"
       decoding="async"
-      onLoad={() => setImgStatus({ url: resolvedUrl, status: "loaded" })}
-      onError={() => setImgStatus({ url: resolvedUrl, status: "error" })}
+      onLoad={() => markLoaded(resolvedUrl)}
+      onError={() => markError(resolvedUrl)}
       className={
         isImageDownloading
           ? "absolute inset-0 w-full h-full object-contain opacity-0 pointer-events-none"
@@ -535,6 +429,8 @@ export const ArticleBlockRenderer = memo(function ArticleBlockRenderer({
   imagePreviewUrls,
 }: ArticleBlockRendererProps) {
   switch (block.type) {
+    case "hero":
+      return <ArticleHeroImage block={block} imagePreviewUrls={imagePreviewUrls} />;
     case "title":
       return <ArticleTitleBlock block={block} />;
     case "paragraph":

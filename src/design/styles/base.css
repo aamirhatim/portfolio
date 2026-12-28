@@ -554,12 +554,30 @@ html.ds-custom-cursor-active :where(:disabled, [aria-disabled="true"]) {
   cursor: not-allowed;
 }
 
-.ds-cursor {
+.ds-cursor,
+.ds-cursor[popover] {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
   z-index: 10000;
   pointer-events: none;
+}
+
+.ds-cursor[popover]::backdrop {
+  display: none;
+}
+
+@supports not selector(:popover-open) {
+  html.ds-custom-cursor-active dialog:modal,
+  html.ds-custom-cursor-active dialog:modal :where(a, button, summary, [role="button"], [role="tab"], select, label) {
+    cursor: auto;
+  }
 }
 
 .ds-cursor-dot {

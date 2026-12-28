@@ -11,6 +11,7 @@ import {
   Skeleton,
 } from "../../design/components";
 import { GrainLevel } from "../../design/tokens/grain";
+import { ensureHeroFirst } from "../../lib/articleBlocks";
 import { getSafeExternalUrl } from "../../lib/urlUtils";
 import { ArticleBlockRenderer } from "../molecules/ArticleBlockRenderer";
 import { ArticleBodySkeleton, ArticleSheetSkeleton } from "./ArticleSheetSkeleton";
@@ -67,7 +68,8 @@ export function ProjectArticleSheet({
 }: ProjectArticleSheetProps) {
   const sortedBlocks = useMemo(() => {
     if (!Array.isArray(article?.blocks)) return [];
-    return [...article.blocks].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const byOrder = [...article.blocks].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    return ensureHeroFirst(byOrder);
   }, [article]);
 
   const safeCodeUrl = getSafeExternalUrl(project?.code);

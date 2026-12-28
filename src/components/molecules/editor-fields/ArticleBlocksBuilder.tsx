@@ -1,8 +1,10 @@
+import { useEffect, useRef } from "react";
 import { ArticleBlockType } from "../../../data/datatypes";
 import { BlockHeaderControls } from "./BlockHeaderControls";
 import { BlockToolbar } from "./BlockToolbar";
 import { CodeEditor } from "./CodeEditor";
 import { FormulaEditor } from "./FormulaEditor";
+import { HeroImageEditor } from "./HeroImageEditor";
 import { ImageEditor } from "./ImageEditor";
 import { ListEditor } from "./ListEditor";
 import { ParagraphEditor } from "./ParagraphEditor";
@@ -17,9 +19,11 @@ export interface EditorBlockEntry {
 
 export interface ArticleBlocksBuilderProps {
   entries: EditorBlockEntry[];
+  hasHero: boolean;
   existingImages: string[];
   imagePreviewUrls: Record<string, string>;
-  onAddBlock: (type: ArticleBlockType["type"]) => void;
+  onToggleHero: () => void;
+  onAddBlock: (type: Exclude<ArticleBlockType["type"], "hero">) => void;
   onUpdateBlock: (index: number, updatedBlock: ArticleBlockType) => void;
   onDeleteBlock: (index: number) => void;
   onMoveBlock: (index: number, direction: "up" | "down") => void;
@@ -42,8 +46,10 @@ function getSafePreviewUrl(
  */
 export function ArticleBlocksBuilder({
   entries,
+  hasHero,
   existingImages,
   imagePreviewUrls,
+  onToggleHero,
   onAddBlock,
   onUpdateBlock,
   onDeleteBlock,
@@ -52,8 +58,41 @@ export function ArticleBlocksBuilder({
   onStageImage,
   onClearStagedImage,
 }: ArticleBlocksBuilderProps) {
+  const heroCardRef = useRef<HTMLDivElement>(null);
+  const shouldScrollToHeroRef = useRef(false);
+
+  useEffect(() => {
+    if (!hasHero || !shouldScrollToHeroRef.current) return;
+    shouldScrollToHeroRef.current = false;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    heroCardRef.current?.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "center",
+    });
+  }, [hasHero]);
+
+  const handleToggleHero = () => {
+    if (!hasHero) {
+      shouldScrollToHeroRef.current = true;
+    }
+    onToggleHero();
+  };
+
   const renderBlockEditor = (block: ArticleBlockType, idx: number) => {
     switch (block.type) {
+      case "hero":
+        return (
+          <HeroImageEditor
+            block={block}
+            existingImages={existingImages}
+            stagedPreviewUrl={getSafePreviewUrl(imagePreviewUrls, block.url)}
+            onChange={(updated) => onUpdateBlock(idx, updated)}
+            onStageImage={onStageImage}
+            onClearStagedImage={onClearStagedImage}
+          />
+        );
       case "paragraph":
         return (
           <ParagraphEditor
@@ -120,14 +159,17 @@ export function ArticleBlocksBuilder({
         {entries.map(({ _key, block }, idx) => (
           <div
             key={_key}
+            ref={block.type === "hero" ? heroCardRef : undefined}
             className="rounded-[var(--ds-radius-md)] border border-(--ds-border-subtle) bg-(--ds-bg-subtle)/30 p-4 flex flex-col gap-4"
           >
             <BlockHeaderControls
               idx={idx}
               type={block.type}
               border={block.border}
-              isFirst={idx === 0}
+              isFirst={idx === 0 || (idx === 1 && hasHero)}
               isLast={idx === entries.length - 1}
+              showBorderToggle={block.type !== "hero"}
+              showReorderControls={block.type !== "hero"}
               onBorderChange={(checked) => onUpdateBlockBorder(idx, checked)}
               onMoveUp={() => onMoveBlock(idx, "up")}
               onMoveDown={() => onMoveBlock(idx, "down")}
@@ -146,7 +188,11 @@ export function ArticleBlocksBuilder({
       </div>
 
       <div className="flex justify-center pt-1">
-        <BlockToolbar onAddBlock={onAddBlock} />
+        <BlockToolbar
+          hasHero={hasHero}
+          onToggleHero={handleToggleHero}
+          onAddBlock={onAddBlock}
+        />
       </div>
     </div>
   );

@@ -8,6 +8,8 @@ export interface BlockHeaderControlsProps {
   border: boolean;
   isFirst: boolean;
   isLast: boolean;
+  showBorderToggle?: boolean;
+  showReorderControls?: boolean;
   onBorderChange: (checked: boolean) => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
@@ -23,6 +25,8 @@ export function BlockHeaderControls({
   border,
   isFirst,
   isLast,
+  showBorderToggle = true,
+  showReorderControls = true,
   onBorderChange,
   onMoveUp,
   onMoveDown,
@@ -40,28 +44,38 @@ export function BlockHeaderControls({
       </div>
 
       <div className="flex items-center gap-2">
-        <Checkbox
-          label="Border"
-          checked={border}
-          onChange={(event) => onBorderChange(event.target.checked)}
-        />
+        {showBorderToggle && (
+          <Checkbox
+            label="Border"
+            checked={border}
+            onChange={(event) => onBorderChange(event.target.checked)}
+          />
+        )}
 
-        <span aria-hidden="true" className="h-4 w-px bg-(--ds-border-subtle) mx-1" />
+        {showBorderToggle && showReorderControls && (
+          <span aria-hidden="true" className="h-4 w-px bg-(--ds-border-subtle) mx-1" />
+        )}
 
-        <IconButton
-          icon={<ChevronUp size={15} />}
-          label={`Move block ${idx + 1} up`}
-          disabled={isFirst}
-          onClick={onMoveUp}
-        />
-        <IconButton
-          icon={<ChevronDown size={15} />}
-          label={`Move block ${idx + 1} down`}
-          disabled={isLast}
-          onClick={onMoveDown}
-        />
+        {showReorderControls && (
+          <>
+            <IconButton
+              icon={<ChevronUp size={15} />}
+              label={`Move block ${idx + 1} up`}
+              disabled={isFirst}
+              onClick={onMoveUp}
+            />
+            <IconButton
+              icon={<ChevronDown size={15} />}
+              label={`Move block ${idx + 1} down`}
+              disabled={isLast}
+              onClick={onMoveDown}
+            />
+          </>
+        )}
 
-        <span aria-hidden="true" className="h-4 w-px bg-(--ds-border-subtle) mx-1" />
+        {(showBorderToggle || showReorderControls) && (
+          <span aria-hidden="true" className="h-4 w-px bg-(--ds-border-subtle) mx-1" />
+        )}
 
         <IconButton
           icon={<Trash2 size={15} />}

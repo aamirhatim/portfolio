@@ -160,6 +160,46 @@ export function CustomCursor({
     el.dataset.surface = surface;
     commitState();
 
+    // Promote cursor into the browser top layer via manual popover so it paints above
+    // native <dialog> modals (showModal()) and their backdrops without blocking clicks.
+    const supportsPopover = Object.hasOwn(HTMLElement.prototype, "popover");
+    const promoteToTopLayer = () => {
+      if (!supportsPopover || !el.isConnected) return;
+      try {
+        if (el.matches(":popover-open")) {
+          el.hidePopover();
+        }
+        el.showPopover();
+      } catch {
+        // Ignore transient invalid-state errors during rapid DOM teardown
+      }
+    };
+
+    if (supportsPopover) {
+      el.setAttribute("popover", "manual");
+      promoteToTopLayer();
+    }
+
+    // Re-promote the cursor whenever any native <dialog> opens so it moves above
+    // the newly pushed modal in the top-layer stacking order.
+    const dialogObserver = supportsPopover
+      ? new MutationObserver((mutations) => {
+          for (const mutation of mutations) {
+            const target = mutation.target;
+            if (target instanceof HTMLDialogElement && target.open && target.matches(":modal")) {
+              promoteToTopLayer();
+              break;
+            }
+          }
+        })
+      : null;
+
+    dialogObserver?.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["open"],
+      subtree: true,
+    });
+
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("pointerdown", handlePointerDown, { passive: true });
     window.addEventListener("pointerup", handlePointerUp, { passive: true });
@@ -169,6 +209,17 @@ export function CustomCursor({
 
     return () => {
       root.classList.remove("ds-custom-cursor-active");
+      dialogObserver?.disconnect();
+      if (supportsPopover) {
+        try {
+          if (el.isConnected && el.matches(":popover-open")) {
+            el.hidePopover();
+          }
+        } catch {
+          // Ignore teardown errors
+        }
+        el.removeAttribute("popover");
+      }
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
       }

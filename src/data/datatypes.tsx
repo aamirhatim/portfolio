@@ -26,6 +26,12 @@ export type ParagraphBlockType = BaseArticleBlock & {
     content: string,
 }
 
+export type HeroBlockType = BaseArticleBlock & {
+    type: "hero",
+    url: string,
+    caption?: string,
+}
+
 export type ImageBlockType = BaseArticleBlock & {
     type: "image",
     url: string,
@@ -72,6 +78,7 @@ export type TableBlockType = BaseArticleBlock & {
 }
 
 export type ArticleBlockType =
+    | HeroBlockType
     | ParagraphBlockType
     | ImageBlockType
     | CodeBlockType

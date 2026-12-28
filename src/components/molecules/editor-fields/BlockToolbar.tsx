@@ -5,6 +5,7 @@ import {
   Grid3X3,
   Image as ImageIcon,
   List,
+  PanelTop,
   SquareFunction,
   Type,
 } from "lucide-react";
@@ -16,6 +17,7 @@ const BLOCK_ACTIONS: {
   label: string;
   icon: ReactNode;
 }[] = [
+  { type: "hero", label: "Add Hero Image", icon: <PanelTop size={16} /> },
   { type: "title", label: "Add Heading", icon: <ALargeSmall size={16} /> },
   { type: "paragraph", label: "Add Paragraph", icon: <Type size={16} /> },
   { type: "image", label: "Add Image", icon: <ImageIcon size={16} /> },
@@ -26,13 +28,16 @@ const BLOCK_ACTIONS: {
 ];
 
 export interface BlockToolbarProps {
-  onAddBlock: (type: ArticleBlockType["type"]) => void;
+  hasHero: boolean;
+  onToggleHero: () => void;
+  onAddBlock: (type: Exclude<ArticleBlockType["type"], "hero">) => void;
 }
 
 /**
  * Accessible horizontal toolbar for inserting article blocks with single tab-stop roving tabindex.
+ * The Hero button acts as a toggle enforcing a single hero block pinned at the top.
  */
-export function BlockToolbar({ onAddBlock }: BlockToolbarProps) {
+export function BlockToolbar({ hasHero, onToggleHero, onAddBlock }: BlockToolbarProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const btnRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -80,19 +85,40 @@ export function BlockToolbar({ onAddBlock }: BlockToolbarProps) {
       onFocusCapture={handleFocusCapture}
       className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-[var(--ds-radius-md)] border border-(--ds-border-subtle) bg-(--ds-bg-surface) p-1.5 shadow-[var(--ds-shadow-paper)]"
     >
-      {BLOCK_ACTIONS.map((action, idx) => (
-        <IconButton
-          key={action.type}
-          ref={(el: HTMLButtonElement | null) => {
-            btnRefs.current[idx] = el;
-          }}
-          icon={action.icon}
-          label={action.label}
-          variant="ghost"
-          tabIndex={activeIndex === idx ? 0 : -1}
-          onClick={() => onAddBlock(action.type)}
-        />
-      ))}
+      {BLOCK_ACTIONS.map((action, idx) => {
+        const isHero = action.type === "hero";
+        const label = isHero
+          ? hasHero
+            ? "Remove Hero Image"
+            : "Add Hero Image"
+          : action.label;
+
+        return (
+          <IconButton
+            key={action.type}
+            ref={(el: HTMLButtonElement | null) => {
+              btnRefs.current[idx] = el;
+            }}
+            icon={action.icon}
+            label={label}
+            variant="ghost"
+            pressed={isHero ? hasHero : undefined}
+            className={
+              isHero && hasHero
+                ? "bg-(--ds-accent-soft) text-(--ds-accent-text) hover:bg-(--ds-accent-soft)!"
+                : undefined
+            }
+            tabIndex={activeIndex === idx ? 0 : -1}
+            onClick={() => {
+              if (action.type === "hero") {
+                onToggleHero();
+              } else {
+                onAddBlock(action.type);
+              }
+            }}
+          />
+        );
+      })}
     </div>
   );
 }

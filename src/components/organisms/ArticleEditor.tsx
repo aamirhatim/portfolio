@@ -22,6 +22,7 @@ import {
   saveArticle,
   uploadArticleImage,
 } from "../../lib/adminLib";
+import { ensureHeroFirst, isImageLikeBlock } from "../../lib/articleBlocks";
 import { getDocumentFromId } from "../../lib/firestoreLib";
 import { invalidateQuery } from "../../lib/hooks/useCachedQuery";
 import { ArticleStatusBadge } from "../molecules/article-manager/ArticleStatusBadge";
@@ -61,6 +62,8 @@ function createEmptyBlock(
 ): ArticleBlockType {
   const base = { order, projectId, border: false };
   switch (type) {
+    case "hero":
+      return { ...base, type: "hero", url: "", caption: "" };
     case "paragraph":
       return { ...base, type: "paragraph", content: "" };
     case "title":
@@ -93,7 +96,7 @@ function getDefaultViewMode(): EditorViewMode {
 function collectReferencedImageNames(blocks: ArticleBlockType[]): Set<string> {
   const set = new Set<string>();
   for (const b of blocks) {
-    if (b.type === "image" && typeof b.url === "string" && b.url.trim()) {
+    if (isImageLikeBlock(b) && typeof b.url === "string" && b.url.trim()) {
       set.add(b.url.trim());
     }
   }
@@ -230,8 +233,10 @@ export function ArticleEditor({
             });
             return;
           }
-          const loadedBlocks = [...(existingArticle.blocks ?? [])].sort(
-            (a, b) => (a.order ?? 0) - (b.order ?? 0)
+          const loadedBlocks = ensureHeroFirst(
+            [...(existingArticle.blocks ?? [])].sort(
+              (a, b) => (a.order ?? 0) - (b.order ?? 0)
+            )
           );
           const wrapped = loadedBlocks.map((block) => ({
             _key: nextKey(),
@@ -321,11 +326,16 @@ export function ArticleEditor({
     return filename;
   };
 
+  const hasHero = useMemo(
+    () => entries.some((entry) => entry.block.type === "hero"),
+    [entries]
+  );
+
   const handleClearStagedImage = (filename: string) => {
     const trimmed = filename.trim();
-    // Only revoke if no other image block still references this staged filename
+    // Only revoke if no other image/hero block still references this staged filename
     const stillUsedElsewhere =
-      entries.filter((e) => e.block.type === "image" && e.block.url.trim() === trimmed).length > 1;
+      entries.filter((e) => isImageLikeBlock(e.block) && e.block.url.trim() === trimmed).length > 1;
     if (stillUsedElsewhere) return;
 
     const current = stagedImagesRef.current;
@@ -342,7 +352,22 @@ export function ArticleEditor({
     setStagedImages(next);
   };
 
-  const handleAddBlock = (type: ArticleBlockType["type"]) => {
+  const handleToggleHero = () => {
+    setIsDirty(true);
+    if (hasHero) {
+      const next = entries.filter((entry) => entry.block.type !== "hero");
+      setEntries(next);
+      pruneUnreferencedStaged(next);
+      return;
+    }
+    const heroEntry: EditorBlockEntry = {
+      _key: nextKey(),
+      block: createEmptyBlock("hero", 0, projectId),
+    };
+    setEntries((prev) => [heroEntry, ...prev]);
+  };
+
+  const handleAddBlock = (type: Exclude<ArticleBlockType["type"], "hero">) => {
     setIsDirty(true);
     setEntries((prev) => [
       ...prev,
@@ -359,7 +384,7 @@ export function ArticleEditor({
     );
     setIsDirty(true);
     setEntries(next);
-    if (updatedBlock.type === "image") {
+    if (isImageLikeBlock(updatedBlock)) {
       pruneUnreferencedStaged(next);
     }
   };
@@ -381,16 +406,17 @@ export function ArticleEditor({
   };
 
   const handleMoveBlock = (index: number, direction: "up" | "down") => {
+    const swapIdx = direction === "up" ? index - 1 : index + 1;
+    if (swapIdx < 0 || swapIdx >= entries.length) return;
+    if (entries[index]?.block.type === "hero" || entries[swapIdx]?.block.type === "hero") {
+      return;
+    }
+    const next = [...entries];
+    const temp = next[index];
+    next[index] = next[swapIdx];
+    next[swapIdx] = temp;
     setIsDirty(true);
-    setEntries((prev) => {
-      const swapIdx = direction === "up" ? index - 1 : index + 1;
-      if (swapIdx < 0 || swapIdx >= prev.length) return prev;
-      const next = [...prev];
-      const temp = next[index];
-      next[index] = next[swapIdx];
-      next[swapIdx] = temp;
-      return next;
-    });
+    setEntries(next);
   };
 
   const handleSaveDoc = useCallback(async () => {
@@ -400,13 +426,14 @@ export function ArticleEditor({
 
     const uploadedPaths: string[] = [];
     try {
-      const orderedBlocks = entries.map((entry, idx) => {
-        const block = entry.block;
-        if (block.type === "image") {
-          return { ...block, url: block.url.trim(), order: idx, projectId };
+      const orderedBlocks = ensureHeroFirst(entries.map((entry) => entry.block)).map(
+        (block, idx) => {
+          if (isImageLikeBlock(block)) {
+            return { ...block, url: block.url.trim(), order: idx, projectId };
+          }
+          return { ...block, order: idx, projectId };
         }
-        return { ...block, order: idx, projectId };
-      }) as ArticleBlockType[];
+      ) as ArticleBlockType[];
 
       // 1. Upload only staged images still referenced by current image blocks
       const referencedFilenames = collectReferencedImageNames(orderedBlocks);
@@ -533,7 +560,9 @@ export function ArticleEditor({
 
   const previewArticle = useMemo<ArticleType>(
     () => ({
-      blocks: debouncedEntries.map((entry, idx) => ({ ...entry.block, order: idx })),
+      blocks: ensureHeroFirst(debouncedEntries.map((entry) => entry.block)).map(
+        (block, idx) => ({ ...block, order: idx })
+      ),
       createdAt: createdAt || getLocalDateStamp(),
       publishDate,
       lastUpdated,
@@ -646,8 +675,10 @@ export function ArticleEditor({
             {(viewMode === "edit" || viewMode === "split") && (
               <ArticleBlocksBuilder
                 entries={entries}
+                hasHero={hasHero}
                 existingImages={existingImages}
                 imagePreviewUrls={imagePreviewUrls}
+                onToggleHero={handleToggleHero}
                 onAddBlock={handleAddBlock}
                 onUpdateBlock={handleUpdateBlock}
                 onDeleteBlock={handleDeleteBlock}
