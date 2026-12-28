@@ -224,7 +224,7 @@ export function ContactForm({
 
   const isSubmitting = status === "submitting";
   const content = (
-    <div className="w-full max-w-xl flex flex-col gap-5">
+    <div className="w-full flex flex-col gap-5">
       <header className="flex flex-col gap-3">
         <h2
           id={headingId}

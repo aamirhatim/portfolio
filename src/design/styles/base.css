@@ -61,6 +61,15 @@ body {
   max-width: 65ch;
 }
 
+@layer components {
+  /* Centered article measure matching the editorial sheet header/body/keywords column */
+  .ds-article-width {
+    width: 100%;
+    max-width: 64rem;
+    margin-inline: auto;
+  }
+}
+
 h1,
 h2,
 h3,

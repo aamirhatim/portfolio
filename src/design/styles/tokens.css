@@ -172,7 +172,14 @@
   --ds-shadow-paper: 0 1px 2px var(--ds-shadow-color), 0 6px 20px -6px var(--ds-shadow-color);
   --ds-shadow-lift: 0 2px 4px var(--ds-shadow-color), 0 14px 30px -10px var(--ds-shadow-color);
 
-  --ds-max-width: 1320px;
+  /* Fluid container ceiling: hits 1320px at ~1535px (2xl) for a seamless handoff into the 2xl+ split layout */
+  --ds-max-width: clamp(1320px, 86vw, 1800px);
+  /* Anchored masthead track on 2xl+: fits SiteMasthead h1 (~466px at 6.25rem) so extra width goes to content */
+  --ds-masthead-col: 30rem;
+  /* Shared 2xl+ gap between masthead and right column across HomeSplitLayout and ProjectsPage */
+  --ds-split-gap: 3.5rem;
+  /* Caps open project list rail on 2xl+ while keeping all three category tabs on one line */
+  --ds-article-rail-max: 25rem;
   --ds-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ds-duration-fast: 140ms;
   --ds-duration-base: 220ms;

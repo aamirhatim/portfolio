@@ -218,10 +218,10 @@ export function HomeSplitLayout() {
               : isSheetRoute
                 ? "grid mb-6 sm:mb-8 lg:mb-0"
                 : "grid mb-24 sm:mb-28 lg:mb-0"
-          } ds-safe-x grid-cols-1 lg:grid-cols-12 items-center lg:gap-10 xl:gap-14 lg:h-full`}
+          } ds-safe-x grid-cols-1 lg:grid-cols-12 2xl:grid-cols-[minmax(0,var(--ds-masthead-col))_minmax(0,1fr)] items-center lg:gap-10 xl:gap-14 2xl:gap-(--ds-split-gap) lg:h-full`}
         >
           <div
-            className={`lg:col-span-5 lg:self-center ${
+            className={`lg:col-span-5 2xl:col-span-1 lg:self-center ${
               isProjectArticle
                 ? "lg:opacity-0 lg:-translate-x-10 lg:pointer-events-none lg:transition-[opacity,translate] lg:duration-300 lg:ease-[var(--ds-ease-out)] motion-reduce:transition-none"
                 : "lg:opacity-100 lg:translate-x-0 lg:pointer-events-auto lg:transition-[opacity,translate] lg:duration-300 lg:delay-[120ms] lg:ease-[var(--ds-ease-out)] motion-reduce:transition-none"
@@ -239,11 +239,11 @@ export function HomeSplitLayout() {
 
       {/* Right-hand route stage */}
       {isSheetRoute ? (
-        <div className="relative z-10 flex-1 w-full grid grid-cols-1 lg:grid-cols-12 lg:gap-10 xl:gap-14 lg:h-full">
+        <div className="relative z-10 flex-1 w-full grid grid-cols-1 lg:grid-cols-12 2xl:grid-cols-[minmax(0,var(--ds-masthead-col))_minmax(0,1fr)] lg:gap-10 xl:gap-14 2xl:gap-(--ds-split-gap) lg:h-full">
           <div
             ref={stageRef}
             tabIndex={-1}
-            className="flex flex-col lg:block lg:col-span-7 lg:col-start-6 lg:h-dvh lg:overflow-y-auto lg:overscroll-contain ds-scroll-accent lg:pr-2 focus:outline-none"
+            className="flex flex-col lg:block lg:col-span-7 lg:col-start-6 2xl:col-span-1 2xl:col-start-2 lg:h-dvh lg:overflow-y-auto lg:overscroll-contain ds-scroll-accent lg:pr-2 focus:outline-none"
           >
             <div className="flex-1 flex flex-col lg:flex-none lg:min-h-full w-full lg:pt-[14vh] lg:pb-0">
               <Outlet />

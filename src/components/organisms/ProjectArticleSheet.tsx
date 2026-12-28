@@ -96,32 +96,38 @@ export function ProjectArticleSheet({
       fullBleedMobile={fullBleedMobile}
       className={className}
     >
-      <div className="mx-auto w-full ds-prose-width flex flex-col gap-6">
+      <div className="w-full flex flex-col gap-6">
         {previewStatus === "unpublished" && (
-          <Callout variant="warning" title="Draft preview — hidden from public">
-            This article is currently unpublished. Visitors on <InlineCode>/projects</InlineCode>{" "}
-            cannot see it until you publish it from the Articles table.
-          </Callout>
+          <div className="ds-article-width">
+            <Callout variant="warning" title="Draft preview — hidden from public">
+              This article is currently unpublished. Visitors on <InlineCode>/projects</InlineCode>{" "}
+              cannot see it until you publish it from the Articles table.
+            </Callout>
+          </div>
         )}
 
         {(isLoadingProject || isLoadingArticle) && !project ? (
-          <header aria-busy="true" className="flex flex-col gap-4">
+          <header aria-busy="true" className="w-full flex flex-col gap-4">
             <div className="py-2 border-t-2 border-b border-(--ds-border-ink) flex items-center justify-between gap-2">
               <Skeleton variant="text" className="w-32! h-3!" />
               <Skeleton variant="text" className="w-36! h-3!" />
             </div>
-            <div className="flex flex-col gap-2 pt-1 max-w-[16ch] w-full">
-              <Skeleton variant="text" className="h-10! w-full!" />
-              <Skeleton variant="text" className="h-10! w-3/4!" />
+            <div className="ds-article-width flex flex-col gap-4">
+              <div className="flex flex-col gap-2 pt-1 max-w-[16ch] w-full">
+                <Skeleton variant="text" className="h-10! w-full!" />
+                <Skeleton variant="text" className="h-10! w-3/4!" />
+              </div>
+              <Skeleton variant="text" className="h-4! w-11/12!" />
             </div>
-            <Skeleton variant="text" className="h-4! w-11/12!" />
           </header>
         ) : !project && !isLoadingArticle && !article ? (
-          <Callout variant="warning" title="Project not found">
-            The requested project could not be found or is unavailable.
-          </Callout>
+          <div className="ds-article-width">
+            <Callout variant="warning" title="Project not found">
+              The requested project could not be found or is unavailable.
+            </Callout>
+          </div>
         ) : (
-          <header className="flex flex-col gap-4">
+          <header className="w-full flex flex-col gap-4">
             {/* Editorial newspaper dateline strip matching Storybook masthead */}
             <div className="py-2 border-t-2 border-b border-(--ds-border-ink) flex flex-wrap items-center justify-between gap-2 ds-font-mono text-xs uppercase tracking-[0.12em] text-(--ds-ink-muted)">
               <span>
@@ -134,7 +140,7 @@ export function ProjectArticleSheet({
               )}
             </div>
 
-            <div className="flex flex-col gap-3 pt-1">
+            <div className="ds-article-width flex flex-col gap-3 pt-1">
               <HeadingTag
                 id={titleId}
                 ref={headingRef}
@@ -168,47 +174,49 @@ export function ProjectArticleSheet({
           </header>
         )}
 
-        <Divider variant="double" />
+        <div className="ds-article-width flex flex-col gap-6">
+          <Divider variant="double" />
 
-        {isLoadingArticle ? (
-          <ArticleBodySkeleton showImage />
-        ) : hasFullWriteup ? (
-          <div className="flex flex-col gap-5">
-            {sortedBlocks.map((block, idx) => (
-              <ArticleBlockRenderer
-                key={`${block.order ?? idx}-${idx}`}
-                block={block}
-                imagePreviewUrls={imagePreviewUrls}
-              />
-            ))}
-          </div>
-        ) : (
-          <Callout
-            variant="editorial"
-            title={emptyBlocksCallout?.title ?? "Full Write-Up Pending"}
-          >
-            {emptyBlocksCallout?.body ??
-              "A detailed engineering case study for this project hasn't been published yet. Reach out directly if you'd like to walk through the architecture or source code."}
-          </Callout>
-        )}
-
-        {project?.skills && project.skills.length > 0 && (
-          <footer className="pt-2 flex flex-col gap-4">
-            <Divider variant="hairline" label="Keywords" />
-            <div className="flex flex-wrap gap-2">
-              {project.skills.map((skill, idx) => (
-                <Badge key={`${skill}-${idx}`} variant="neutral" size="sm">
-                  {skill}
-                </Badge>
+          {isLoadingArticle ? (
+            <ArticleBodySkeleton showImage />
+          ) : hasFullWriteup ? (
+            <div className="flex flex-col gap-5">
+              {sortedBlocks.map((block, idx) => (
+                <ArticleBlockRenderer
+                  key={`${block.order ?? idx}-${idx}`}
+                  block={block}
+                  imagePreviewUrls={imagePreviewUrls}
+                />
               ))}
             </div>
-          </footer>
-        )}
+          ) : (
+            <Callout
+              variant="editorial"
+              title={emptyBlocksCallout?.title ?? "Full Write-Up Pending"}
+            >
+              {emptyBlocksCallout?.body ??
+                "A detailed engineering case study for this project hasn't been published yet. Reach out directly if you'd like to walk through the architecture or source code."}
+            </Callout>
+          )}
+
+          {project?.skills && project.skills.length > 0 && (
+            <footer className="pt-2 flex flex-col gap-4">
+              <Divider variant="hairline" label="Keywords" />
+              <div className="flex flex-wrap gap-2">
+                {project.skills.map((skill, idx) => (
+                  <Badge key={`${skill}-${idx}`} variant="neutral" size="sm">
+                    {skill}
+                  </Badge>
+                ))}
+              </div>
+            </footer>
+          )}
+        </div>
 
         {(previousProject || nextProject) && (
           <nav
             aria-label="Article navigation"
-            className="pt-5 mt-2 border-t border-(--ds-border-subtle) flex items-start justify-between gap-4"
+            className="w-full pt-5 mt-2 border-t border-(--ds-border-subtle) flex items-start justify-between gap-4"
           >
             {previousProject ? (
               <a

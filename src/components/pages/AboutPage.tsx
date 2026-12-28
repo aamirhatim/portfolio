@@ -18,7 +18,12 @@ export function AboutPage() {
   const { data: paragraphs = [], isLoading } = useCachedQuery(QUERY_KEYS.about, fetchAbout);
 
   return (
-    <PaperSheet as="article" aria-labelledby="about-heading" fullBleedMobile className="ds-home-about">
+    <PaperSheet
+      as="article"
+      aria-labelledby="about-heading"
+      fullBleedMobile
+      className="ds-home-about 2xl:px-14 2xl:pt-12"
+    >
       <div className="w-full flex flex-col gap-5">
         <h2
           id="about-heading"

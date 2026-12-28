@@ -222,8 +222,8 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
           data-testid="projects-list-rail"
           className={`pointer-events-auto ds-safe-x lg:overflow-y-auto lg:overscroll-contain lg:pr-2 ds-scroll-accent lg:transition-[translate,width,margin-top,height] lg:duration-[450ms] lg:ease-[var(--ds-ease-out)] motion-reduce:transition-none ${
             isArticleOpen
-              ? "lg:mt-24 lg:h-[calc(100dvh-6rem)] lg:w-[35%] lg:translate-x-0"
-              : "lg:mt-0 lg:h-dvh lg:w-[calc(50%-1.5rem)] xl:w-[calc(50%-2rem)] lg:translate-x-[calc(100%+3rem)] xl:translate-x-[calc(100%+4rem)]"
+              ? "lg:mt-24 lg:h-[calc(100dvh-6rem)] lg:w-[35%] 2xl:w-[min(35%,var(--ds-article-rail-max))] lg:translate-x-0"
+              : "lg:mt-0 lg:h-dvh lg:w-[calc(50%-1.5rem)] xl:w-[calc(50%-2rem)] 2xl:w-[calc(100%-var(--ds-masthead-col)-var(--ds-split-gap))] lg:translate-x-[calc(100%+3rem)] xl:translate-x-[calc(100%+4rem)] 2xl:translate-x-[calc(var(--ds-masthead-col)+var(--ds-split-gap))]"
           }`}
         >
           <div className={isArticleOpen ? "lg:pt-[12vh] ds-safe-bottom" : "lg:pt-[24vh] ds-safe-bottom"}>
@@ -283,7 +283,7 @@ export function ProjectsPage({ highlightsOnly = false }: ProjectsPageProps) {
         <div
           key={projectId}
           data-testid="project-article-view"
-          className={`relative z-10 w-full flex-1 flex flex-col lg:block lg:ml-[35%] lg:w-[65%] lg:h-dvh lg:overflow-y-auto lg:overscroll-contain ds-scroll-accent lg:pl-10 xl:pl-12 lg:pr-2 ${
+          className={`relative z-10 w-full flex-1 flex flex-col lg:block lg:ml-[35%] lg:w-[65%] 2xl:ml-[min(35%,var(--ds-article-rail-max))] 2xl:w-[calc(100%-min(35%,var(--ds-article-rail-max)))] lg:h-dvh lg:overflow-y-auto lg:overscroll-contain ds-scroll-accent lg:pl-10 xl:pl-12 lg:pr-2 ${
             isClosingArticle ? "ds-sheet-exit pointer-events-none" : enterClass
           }`}
         >

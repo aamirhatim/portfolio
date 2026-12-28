@@ -42,7 +42,7 @@ export function ExperiencePage() {
       isLoadingPatents={isLoadingPatents}
       isLoadingEducation={isLoadingEducation}
       fullBleedMobile
-      className="ds-home-experience"
+      className="ds-home-experience 2xl:px-14 2xl:pt-12"
     />
   );
 }

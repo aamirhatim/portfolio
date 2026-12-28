@@ -87,17 +87,17 @@ export function ArticleSheetSkeleton({
       <div
         role="status"
         aria-label="Loading project article"
-        className="mx-auto w-full ds-prose-width"
+        className="w-full"
       >
-        <div aria-hidden="true" className="flex flex-col gap-6">
+        <div aria-hidden="true" className="w-full flex flex-col gap-6">
         {showHeader && (
-          <header className="flex flex-col gap-4">
+          <header className="w-full flex flex-col gap-4">
             <div className="py-2 border-t-2 border-b border-(--ds-border-ink) flex items-center justify-between gap-2">
               <Skeleton variant="text" className="!w-32 !h-3" />
               <Skeleton variant="text" className="!w-36 !h-3" />
             </div>
 
-            <div className="flex flex-col gap-3 pt-1">
+            <div className="ds-article-width flex flex-col gap-3 pt-1">
               <div className="flex flex-col gap-2 max-w-[16ch] w-full">
                 <Skeleton variant="text" className="!h-10 !w-full" />
                 <Skeleton variant="text" className="!h-10 !w-3/4" />
@@ -116,24 +116,36 @@ export function ArticleSheetSkeleton({
           </header>
         )}
 
-        <Divider variant="double" />
+        <div className="ds-article-width flex flex-col gap-6">
+          <Divider variant="double" />
 
-        <ArticleBodySkeleton showImage />
+          <ArticleBodySkeleton showImage />
+
+          {showFooter && (
+            <footer className="pt-2 flex flex-col gap-4">
+              <Divider variant="hairline" label="Keywords" />
+              <div className="flex flex-wrap gap-2">
+                <Skeleton variant="text" className="!h-6 !w-16 !rounded-[var(--ds-radius-xs)]" />
+                <Skeleton variant="text" className="!h-6 !w-14 !rounded-[var(--ds-radius-xs)]" />
+                <Skeleton variant="text" className="!h-6 !w-20 !rounded-[var(--ds-radius-xs)]" />
+                <Skeleton variant="text" className="!h-6 !w-24 !rounded-[var(--ds-radius-xs)]" />
+                <Skeleton variant="text" className="!h-6 !w-16 !rounded-[var(--ds-radius-xs)]" />
+              </div>
+            </footer>
+          )}
+        </div>
 
         {showFooter && (
-          <footer className="pt-2 flex flex-col gap-4">
-            <Divider variant="hairline" label="Keywords" />
-            <div className="flex flex-wrap gap-2">
-              <Skeleton variant="text" className="!h-6 !w-16 !rounded-[var(--ds-radius-xs)]" />
-              <Skeleton variant="text" className="!h-6 !w-14 !rounded-[var(--ds-radius-xs)]" />
-              <Skeleton variant="text" className="!h-6 !w-20 !rounded-[var(--ds-radius-xs)]" />
-              <Skeleton variant="text" className="!h-6 !w-24 !rounded-[var(--ds-radius-xs)]" />
-              <Skeleton variant="text" className="!h-6 !w-16 !rounded-[var(--ds-radius-xs)]" />
+          <div className="w-full pt-5 mt-2 border-t border-(--ds-border-subtle) flex items-start justify-between gap-4">
+            <div className="flex flex-col gap-1.5 py-1">
+              <Skeleton variant="text" className="!h-3 !w-16" />
+              <Skeleton variant="text" className="!h-4 !w-36 sm:!w-44" />
             </div>
-            <div className="pt-3 border-t border-(--ds-border-subtle)">
-              <Skeleton variant="text" className="!h-3 !w-44" />
+            <div className="flex flex-col items-end gap-1.5 py-1 ml-auto">
+              <Skeleton variant="text" className="!h-3 !w-12" />
+              <Skeleton variant="text" className="!h-4 !w-36 sm:!w-44" />
             </div>
-          </footer>
+          </div>
         )}
         </div>
       </div>
