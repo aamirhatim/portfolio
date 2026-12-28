@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.6.1] - 2026-12-28 10:13:43
+
+### Changed
+- Fluidly scaled `--ds-max-width` (`clamp(1320px, 86vw, 1800px)`) in `src/design/styles/tokens.css` so ultrawide desktops expand smoothly up to `1800px`, hitting `1320px` right at `2xl:` (`~1535px`).
+- Anchored the `2xl+` masthead column (`--ds-masthead-col: 30rem`, `--ds-split-gap: 3.5rem`) in `HomeSplitLayout.tsx`, aligned the closed project list rail (`/` and `/projects`) to the right column, and capped the open project list rail on `/projects/:projectId` (`--ds-article-rail-max: 25rem`) in `ProjectsPage.tsx` so extra width goes to content.
+- Extracted `.ds-article-width` (`width: 100%; max-width: 64rem; margin-inline: auto;`) in `src/design/styles/base.css` and applied it across `ProjectArticleSheet.tsx` and `ArticleSheetSkeleton.tsx` while keeping the top `ARTICLE` dateline strip and post-Keywords **Previous / Next** navigation bar full width of `PaperSheet`.
+- Updated `ArticleSheetSkeleton.tsx`'s bottom skeleton row to mirror the two-column **Previous / Next** navigation layout.
+- Added `2xl:px-14 2xl:pt-12` (`56px` horizontal, `48px` top) padding to `AboutPage.tsx` and `ExperiencePage.tsx`.
+- Removed `max-w-xl` from `ContactForm.tsx` so the form adapts fluidly to its `PaperSheet` container width across all viewports.
+
+
 ## [10.6.0] - 2026-12-27 16:57:12
 
 ### Added
