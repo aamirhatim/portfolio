@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.7.1] - 2026-12-28 16:31:59
+
+### Added
+- Added `InlineBlockInserter` (`src/components/molecules/editor-fields/InlineBlockInserter.tsx`) between every pair of adjacent blocks in the Admin Article Creator, displaying a centered `+` button with contextual `aria-label` (`"Insert block between N and N+1"`) that expands the shared `BlockToolbar` inline and closes on `X`, `Escape`, clicking outside (via stable `onCloseRef` + `useCallback`), or block selection. Restores focus to `+` on `X`/`Escape` without stealing focus on outside clicks.
+- Added a dedicated dashed **Add Hero Image** button at the very top of `ArticleBlocksBuilder.tsx` that hides once a Hero block is added and reappears if the Hero is deleted.
+
+### Changed
+- Removed the Hero button from `BlockToolbar.tsx` so both bottom and inline toolbars contain only the 7 content block actions; added optional `onClose` (with divider + `X` button participating in roving tabindex and `Escape` close) and `autoFocusFirst` props.
+- Updated `ArticleEditor.tsx`'s `handleAddBlock(type, insertIndex?)` to splice blocks at the exact slot (clamped after `#1 HERO`) and immediately re-stamp sequential `order` values across all blocks.
+- Simplified `onToggleHero`/`handleToggleHero` to add-only `onAddHero`/`handleAddHero` (guarded with `if (hasHero) return;`).
+
+
 ## [10.7.0] - 2026-12-28 16:17:46
 
 ### Added
