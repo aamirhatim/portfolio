@@ -352,14 +352,9 @@ export function ArticleEditor({
     setStagedImages(next);
   };
 
-  const handleToggleHero = () => {
+  const handleAddHero = () => {
+    if (hasHero) return;
     setIsDirty(true);
-    if (hasHero) {
-      const next = entries.filter((entry) => entry.block.type !== "hero");
-      setEntries(next);
-      pruneUnreferencedStaged(next);
-      return;
-    }
     const heroEntry: EditorBlockEntry = {
       _key: nextKey(),
       block: createEmptyBlock("hero", 0, projectId),
@@ -367,15 +362,25 @@ export function ArticleEditor({
     setEntries((prev) => [heroEntry, ...prev]);
   };
 
-  const handleAddBlock = (type: Exclude<ArticleBlockType["type"], "hero">) => {
+  const handleAddBlock = (
+    type: Exclude<ArticleBlockType["type"], "hero">,
+    insertIndex?: number
+  ) => {
     setIsDirty(true);
-    setEntries((prev) => [
-      ...prev,
-      {
+    setEntries((prev) => {
+      const minIndex = prev[0]?.block.type === "hero" ? 1 : 0;
+      const rawIndex = typeof insertIndex === "number" ? insertIndex : prev.length;
+      const targetIndex = Math.min(Math.max(rawIndex, minIndex), prev.length);
+      const next = [...prev];
+      next.splice(targetIndex, 0, {
         _key: nextKey(),
-        block: createEmptyBlock(type, prev.length, projectId),
-      },
-    ]);
+        block: createEmptyBlock(type, targetIndex, projectId),
+      });
+      return next.map((entry, idx) => ({
+        ...entry,
+        block: { ...entry.block, order: idx },
+      }));
+    });
   };
 
   const handleUpdateBlock = (index: number, updatedBlock: ArticleBlockType) => {
@@ -678,7 +683,7 @@ export function ArticleEditor({
                 hasHero={hasHero}
                 existingImages={existingImages}
                 imagePreviewUrls={imagePreviewUrls}
-                onToggleHero={handleToggleHero}
+                onAddHero={handleAddHero}
                 onAddBlock={handleAddBlock}
                 onUpdateBlock={handleUpdateBlock}
                 onDeleteBlock={handleDeleteBlock}
