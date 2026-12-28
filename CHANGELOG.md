@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.7.2] - 2026-12-28 16:58:38
+
+### Added
+- Added a `"full"` size option (`{ value: "full", label: "Full" }`) to `ImageBlockType` (`src/data/datatypes.tsx`) and `ImageEditor.tsx` so article images can span the full container width (`max-w-full`), capped at `max-h-[500px]`, preserving aspect ratio via `object-cover object-center`.
+
+### Changed
+- Matched `ImageSkeleton.tsx`'s `full` preset to `max-h-[500px]` to eliminate layout shift when full-width article or hero images finish loading.
+- Extracted `fitClass` in `ArticleBlockRenderer.tsx` (`ArticleImageBlock`) to deduplicate `object-fit` class selection across loading and loaded states.
+
+
 ## [10.7.1] - 2026-12-28 16:31:59
 
 ### Added
