@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.7.0] - 2026-12-28 16:17:46
+
+### Added
+- Added a **Hero** toggle button (`PanelTop`, `aria-pressed`) to the Admin Article Creator block toolbar (`BlockToolbar.tsx`) that enforces at most one `hero` block (`HeroBlockType`) per article, always pinned to position `#1` (`order: 0`).
+- Created `ArticleHeroImage.tsx` (`src/components/molecules/ArticleHeroImage.tsx`) to render a containerless, full-width article hero image (`max-h-[500px]`, `object-cover object-center`, `--ds-radius-sm`, bottom margin `mb-4`, semantic `<figure>`/`<figcaption>` with trimmed optional caption, skeleton placeholder, and mobile lightbox support).
+- Created `HeroImageEditor.tsx` (`src/components/molecules/editor-fields/HeroImageEditor.tsx`) reusing the shared filename, validation, staged upload, Storage picker, and caption structure from `ImageEditor.tsx` without the size selector.
+- Added smooth, reduced-motion-aware scroll-to-hero in `ArticleBlocksBuilder.tsx` when toggling the Hero button on from the toolbar.
+
+### Changed
+- Extracted `useResolvedArticleImage` (`src/lib/hooks/useResolvedArticleImage.ts`), `isImageLikeBlock` / `ensureHeroFirst` (`src/lib/articleBlocks.ts`), and `ArticleImageFields` (`ImageEditor.tsx`) to share logic across `ArticleImageBlock`, `ArticleHeroImage`, `ImageEditor`, `HeroImageEditor`, `ArticleEditor`, and `ProjectArticleSheet`.
+- Hid Border and Move Up/Down controls on the `hero` block in `BlockHeaderControls.tsx` and disabled Move Up on the block immediately below it.
+
+### Fixed
+- Fixed `CustomCursor` disappearing behind the **Discard unsaved changes?** modal and all other native `<dialog>` modals across `/admin` and the site by promoting `.ds-cursor` into the browser top layer via `popover="manual"`, re-promoting it when modal dialogs open (`target.matches(":modal")`), resetting UA `[popover]` styles in `base.css`, and adding a native cursor fallback for browsers lacking `:popover-open`.
+
+
 ## [10.6.1] - 2026-12-28 10:13:43
 
 ### Changed
