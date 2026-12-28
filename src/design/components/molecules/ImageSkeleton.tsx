@@ -16,7 +16,7 @@ const ASPECT_CLASSES: Record<ImageSkeletonSize, string> = {
   md: "aspect-[4/3]",
   lg: "aspect-[16/9]",
   xl: "aspect-[16/9]",
-  full: "aspect-[16/9]",
+  full: "aspect-[16/9] max-h-[500px]",
 };
 
 export interface ImageSkeletonProps {

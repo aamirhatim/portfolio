@@ -36,7 +36,7 @@ export type ImageBlockType = BaseArticleBlock & {
     type: "image",
     url: string,
     caption?: string,
-    size?: "sm" | "md" | "lg" | "xl"
+    size?: "sm" | "md" | "lg" | "xl" | "full"
 }
 
 export type CodeBlockType = BaseArticleBlock & {

@@ -17,6 +17,7 @@ const SIZE_OPTIONS = [
   { value: "md", label: "Medium" },
   { value: "lg", label: "Large" },
   { value: "xl", label: "X-Large" },
+  { value: "full", label: "Full" },
 ];
 
 export interface ImageEditorProps {

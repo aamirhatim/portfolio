@@ -287,6 +287,7 @@ const IMAGE_SIZE_CLASSES: Record<NonNullable<ImageBlockType["size"]>, string> = 
   md: "max-w-[280px]",
   lg: "max-w-[440px]",
   xl: "max-w-[560px]",
+  full: "max-w-full",
 };
 
 const ArticleImageBlock = memo(function ArticleImageBlock({
@@ -313,6 +314,8 @@ const ArticleImageBlock = memo(function ArticleImageBlock({
     imagePreviewUrls,
   });
 
+  const isFull = block.size === "full";
+  const fitClass = isFull ? "object-cover object-center" : "object-contain";
   const widthClass = block.size ? `w-full ${IMAGE_SIZE_CLASSES[block.size]}` : "w-full";
   const altText = block.caption || "Article figure";
 
@@ -326,8 +329,8 @@ const ArticleImageBlock = memo(function ArticleImageBlock({
       onError={() => markError(resolvedUrl)}
       className={
         isImageDownloading
-          ? "absolute inset-0 w-full h-full object-contain opacity-0 pointer-events-none"
-          : `${canEnlarge ? "w-full" : widthClass} h-auto rounded-[var(--ds-radius-xs)] border border-(--ds-border-subtle) object-contain block`
+          ? `absolute inset-0 w-full h-full ${fitClass} opacity-0 pointer-events-none`
+          : `${canEnlarge ? "w-full" : widthClass} h-auto rounded-[var(--ds-radius-xs)] border border-(--ds-border-subtle) ${isFull ? "max-h-[500px] " : ""}${fitClass} block`
       }
     />
   ) : null;
