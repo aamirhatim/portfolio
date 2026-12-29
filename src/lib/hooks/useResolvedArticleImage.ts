@@ -72,7 +72,8 @@ export interface UseResolvedArticleImageOptions {
 /**
  * Resolves an article image URL (staged `blob:` override, direct `https://` or `/path`,
  * or Firebase Storage `proj_img/{projectId}/article/{filename}`), tracks bitmap load/error
- * state, and manages responsive mobile lightbox open state.
+ * state (including optional `naturalAspectRatio` captured from `onLoad` dimensions), and
+ * manages responsive mobile lightbox open state.
  */
 export function useResolvedArticleImage({
   projectId,
@@ -94,6 +95,7 @@ export function useResolvedArticleImage({
   const [imgStatus, setImgStatus] = useState<{
     url: string;
     status: "loaded" | "error";
+    aspectRatio?: number;
   } | null>(null);
 
   const isMobile = useIsMobile();
@@ -137,10 +139,21 @@ export function useResolvedArticleImage({
     Boolean(resolvedUrl) &&
     imgStatus?.url === resolvedUrl &&
     imgStatus.status === "error";
+  const naturalAspectRatio =
+    resolvedUrl && imgStatus?.url === resolvedUrl && imgStatus.status === "loaded"
+      ? imgStatus.aspectRatio
+      : undefined;
   const isLoading = isResolvingUrl || isImageDownloading;
   const canEnlarge = isMobile && !isLoading && Boolean(resolvedUrl) && !hasImageError;
 
-  const markLoaded = (loadedUrl: string) => setImgStatus({ url: loadedUrl, status: "loaded" });
+  const markLoaded = (loadedUrl: string, naturalWidth?: number, naturalHeight?: number) => {
+    const ratio =
+      (naturalWidth ?? 0) > 0 && (naturalHeight ?? 0) > 0
+        ? naturalWidth! / naturalHeight!
+        : undefined;
+    const aspectRatio = ratio !== undefined && Number.isFinite(ratio) ? ratio : undefined;
+    setImgStatus({ url: loadedUrl, status: "loaded", aspectRatio });
+  };
   const markError = (failedUrl: string) => setImgStatus({ url: failedUrl, status: "error" });
 
   return {
@@ -149,6 +162,7 @@ export function useResolvedArticleImage({
     isLoading,
     isImageDownloading,
     hasImageError,
+    naturalAspectRatio,
     canEnlarge,
     isLightboxOpen,
     setIsLightboxOpen,

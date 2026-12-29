@@ -287,8 +287,21 @@ const IMAGE_SIZE_CLASSES: Record<NonNullable<ImageBlockType["size"]>, string> = 
   md: "max-w-[280px]",
   lg: "max-w-[440px]",
   xl: "max-w-[560px]",
+  // Kept for exhaustive typing; runtime "full" width is computed from naturalAspectRatio + maxHeight.
   full: "max-w-full",
 };
+
+const FULL_IMAGE_MAX_HEIGHT_PX = 500;
+
+function getImageWidthClass(
+  size: ImageBlockType["size"],
+  hasKnownFullRatio: boolean
+): string {
+  if (hasKnownFullRatio) return "max-w-full";
+  if (size === "full") return "w-auto max-w-full";
+  if (size) return `w-full ${IMAGE_SIZE_CLASSES[size]}`;
+  return "w-full";
+}
 
 const ArticleImageBlock = memo(function ArticleImageBlock({
   block,
@@ -303,6 +316,7 @@ const ArticleImageBlock = memo(function ArticleImageBlock({
     isLoading,
     isImageDownloading,
     hasImageError,
+    naturalAspectRatio,
     canEnlarge,
     isLightboxOpen,
     setIsLightboxOpen,
@@ -315,8 +329,16 @@ const ArticleImageBlock = memo(function ArticleImageBlock({
   });
 
   const isFull = block.size === "full";
-  const fitClass = isFull ? "object-cover object-center" : "object-contain";
-  const widthClass = block.size ? `w-full ${IMAGE_SIZE_CLASSES[block.size]}` : "w-full";
+  const hasKnownFullRatio = isFull && naturalAspectRatio !== undefined;
+  // Scale proportionally up or down to hit full container width or max height first, without cropping or letterboxing.
+  const fullSizeStyle = hasKnownFullRatio
+    ? { width: `min(100%, ${FULL_IMAGE_MAX_HEIGHT_PX * naturalAspectRatio}px)` }
+    : undefined;
+  const imageStyle =
+    !isImageDownloading && isFull
+      ? { ...(canEnlarge ? undefined : fullSizeStyle), maxHeight: FULL_IMAGE_MAX_HEIGHT_PX }
+      : undefined;
+  const widthClass = getImageWidthClass(block.size, hasKnownFullRatio);
   const altText = block.caption || "Article figure";
 
   const imageEl = resolvedUrl && !hasImageError ? (
@@ -325,12 +347,15 @@ const ArticleImageBlock = memo(function ArticleImageBlock({
       alt={altText}
       loading="lazy"
       decoding="async"
-      onLoad={() => markLoaded(resolvedUrl)}
+      onLoad={(e) =>
+        markLoaded(resolvedUrl, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)
+      }
       onError={() => markError(resolvedUrl)}
+      style={imageStyle}
       className={
         isImageDownloading
-          ? `absolute inset-0 w-full h-full ${fitClass} opacity-0 pointer-events-none`
-          : `${canEnlarge ? "w-full" : widthClass} h-auto rounded-[var(--ds-radius-xs)] border border-(--ds-border-subtle) ${isFull ? "max-h-[500px] " : ""}${fitClass} block`
+          ? "absolute inset-0 w-full h-full object-contain opacity-0 pointer-events-none"
+          : `${canEnlarge ? "w-full" : widthClass} h-auto rounded-[var(--ds-radius-xs)] border border-(--ds-border-subtle) object-contain block`
       }
     />
   ) : null;
@@ -353,6 +378,7 @@ const ArticleImageBlock = memo(function ArticleImageBlock({
               aria-label={block.caption ? `Enlarge image: ${block.caption}` : "Enlarge image"}
               aria-haspopup="dialog"
               onClick={() => setIsLightboxOpen(true)}
+              style={fullSizeStyle}
               className={`${widthClass} p-0 m-0 bg-transparent border-0 rounded-[var(--ds-radius-xs)] cursor-zoom-in block active:scale-[0.99] transition-transform duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-accent-solid)`}
             >
               {imageEl}
