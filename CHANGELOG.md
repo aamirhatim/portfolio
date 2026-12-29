@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.7.3] - 2026-12-29 10:59:07
+
+### Changed
+- Updated `"full"`-size article images (`ArticleBlockRenderer.tsx`) to scale proportionally (up or down) to `min(100%, 500px * naturalAspectRatio)` using `object-contain` so images fill full container width or hit the `500px` max height—whichever comes first—without cropping or wide letterbox borders.
+- Extended `useResolvedArticleImage` (`src/lib/hooks/useResolvedArticleImage.ts`) so `markLoaded` optionally captures `naturalWidth`/`naturalHeight` and returns `naturalAspectRatio` (with positive, finite guards, automatically cleared on URL changes).
+- Made `FULL_IMAGE_MAX_HEIGHT_PX` (`500`) the single source of truth via inline `maxHeight` on `"full"` `<img>` elements and extracted `getImageWidthClass` to replace a nested ternary.
+
+
 ## [10.7.2] - 2026-12-28 16:58:38
 
 ### Added
